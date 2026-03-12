@@ -17,6 +17,7 @@ private:
 		eControl_RenderDistance = 6,
 		eControl_Gamma = 7,
 		eControl_FOV = 8,
+		eControl_GraphicsMode = 9,
 	};
 
 	UIControl_MultiList m_multiList;

@@ -251,7 +251,7 @@ CMinecraftApp::CMinecraftApp()
 
 void CMinecraftApp::GetSkinAdjustments(_SkinAdjustments* out, unsigned int skinId)
 {
-    _SkinAdjustments adj; 
+    _SkinAdjustments adj;
 
     EnterCriticalSection(&csAdditionalSkinBoxes);
 
@@ -271,7 +271,7 @@ void CMinecraftApp::SetSkinAdjustments(unsigned int skinId, const _SkinAdjustmen
 {
     EnterCriticalSection(&csAdditionalSkinBoxes);
 
-    m_SkinAdjustmentsMap[skinId] = adj; 
+    m_SkinAdjustmentsMap[skinId] = adj;
 
     LeaveCriticalSection(&csAdditionalSkinBoxes);
 }
@@ -1066,6 +1066,7 @@ int CMinecraftApp::SetDefaultOptions(C_4JProfile::PROFILESETTINGS *pSettings,con
 	SetGameSettings(iPad,eGameSetting_RenderDistance,16);
 	SetGameSettings(iPad,eGameSetting_Gamma,50);
 	SetGameSettings(iPad,eGameSetting_FOV,0);
+	SetGameSettings(iPad,eGameSetting_GraphicsMode,1);
 
 	// 4J-PB - Don't reset the difficult level if we're in-game
 	if(Minecraft::GetInstance()->level==nullptr)
@@ -1578,6 +1579,7 @@ void CMinecraftApp::ApplyGameSettingsChanged(int iPad)
 	ActionGameSettings(iPad,eGameSetting_RenderDistance	);
 	ActionGameSettings(iPad,eGameSetting_Gamma			);
 	ActionGameSettings(iPad,eGameSetting_FOV			);
+	ActionGameSettings(iPad,eGameSetting_GraphicsMode   );
 	ActionGameSettings(iPad,eGameSetting_Difficulty		);
 	ActionGameSettings(iPad,eGameSetting_Sensitivity_InGame	);
 	ActionGameSettings(iPad,eGameSetting_ViewBob		);
@@ -1615,7 +1617,7 @@ void CMinecraftApp::ApplyGameSettingsChanged(int iPad)
 	ActionGameSettings(iPad, eGameSetting_HideSaveSizeBar);
 	ActionGameSettings(iPad, eGameSetting_SafeCam);
 	ActionGameSettings(iPad, eGameSetting_Swap);
-	
+
 	// custom
 	ActionGameSettings(iPad, eGameSetting_PassiveChunkLoading);
 
@@ -1653,7 +1655,39 @@ void CMinecraftApp::ActionGameSettings(int iPad,eGameSetting eVal)
             pMinecraft->options->set(Options::Option::RENDER_DISTANCE, 3 - level);
         };
 		break;
-	case eGameSetting_Gamma:
+    case eGameSetting_GraphicsMode:
+        if (iPad == ProfileManager.GetPrimaryPad())
+        {
+            int graphicsLevel = GameSettingsA[iPad]->ucGraphicsMode;
+            if (graphicsLevel == 0)
+            {
+                pMinecraft->options->set(Options::Option::GRAPHICS, false);
+                pMinecraft->options->set(Options::Option::AMBIENT_OCCLUSION, false);
+                pMinecraft->options->set(Options::Option::PARTICLES, 2);
+            }
+            else if (graphicsLevel == 1)
+            {
+                pMinecraft->options->set(Options::Option::GRAPHICS, false);
+                pMinecraft->options->set(Options::Option::AMBIENT_OCCLUSION, true);
+                if (graphicsLevel == 0)
+                {
+                    pMinecraft->options->set(Options::Option::PARTICLES, 1);
+                }
+            }
+            else
+            {
+                pMinecraft->options->set(Options::Option::GRAPHICS, true);
+                pMinecraft->options->set(Options::Option::AMBIENT_OCCLUSION, true);
+                if (graphicsLevel == 0)
+                {
+                    pMinecraft->options->set(Options::Option::PARTICLES, 0);
+                }
+            }
+            if (pMinecraft && pMinecraft->levelRenderer && pMinecraft->level)
+				pMinecraft->levelRenderer->allChanged();
+        }
+        break;
+    case eGameSetting_Gamma:
 		if(iPad==ProfileManager.GetPrimaryPad())
 		{
 #if defined(_WIN64) || defined(_WINDOWS64)
@@ -1674,7 +1708,7 @@ void CMinecraftApp::ActionGameSettings(int iPad,eGameSetting eVal)
 			pMinecraft->options->set(Options::Option::FOV, (float)GameSettingsA[iPad]->ucFov / 100.0f);
 		}
 		break;
-	case eGameSetting_Difficulty:		
+	case eGameSetting_Difficulty:
 		if(iPad==ProfileManager.GetPrimaryPad())
 		{
 			pMinecraft->options->toggle(Options::Option::DIFFICULTY,GameSettingsA[iPad]->usBitmaskValues&0x03);
@@ -2202,8 +2236,19 @@ void CMinecraftApp::SetGameSettings(int iPad,eGameSetting eVal,unsigned char ucV
 				ActionGameSettings(iPad,eVal);
 			GameSettingsA[iPad]->bSettingsChanged = true;
 		}
-		break;
-	case eGameSetting_Gamma:
+        break;
+    case eGameSetting_GraphicsMode:
+        if (GameSettingsA[iPad]->ucGraphicsMode != ucVal)
+        {
+            GameSettingsA[iPad]->ucGraphicsMode = ucVal;
+            if (iPad == ProfileManager.GetPrimaryPad())
+            {
+                ActionGameSettings(iPad, eVal);
+            }
+            GameSettingsA[iPad]->bSettingsChanged = true;
+        }
+        break;
+    case eGameSetting_Gamma:
 		if(GameSettingsA[iPad]->ucGamma!=ucVal)
 		{
 			GameSettingsA[iPad]->ucGamma=ucVal;
@@ -2225,7 +2270,7 @@ void CMinecraftApp::SetGameSettings(int iPad,eGameSetting eVal,unsigned char ucV
 			GameSettingsA[iPad]->bSettingsChanged=true;
 		}
 		break;
-	case eGameSetting_Difficulty:		
+	case eGameSetting_Difficulty:
 		if((GameSettingsA[iPad]->usBitmaskValues&0x03)!=(ucVal&0x03))
 		{
 			GameSettingsA[iPad]->usBitmaskValues&=~0x03;
@@ -2867,13 +2912,16 @@ unsigned char CMinecraftApp::GetGameSettings(int iPad,eGameSetting eVal)
 		return val;
 		break;
 		}
-	case eGameSetting_Gamma:
+    case eGameSetting_GraphicsMode:
+        return GameSettingsA[iPad]->ucGraphicsMode;
+        break;
+    case eGameSetting_Gamma:
 		return GameSettingsA[iPad]->ucGamma;
 		break;
 	case eGameSetting_FOV:
 		return GameSettingsA[iPad]->ucFov;
 		break;
-	case eGameSetting_Difficulty:		
+	case eGameSetting_Difficulty:
 		return GameSettingsA[iPad]->usBitmaskValues&0x0003;
 		break;
 	case eGameSetting_Sensitivity_InGame:
@@ -4571,7 +4619,7 @@ void CMinecraftApp::HandleXuiActions(void)
 
 					LoadingInputParams *loadingParams = new LoadingInputParams();
 					loadingParams->func = &CMinecraftApp::RemoteSaveThreadProc;
-					loadingParams->lpParam = nullptr;			
+					loadingParams->lpParam = nullptr;
 
 					UIFullscreenProgressCompletionData *completionData = new UIFullscreenProgressCompletionData();
 					completionData->bRequiresUserAction=FALSE;
@@ -7718,7 +7766,7 @@ HRESULT CMinecraftApp::RegisterConfigValues(WCHAR *pType, int iValue)
 
 	// #ifdef _XBOX
 	// 	if(pType!=nullptr)
-	// 	{	
+	// 	{
 	// 		if(wcscmp(pType,L"XboxOneTransfer")==0)
 	// 		{
 	// 			if(iValue>0)
@@ -7769,7 +7817,7 @@ HRESULT CMinecraftApp::RegisterDLCData(WCHAR *pType, WCHAR *pBannerName, int iGe
 #endif
 
 	if(pType!=nullptr)
-	{	
+	{
 		if(wcscmp(pType,L"Skin")==0)
 		{
 			pDLCData->eDLCType=e_DLC_SkinPack;
@@ -9367,7 +9415,7 @@ wstring CMinecraftApp::getEntityName(eINSTANCEOF type)
 		return app.GetString(IDS_BAT);
 	case eTYPE_RABBIT:
 		return app.GetString(IDS_RABBIT);
-	
+
 	};
 
 	return L"";
@@ -9756,7 +9804,7 @@ int CMinecraftApp::TMSPPFileReturned(LPVOID pParam,int iPad,int iUserData,C4JSto
 			pCurrent->eState=e_TMS_ContentState_Retrieved;
 
 			if(pFileData!=nullptr)
-			{	
+			{
 #ifdef _XBOX_ONE
 
 
@@ -10434,18 +10482,18 @@ int CMinecraftApp::GetDLCInfoFullOffersCount()
 }
 #else
 int CMinecraftApp::GetDLCInfoTrialOffersCount()
-{ 
+{
     return static_cast<int>(DLCInfo_Trial.size());
 }
 
-int CMinecraftApp::GetDLCInfoFullOffersCount() 
-{ 
+int CMinecraftApp::GetDLCInfoFullOffersCount()
+{
     return static_cast<int>(DLCInfo_Full.size());
 }
 #endif
 
 int CMinecraftApp::GetDLCInfoTexturesOffersCount()
-{ 
+{
     return static_cast<int>(DLCTextures_PackID.size());
 }
 

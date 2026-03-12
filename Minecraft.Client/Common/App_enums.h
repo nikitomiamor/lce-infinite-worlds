@@ -89,7 +89,7 @@ enum eXuiAction
 enum eTMSAction
 {
 	eTMSAction_Idle=0,
- 	eTMSAction_TMS_RetrieveFiles_Complete,		
+	eTMSAction_TMS_RetrieveFiles_Complete,
 	eTMSAction_TMSPP_RetrieveFiles_CreateLoad_SignInReturned,
 	eTMSAction_TMSPP_RetrieveFiles_RunPlayGame,
 	eTMSAction_TMSPP_RetrieveFiles_HelpAndOptions,
@@ -107,7 +107,7 @@ enum eTMSAction
 	eTMSAction_TMSPP_BannedListFile,
 	eTMSAction_TMSPP_BannedListFile_Waiting,
 	eTMSAction_TMSPP_RetrieveFiles_Complete,
-	eTMSAction_TMSPP_DLCFileOnly,	
+	eTMSAction_TMSPP_DLCFileOnly,
 	eTMSAction_TMSPP_RetrieveUserFilelist_DLCFileOnly,
 };
 
@@ -137,6 +137,7 @@ enum eGameSetting
 	eGameSetting_RenderDistance,
 	eGameSetting_Gamma,
 	eGameSetting_FOV,
+	eGameSetting_GraphicsMode,
 	eGameSetting_Difficulty,
 	eGameSetting_Sensitivity_InGame,
 	eGameSetting_Sensitivity_InMenu,
@@ -191,7 +192,7 @@ enum eGameSetting
 	// if enabled hides the save size bar in loadcreatejoinmenu (load tab)
 	eGameSetting_HideSaveSizeBar,
 	// TU31
-	eGameSetting_SafeCam, //safe cam is safe sprint 
+	eGameSetting_SafeCam, //safe cam is safe sprint
 	eGameSetting_Swap,
     eGameSetting_GameChat,
 
@@ -250,7 +251,7 @@ enum eMinecraftColour
 	eMinecraftColour_Foliage_Savanna,
 	eMinecraftColour_Foliage_RoofedForest,
 	eMinecraftColour_Foliage_Mesa,
-	
+
 	eMinecraftColour_Grass_Common,
 	eMinecraftColour_Grass_Ocean,
 	eMinecraftColour_Grass_Plains,
@@ -653,7 +654,7 @@ enum eXUID
 	eXUID_4JDavid,
 	eXUID_4JRichard,
 	eXUID_4JSteven,
-};	
+};
 
 
 enum _eTerrainFeatureType
@@ -681,8 +682,8 @@ enum eGameHostOption
 	eGameHostOption_Tutorial, // special case
 	eGameHostOption_GameType,
 	eGameHostOption_LevelType, // flat or default
-	eGameHostOption_Structures, 
-	eGameHostOption_BonusChest, 
+	eGameHostOption_Structures,
+	eGameHostOption_BonusChest,
 	eGameHostOption_HasBeenInCreative,
 	eGameHostOption_PvP,
 	eGameHostOption_TrustPlayers,

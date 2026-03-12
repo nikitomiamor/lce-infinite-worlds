@@ -128,6 +128,16 @@ void UIScene_SettingsGraphicsMenu::tick()
 		swprintf(TempString, 256, L"FOV: %d", fovDeg);
 		m_multiList.AddNewSlider(TempString, eControl_FOV, 0, FOV_SLIDER_MAX, 1, fovSlider);
 
+		int currentGraphics = app.GetGameSettings(m_iPad, eGameSetting_GraphicsMode);
+		const wchar_t* graphicsText = L"";
+		if (currentGraphics == 0) graphicsText = L"Graphics: Potato";
+		else if (currentGraphics == 1) graphicsText = L"Graphics: Fast";
+		else graphicsText = L"Graphics: Fancy";
+
+		swprintf(TempString, 256, L"%ls", graphicsText);
+
+		m_multiList.AddNewSlider(TempString, eControl_GraphicsMode, 0, 2, 1, currentGraphics);
+
 		IggyName funcDoVert = registerFastName(L"DoVerticalResizeCheck");
 		IggyName funcHideDesc = registerFastName(L"HideDescription");
 		IggyDataValue result;
@@ -155,7 +165,28 @@ void UIScene_SettingsGraphicsMenu::tick()
 			m_multiList.SetSliderLabel(eControl_RenderDistance, TempString);
 			break;
 		}
-		case eControl_Gamma:
+        case eControl_GraphicsMode:
+            {
+                app.SetGameSettings(m_iPad, eGameSetting_GraphicsMode, m_iPendingSliderValue);
+                const wchar_t *modeName = L"";
+
+                if (m_iPendingSliderValue == 0)
+                {
+                     modeName = L"Potato";
+                }
+	            else if (m_iPendingSliderValue == 1)
+                {
+                    modeName = L"Fast";
+                }
+                else if (m_iPendingSliderValue == 2)
+                {
+                    modeName = L"Fancy";
+                }
+                swprintf(TempString, 256, L"Graphics: %ls", modeName);
+                m_multiList.SetSliderLabel(eControl_GraphicsMode, TempString);
+            }
+            break;
+        case eControl_Gamma:
 			app.SetGameSettings(m_iPad, eGameSetting_Gamma, m_iPendingSliderValue);
 			swprintf(TempString, 256, L"%ls: %d%%", app.GetString(IDS_SLIDER_GAMMA), m_iPendingSliderValue);
 			m_multiList.SetSliderLabel(eControl_Gamma, TempString);
@@ -193,7 +224,7 @@ void UIScene_SettingsGraphicsMenu::updateComponents()
 	else
 	{
 		m_parentLayer->showComponent(m_iPad,eUIComponent_Panorama,false);
-	
+
 		if( app.GetLocalPlayerCount() == 1 ) m_parentLayer->showComponent(m_iPad,eUIComponent_Logo,true);
 		else m_parentLayer->showComponent(m_iPad,eUIComponent_Logo,false);
 
@@ -236,7 +267,8 @@ void UIScene_SettingsGraphicsMenu::handleSliderMove(F64 sliderId, F64 currentVal
 
 	switch (sliderIdInt)
 	{
-	case eControl_RenderDistance:
+    case eControl_GraphicsMode:
+    case eControl_RenderDistance:
 	case eControl_Gamma:
 	case eControl_FOV:
 		m_bPendingSliderUpdate = true;
