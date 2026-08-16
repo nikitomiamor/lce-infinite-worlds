@@ -948,91 +948,113 @@ int LevelRenderer::renderChunks(int from, int to, int layer, double alpha)
 	}
 
 #else // __PS3__
-
 #ifdef __PSVITA__
-	// AP - alpha cut out is expensive on vita. First render all the non-alpha cut outs
-	glDisable(GL_ALPHA_TEST);
+    // AP - alpha cut out is expensive on vita. First render all the non-alpha cut outs
+    glDisable(GL_ALPHA_TEST);
 #endif
-
-	bool first = true;
-	int count = 0;
-
-	// Use compact visible lists built during cull() instead of iterating all chunks
-	int *lists = visibleLists_layer2;
-	int numVisible = visibleCount_layer2;
-	if (layer == 0)
-	{
-		lists = visibleLists_layer0;
-		numVisible = visibleCount_layer0;
-	}
-	else if (layer == 1)
-	{
-		lists = visibleLists_layer1;
-		numVisible = visibleCount_layer1;
-	}
-	else if (layer == 3)
-	{
-		lists = visibleLists_layer3;
-		numVisible = visibleCount_layer3;
-	}
-	if (lists != nullptr)
-	{
-		for (int i = 0; i < numVisible; i++)
-		{
-			if (RenderManager.CBuffCall(lists[i], first))
-				first = false;
-			count++;
-		}
-	}
-	else
-	{
-		// Fallback: iterate all chunks (before visible lists are allocated)
-		ClipChunk *pClipChunk = chunks[playerIndex].data;
-		unsigned char emptyFlag = LevelRenderer::CHUNK_FLAG_EMPTY0 << layer;
-		for( int i = 0; i < chunks[playerIndex].length; i++, pClipChunk++ )
-		{
-			if( !pClipChunk->visible ) continue;
-			if( pClipChunk->globalIdx == -1 ) continue;
-			if (layer < 2 && ( globalChunkFlags[pClipChunk->globalIdx] & emptyFlag ) == emptyFlag) continue;
-			int list = pClipChunk->globalIdx * CHUNK_RENDER_LAYERS + layer;
-			list += chunkLists;
-			if(RenderManager.CBuffCall(list, first))
-				first = false;
-			count++;
-		}
-	}
-
+    bool first = true;
+    int count = 0;
+    // Use compact visible lists built during cull() instead of iterating all chunks
+    int *lists = visibleLists_layer2;
+    int numVisible = visibleCount_layer2;
+    if (layer == 0)
+    {
+        lists = visibleLists_layer0;
+        numVisible = visibleCount_layer0;
+    }
+    else if (layer == 1)
+    {
+        lists = visibleLists_layer1;
+        numVisible = visibleCount_layer1;
+    }
+    else if (layer == 3)
+    {
+        lists = visibleLists_layer3;
+        numVisible = visibleCount_layer3;
+    }
+    if (lists != nullptr)
+    {
+        for (int i = 0; i < numVisible; i++)
+        {
+            if (RenderManager.CBuffCall(lists[i], first))
+            {
+                first = false;
+            }
+            count++;
+        }
+    }
+    else
+    {
+        // Fallback: iterate all chunks (before visible lists are allocated)
+        ClipChunk *pClipChunk = chunks[playerIndex].data;
+        int chunkLen = chunks[playerIndex].length;
+        unsigned char emptyFlag = LevelRenderer::CHUNK_FLAG_EMPTY0 << layer;
+        for (int i = 0; i < chunkLen; i++)
+        {
+            ClipChunk &cc = pClipChunk[i];
+            if (!cc.visible)
+            {
+                continue;
+            }
+            if (cc.globalIdx == -1)
+            {
+                continue;
+            }
+            if (layer < 2 && (globalChunkFlags[cc.globalIdx] & emptyFlag) == emptyFlag)
+            {
+                continue;
+            }
+            int list = cc.globalIdx * CHUNK_RENDER_LAYERS + layer;
+            list += chunkLists;
+            if (RenderManager.CBuffCall(list, first))
+            {
+                first = false;
+            }
+            count++;
+        }
+    }
 #ifdef __PSVITA__
-	// AP - alpha cut out is expensive on vita. Now we render all the alpha cut outs
-	glEnable(GL_ALPHA_TEST);
-	RenderManager.StateSetForceLOD(0);	// AP - force mipmapping off for cut outs
-	first = true;
-	pClipChunk = chunks[playerIndex].data;
-	emptyFlag = LevelRenderer::CHUNK_FLAG_EMPTY0 << layer;
-	for( int i = 0; i < chunks[playerIndex].length; i++, pClipChunk++ )
-	{
-		if( !pClipChunk->visible ) continue;													// This will be set if the chunk isn't visible, or isn't compiled, or has both empty flags set
-		if( pClipChunk->globalIdx == -1 ) continue;												// Not sure if we should ever encounter this... TODO check
-		if (layer < 2 && ( globalChunkFlags[pClipChunk->globalIdx] & emptyFlag ) == emptyFlag) continue;	// Check that this particular layer isn't empty
-		if( !(globalChunkFlags[pClipChunk->globalIdx] & LevelRenderer::CHUNK_FLAG_CUT_OUT) ) continue;	// Does this chunk contain any cut out geometry
-
-		// List can be calculated directly from the chunk's global idex
-		int list = pClipChunk->globalIdx * CHUNK_RENDER_LAYERS + layer;
-		list += chunkLists;
-
-		if(RenderManager.CBuffCallCutOut(list, first))
-		{
-			first = false;
-		}
-	}
-	RenderManager.StateSetForceLOD(-1);	// AP - back to normal mipmapping
+    // AP - alpha cut out is expensive on vita. Now we render all the alpha cut outs
+    glEnable(GL_ALPHA_TEST);
+    RenderManager.StateSetForceLOD(0); // AP - force mipmapping off for cut outs
+    first = true;
+    int count2 = 0;
+    ClipChunk *pClipChunk2 = chunks[playerIndex].data;
+    int chunkLen2 = chunks[playerIndex].length;
+    unsigned char emptyFlag2 = LevelRenderer::CHUNK_FLAG_EMPTY0 << layer;
+    for (int i = 0; i < chunkLen2; i++)
+    {
+        ClipChunk &cc2 = pClipChunk2[i];
+        if (!cc2.visible)
+        {
+            continue;
+        }
+        if (cc2.globalIdx == -1)
+        {
+            continue;
+        }
+        if (layer < 2 && (globalChunkFlags[cc2.globalIdx] & emptyFlag2) == emptyFlag2)
+        {
+            continue;
+        }
+        if (!(globalChunkFlags[cc2.globalIdx] & LevelRenderer::CHUNK_FLAG_CUT_OUT))
+        {
+            continue;
+        }
+        // List can be calculated directly from the chunk's global idex
+        int list = cc2.globalIdx * CHUNK_RENDER_LAYERS + layer;
+        list += chunkLists;
+        if (RenderManager.CBuffCallCutOut(list, first))
+        {
+            first = false;
+        }
+        count2++;
+    }
+    RenderManager.StateSetForceLOD(-1);
 #endif
-
 #endif // __PS3__
-
-	glPopMatrix();
+    glPopMatrix();
 	mc->gameRenderer->turnOffLightLayer(alpha);		// 4J - brought forward from 1.8.2
-
 #else
 	_renderChunks.clear();
 	// int p = 0;
@@ -2131,10 +2153,9 @@ bool LevelRenderer::updateDirtyChunks()
 			int py = static_cast<int>(player->y);
 			int pz = static_cast<int>(player->z);
 
-			//			app.DebugPrintf("!! %d %d %d, %d %d %d {%d,%d} ",px,py,pz,stackChunkDirty,nonStackChunkDirty,onlyRebuild, xChunks, zChunks);
-
 			int considered = 0;
 			int wouldBeNearButEmpty = 0;
+
 			for( int x = 0; x < xChunks; x++ )
 			{
 				for( int z = 0; z < zChunks; z++ )
@@ -2152,10 +2173,14 @@ bool LevelRenderer::updateDirtyChunks()
 						int distSq = xd * xd + yd * yd + zd * zd;
 						int distSqWeighted = xd * xd + yd * yd * 4 + zd * zd;  // Weighting against y to prioritise things in same x/z plane as player first
 
-						if( globalChunkFlags[ pClipChunk->globalIdx ] & CHUNK_FLAG_DIRTY )
+						// Cache globalIdx and flags to avoid repeated memory reads
+						const int globalIdx = pClipChunk->globalIdx;
+						unsigned char flags = globalChunkFlags[globalIdx];
+
+						if( flags & CHUNK_FLAG_DIRTY )
 						{
 							if( (!onlyRebuild) ||
-								globalChunkFlags[ pClipChunk->globalIdx ] & CHUNK_FLAG_COMPILED ||
+								flags & CHUNK_FLAG_COMPILED ||
 								( distSq < 96 * 96 ) )	// Always rebuild really near things or else building (say) at tower up into empty blocks when we are low on memory will not create render data
 							{	// distSq adjusted from 20 * 20 to 96 * 96 - updated by detectiveren
 								considered++;
@@ -2173,11 +2198,11 @@ bool LevelRenderer::updateDirtyChunks()
 								bool isNearer = distSqWeighted < minDistSq;
 #endif
 
-#ifdef _CRITICAL_CHUNKS
+						#ifdef _CRITICAL_CHUNKS
 								// AP - this will make sure that if a deferred grouping has started, only critical chunks go into that
 								// grouping, even if a non-critical chunk is closer.
 								if( (!veryNearCount && isNearer) ||
-									(distSq < 20 * 20 && (globalChunkFlags[ pClipChunk->globalIdx ] & CHUNK_FLAG_CRITICAL)) )
+									(distSq < 20 * 20 && (flags & CHUNK_FLAG_CRITICAL)) )
 #else
 								if( isNearer )
 #endif
@@ -2204,14 +2229,15 @@ bool LevelRenderer::updateDirtyChunks()
 									else
 									{
 										chunk->clearDirty();
-										globalChunkFlags[ pClipChunk->globalIdx ] |= CHUNK_FLAG_EMPTYBOTH;
+										flags |= CHUNK_FLAG_EMPTYBOTH;
+										globalChunkFlags[globalIdx] = flags;
 										wouldBeNearButEmpty++;
 									}
 								}
 
-#ifdef _CRITICAL_CHUNKS
-								// AP - is the chunk near and also critical
-								if( distSq < 20 * 20 && ((globalChunkFlags[ pClipChunk->globalIdx ] & CHUNK_FLAG_CRITICAL)) )
+							#ifdef _CRITICAL_CHUNKS
+									// AP - is the chunk near and also critical
+									if( distSq < 20 * 20 && (flags & CHUNK_FLAG_CRITICAL) )
 #else
 								if( distSq < 20 * 20 )
 #endif
