@@ -352,13 +352,18 @@ void SoundEngine::updateMiniAudio()
 /////////////////////////////////////////////
 inline void SoundEngine::getGameModeMusicID(Minecraft* pMinecraft, unsigned int i)
 {
-    if (pMinecraft->localplayers[i] != nullptr && pMinecraft->localplayers[i]->abilities.instabuild && pMinecraft->localplayers[i]->abilities.mayfly)
-        m_musicID = getMusicID(eMusicType_Creative);
-    // TODO(3UR): this is a part of minigames also in the future other minigame ids will need to be handled for now TU30 only checks for BATTLE
-    //else if (pMinecraft->GetCustomGameMode() && CustomGameModeInst::GetId() == EMiniGameId::BATTLE) // @3UR: thanks https://github.com/GRAnimated/MinecraftLCE/blob/6947670d152582457bfe02bd909ee30a7ab7eb55/src/Minecraft.World/net/minecraft/world/level/gamemode/minigames/EMiniGameId.h#L3
-    //	m_musicID = getMusicID(eMusicType_Battle);
-    else
-        m_musicID = getMusicID(eMusicType_Overworld);
+	if (pMinecraft == nullptr || i > std::size(pMinecraft->localplayers)) return;
+
+	const auto& localPlayer = pMinecraft->localplayers[i];
+	if (localPlayer != nullptr && localPlayer->abilities.instabuild && localPlayer->abilities.mayfly) {
+		m_musicID = getMusicID(eMusicType_Creative);
+	}
+	// TODO(3UR): this is a part of minigames also in the future other minigame ids will need to be handled for now TU30 only checks for BATTLE
+	//else if (pMinecraft->GetCustomGameMode() && CustomGameModeInst::GetId() == EMiniGameId::BATTLE) // @3UR: thanks https://github.com/GRAnimated/MinecraftLCE/blob/6947670d152582457bfe02bd909ee30a7ab7eb55/src/Minecraft.World/net/minecraft/world/level/gamemode/minigames/EMiniGameId.h#L3
+	//	m_musicID = getMusicID(eMusicType_Battle);
+	else {
+		m_musicID = getMusicID(eMusicType_Overworld);
+	}  
 }
 
 /////////////////////////////////////////////
