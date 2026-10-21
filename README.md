@@ -12,8 +12,7 @@ You will ALWAYS find the neoLegacy fork [here](https://git.neolegacy.dev/neoStud
 # Our roadmap:
 ![Roadmap](.github/roadmap.png)
 
-- Port Title Update 25 (100% complete) ( 🎉 )
-- Port Title Update 31 (97.01% complete)
+- Port Title Update 43 (100% complete) ( 🎉 )
 
 See our [Contributor's Guide](./CONTRIBUTING.md) for more information on the goals of this project.
 
