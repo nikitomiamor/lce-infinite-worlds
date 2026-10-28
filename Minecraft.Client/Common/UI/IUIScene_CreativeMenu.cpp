@@ -513,7 +513,7 @@ void IUIScene_CreativeMenu::staticCtor()
 		ITEM_AUX(Item::spawn_egg_Id, 95); // Wolf
 		ITEM_AUX(Item::spawn_egg_Id, 96); // Mooshroom
 		ITEM_AUX(Item::spawn_egg_Id, 98); // Ozelot
-		ITEM_AUX(Item::spawn_egg_Id, 100); // Horse
+        ITEM_AUX(Item::spawn_egg_Id, 100 | ((EntityHorse::TYPE_HORSE + 1) << 12)); // Horse
 		
 		ITEM_AUX(Item::spawn_egg_Id, 100 | ((EntityHorse::TYPE_DONKEY + 1) << 12) ); // Donkey
 		ITEM_AUX(Item::spawn_egg_Id, 100 | ((EntityHorse::TYPE_MULE + 1) << 12)); // Mule
