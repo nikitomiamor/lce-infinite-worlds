@@ -980,7 +980,7 @@ Icon *Tile::getTexture(LevelSource *level, int x, int y, int z, int face)
 	int tileId = level->getTile(x, y, z);
 	int tileData = level->getData(x, y, z);
 
-	if( tileId == Tile::leaves_Id )
+	if (tileId == Tile::leaves_Id || tileId == Tile::leaves2_Id)
 	{
 		bool opaque = true;
 
@@ -990,7 +990,7 @@ Icon *Tile::getTexture(LevelSource *level, int x, int y, int z, int face)
 		for( int i = 0; (i < 6) && opaque; i++ )
 		{
 			int t = level->getTile(x + axo[i], y + ayo[i] , z + azo[i]);
-			if( ( t != Tile::leaves_Id ) && ( ( Tile::tiles[t] == nullptr ) || !Tile::tiles[t]->isSolidRender() ) )
+            if ((t != Tile::leaves_Id && t != Tile::leaves2_Id) && ((Tile::tiles[t] == nullptr) || !Tile::tiles[t]->isSolidRender()))
 			{
 				opaque = false;
 			}
