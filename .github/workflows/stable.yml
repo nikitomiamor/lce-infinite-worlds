@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-client-and-server:
     name: Build Client and Server
-    runs-on: windows-latest
+    runs-on: windows-10
 
     steps:
       - name: Checkout
@@ -45,7 +45,7 @@ jobs:
       - name: Zip Build
         shell: pwsh
         run: |
-          $source = "./result/client"
+          $source = "./build/windows64/Minecraft.Client/Release"
           $zip = "neoLegacyWindows64.zip"
           $topLevel = "neoLegacyWindows64"
           
@@ -121,7 +121,7 @@ jobs:
       - name: Zip Build (vanilla)
         shell: pwsh
         run: |
-          $source = "./result/server"
+          $source = "./build/windows64/Minecraft.Server/Release"
           $zip = "neoLegacyServerWindows64.zip"
           $topLevel = "neoLegacyServerWindows64"
           $files = Get-ChildItem -Path $source -Recurse -File |
@@ -154,7 +154,7 @@ jobs:
       - name: Zip Build (FourKit)
         shell: pwsh
         run: |
-          $source = "./result/fourkit"
+          $source = "./build/windows64/Minecraft.Server.FourKit/Release"
           $zip = "neoLegacyServerWindows64-FourKit.zip"
           $topLevel = "neoLegacyServerWindows64-FourKit"
           $files = Get-ChildItem -Path $source -Recurse -File |
