@@ -93,6 +93,7 @@ public:
 	float walkDist;
 	float moveDist;
 	float fallDistance;
+	float fallDamageMultiplier;
 
 private:
 	int nextStep;
@@ -166,6 +167,8 @@ protected:
 private:
 	bool invulnerable;
 	wstring uuid;
+	wstring pendingRideUUID;
+	int pendingRideTicks;
 
 protected:
 	// 4J Added so that client side simulations on the host are not affected by zero-lag
@@ -332,6 +335,11 @@ public:
 
 	virtual void rideTick();
 	virtual void positionRider();
+	virtual void positionRider(shared_ptr<Entity> passenger) { positionRider(); }
+	virtual bool hasRider(shared_ptr<Entity> e) { return e != nullptr && rider.lock() == e; }
+	virtual void addRider(shared_ptr<Entity> e) { rider = e; }
+	virtual void removeRider(shared_ptr<Entity> e) { rider = weak_ptr<Entity>(); }
+	virtual shared_ptr<Entity> getExtraRider() { return nullptr; }
 	virtual double getRidingHeight();
 	virtual double getRideHeight();
 	virtual void ride(shared_ptr<Entity> e);
@@ -356,6 +364,8 @@ public:
 	virtual bool isInvisible();
 	virtual bool isInvisibleTo(shared_ptr<Player> plr);
 	virtual void setInvisible(bool value);
+	virtual bool isGlowing();
+	virtual void setGlowing(bool value);
 	virtual bool isUsingItemFlag();
 	virtual void setUsingItemFlag(bool value);
 

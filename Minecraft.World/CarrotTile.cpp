@@ -40,3 +40,9 @@ void CarrotTile::registerIcons(IconRegister *iconRegister)
 		icons[i] = iconRegister->registerIcon(getIconName() + L"_stage_" + std::to_wstring(i));
 	}
 }
+float CarrotTile::getShapeHeight(int age)
+{
+	if (age < 0) age = 0;
+	if (age > 7) age = 7;
+	return (age + 2) / 16.0f;
+}

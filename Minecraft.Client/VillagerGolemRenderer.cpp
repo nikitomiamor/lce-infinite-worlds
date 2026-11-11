@@ -6,6 +6,11 @@
 #include "TextureAtlas.h"
 #include "VillagerGolemRenderer.h"
 
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#include "../Minecraft.World/Mth.h"
+#endif
+
 ResourceLocation VillagerGolemRenderer::GOLEM_LOCATION = ResourceLocation(TN_MOB_VILLAGER_GOLEM);
 
 VillagerGolemRenderer::VillagerGolemRenderer() : MobRenderer(new VillagerGolemModel(), 0.5f)
@@ -58,6 +63,9 @@ void VillagerGolemRenderer::additionalRendering(shared_ptr<LivingEntity> _mob, f
 	if (SharedConstants::TEXTURE_LIGHTING)
 	{
 		int col = mob->getLightColor(a);
+#ifdef _WINDOWS64
+		col = DynamicLighting::getLightmapWithDynamicLight(Mth::floor(mob->xOld + (mob->x - mob->xOld) * a), Mth::floor(mob->yOld + (mob->y - mob->yOld) * a), Mth::floor(mob->zOld + (mob->z - mob->zOld) * a), col);
+#endif
 		int u = col % 65536;
 		int v = col / 65536;
 		glMultiTexCoord2f(GL_TEXTURE1, u / 1.0f, v / 1.0f);

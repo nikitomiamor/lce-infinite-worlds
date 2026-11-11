@@ -18,4 +18,5 @@ protected:
 
 public:
 	void registerIcons(IconRegister *iconRegister);
+	virtual float getShapeHeight(int age);
 };

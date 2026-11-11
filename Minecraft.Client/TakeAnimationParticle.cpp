@@ -14,7 +14,7 @@ TakeAnimationParticle::TakeAnimationParticle(Level *level, shared_ptr<Entity> it
     this->item = item;
 
     this->target = target;
-    lifeTime = 3;
+	lifeTime = lifetime;
     this->yOffs = yOffs;
 
 }

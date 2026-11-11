@@ -35,10 +35,10 @@ MobEffect *MobEffect::wither;
 MobEffect *MobEffect::healthBoost;
 MobEffect *MobEffect::absorption;
 MobEffect *MobEffect::saturation;
-MobEffect *MobEffect::reserved_24;
-MobEffect *MobEffect::reserved_25;
-MobEffect *MobEffect::reserved_26;
-MobEffect *MobEffect::reserved_27;
+MobEffect *MobEffect::glowing;
+MobEffect *MobEffect::levitation;
+MobEffect *MobEffect::luck;
+MobEffect *MobEffect::unluck;
 MobEffect *MobEffect::reserved_28;
 MobEffect *MobEffect::reserved_29;
 MobEffect *MobEffect::reserved_30;
@@ -51,7 +51,7 @@ void MobEffect::staticCtor()
 	movementSlowdown =	(new MobEffect(2, true, eMinecraftColour_Effect_MovementSlowDown))			->setDescriptionId(IDS_POTION_MOVESLOWDOWN)		->setPostfixDescriptionId(IDS_POTION_MOVESLOWDOWN_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Slowness)->addAttributeModifier(SharedMonsterAttributes::MOVEMENT_SPEED, eModifierId_POTION_MOVESLOWDOWN, -0.15f, AttributeModifier::OPERATION_MULTIPLY_TOTAL); //->setIcon(1, 0);
 	digSpeed =			(new MobEffect(3, false, eMinecraftColour_Effect_DigSpeed))					->setDescriptionId(IDS_POTION_DIGSPEED)			->setPostfixDescriptionId(IDS_POTION_DIGSPEED_POSTFIX)->setDurationModifier(1.5)->setIcon(MobEffect::e_MobEffectIcon_Haste); //->setIcon(2, 0);
 	digSlowdown =		(new MobEffect(4, true, eMinecraftColour_Effect_DigSlowdown))				->setDescriptionId(IDS_POTION_DIGSLOWDOWN)		->setPostfixDescriptionId(IDS_POTION_DIGSLOWDOWN_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_MiningFatigue); //->setIcon(3, 0);
-	damageBoost =		(new AttackDamageMobEffect(5, false, eMinecraftColour_Effect_DamageBoost))	->setDescriptionId(IDS_POTION_DAMAGEBOOST)		->setPostfixDescriptionId(IDS_POTION_DAMAGEBOOST_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Strength)->addAttributeModifier(SharedMonsterAttributes::ATTACK_DAMAGE, eModifierId_POTION_DAMAGEBOOST, 3, AttributeModifier::OPERATION_MULTIPLY_TOTAL); //->setIcon(4, 0);
+	damageBoost =		(new AttackDamageMobEffect(5, false, eMinecraftColour_Effect_DamageBoost))	->setDescriptionId(IDS_POTION_DAMAGEBOOST)		->setPostfixDescriptionId(IDS_POTION_DAMAGEBOOST_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Strength)->addAttributeModifier(SharedMonsterAttributes::ATTACK_DAMAGE, eModifierId_POTION_DAMAGEBOOST, 0, AttributeModifier::OPERATION_ADDITION); //->setIcon(4, 0);
 	heal =				(new InstantenousMobEffect(6, false, eMinecraftColour_Effect_Heal))			->setDescriptionId(IDS_POTION_HEAL)				->setPostfixDescriptionId(IDS_POTION_HEAL_POSTFIX);
 	harm =				(new InstantenousMobEffect(7, true, eMinecraftColour_Effect_Harm))			->setDescriptionId(IDS_POTION_HARM)				->setPostfixDescriptionId(IDS_POTION_HARM_POSTFIX);
 	jump =				(new MobEffect(8, false, eMinecraftColour_Effect_Jump))						->setDescriptionId(IDS_POTION_JUMP)				->setPostfixDescriptionId(IDS_POTION_JUMP_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_JumpBoost); //->setIcon(2, 1);
@@ -64,16 +64,16 @@ void MobEffect::staticCtor()
 	blindness =			(new MobEffect(15, true, eMinecraftColour_Effect_Blindness))				->setDescriptionId(IDS_POTION_BLINDNESS)		->setPostfixDescriptionId(IDS_POTION_BLINDNESS_POSTFIX)->setDurationModifier(.25)->setIcon(MobEffect::e_MobEffectIcon_Blindness); //->setIcon(5, 1);
 	nightVision =		(new MobEffect(16, false, eMinecraftColour_Effect_NightVision))				->setDescriptionId(IDS_POTION_NIGHTVISION)		->setPostfixDescriptionId(IDS_POTION_NIGHTVISION_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_NightVision); //->setIcon(4, 1);
 	hunger =			(new MobEffect(17, true, eMinecraftColour_Effect_Hunger))					->setDescriptionId(IDS_POTION_HUNGER)			->setPostfixDescriptionId(IDS_POTION_HUNGER_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Hunger); //->setIcon(1, 1);
-	weakness =			(new AttackDamageMobEffect(18, true, eMinecraftColour_Effect_Weakness))		->setDescriptionId(IDS_POTION_WEAKNESS)			->setPostfixDescriptionId(IDS_POTION_WEAKNESS_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Weakness)->addAttributeModifier(SharedMonsterAttributes::ATTACK_DAMAGE, eModifierId_POTION_WEAKNESS, 2, AttributeModifier::OPERATION_ADDITION); //->setIcon(5, 0);
+	weakness =			(new AttackDamageMobEffect(18, true, eMinecraftColour_Effect_Weakness))		->setDescriptionId(IDS_POTION_WEAKNESS)			->setPostfixDescriptionId(IDS_POTION_WEAKNESS_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Weakness)->addAttributeModifier(SharedMonsterAttributes::ATTACK_DAMAGE, eModifierId_POTION_WEAKNESS, 0, AttributeModifier::OPERATION_ADDITION); //->setIcon(5, 0);
 	poison =			(new MobEffect(19, true, eMinecraftColour_Effect_Poison))					->setDescriptionId(IDS_POTION_POISON)			->setPostfixDescriptionId(IDS_POTION_POISON_POSTFIX)->setDurationModifier(.25)->setIcon(MobEffect::e_MobEffectIcon_Poison); //->setIcon(6, 0);
 	wither =			(new MobEffect(20, true, eMinecraftColour_Effect_Wither))					->setDescriptionId(IDS_POTION_WITHER)			->setPostfixDescriptionId(IDS_POTION_WITHER_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Wither)->setDurationModifier(.25);
 	healthBoost =		(new HealthBoostMobEffect(21, false, eMinecraftColour_Effect_HealthBoost))	->setDescriptionId(IDS_POTION_HEALTHBOOST)		->setPostfixDescriptionId(IDS_POTION_HEALTHBOOST_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_HealthBoost)->addAttributeModifier(SharedMonsterAttributes::MAX_HEALTH, eModifierId_POTION_HEALTHBOOST, 4, AttributeModifier::OPERATION_ADDITION);
 	absorption =		(new AbsoptionMobEffect(22, false, eMinecraftColour_Effect_Absoprtion))		->setDescriptionId(IDS_POTION_ABSORPTION)		->setPostfixDescriptionId(IDS_POTION_ABSORPTION_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Absorption);
 	saturation =		(new InstantenousMobEffect(23, false, eMinecraftColour_Effect_Saturation))	->setDescriptionId(IDS_POTION_SATURATION)		->setPostfixDescriptionId(IDS_POTION_SATURATION_POSTFIX);
-	reserved_24 = nullptr;
-	reserved_25 = nullptr;
-	reserved_26 = nullptr;
-	reserved_27 = nullptr;
+	glowing =			(new MobEffect(24, false, eMinecraftColour_Effect_Glowing))					->setDescriptionId(IDS_POTION_GLOWING)			->setPostfixDescriptionId(IDS_POTION_GLOWING_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Glowing);
+	levitation =		(new MobEffect(25, true, eMinecraftColour_Effect_Levitation))				->setDescriptionId(IDS_POTION_LEVITATION)		->setPostfixDescriptionId(IDS_POTION_LEVITATION_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Levitation);
+	luck =				(new MobEffect(26, false, eMinecraftColour_Effect_Luck))						->setDescriptionId(IDS_POTION_LUCK)				->setPostfixDescriptionId(IDS_POTION_LUCK_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Luck)->setDurationModifier(5.0 / 3.0);
+	unluck =			(new MobEffect(27, true, eMinecraftColour_Effect_BadLuck))					->setDescriptionId(IDS_POTION_UNLUCK)			->setPostfixDescriptionId(IDS_POTION_UNLUCK_POSTFIX)->setIcon(MobEffect::e_MobEffectIcon_Unluck);
 	reserved_28 = nullptr;
 	reserved_29 = nullptr;
 	reserved_30 = nullptr;
@@ -388,4 +388,109 @@ void MobEffect::addAttributeModifiers(shared_ptr<LivingEntity> entity, BaseAttri
 double MobEffect::getAttributeModifierValue(int amplifier, AttributeModifier *original)
 {
 	return original->getAmount() * (amplifier + 1);
+}
+
+int MobEffect::getEffectIdByCanonicalName(const std::wstring &name)
+{
+    std::wstring lower = name;
+    for (auto &c : lower)
+    {
+        c = towlower(c);
+    }
+
+    // I know this is ugly but it didn't leave me a choice...
+    if (lower == L"speed")
+    {
+        return MobEffect::movementSpeed ? MobEffect::movementSpeed->id : 1;
+    }
+    if (lower == L"slowness")
+    {
+        return MobEffect::movementSlowdown ? MobEffect::movementSlowdown->id : 2;
+    }
+    if (lower == L"haste")
+    {
+        return MobEffect::digSpeed ? MobEffect::digSpeed->id : 3;
+    }
+    if (lower == L"mining_fatigue")
+    {
+        return MobEffect::digSlowdown ? MobEffect::digSlowdown->id : 4;
+    }
+    if (lower == L"strength")
+    {
+        return MobEffect::damageBoost ? MobEffect::damageBoost->id : 5;
+    }
+    if (lower == L"instant_health")
+    {
+        return MobEffect::heal ? MobEffect::heal->id : 6;
+    }
+    if (lower == L"instant_damage")
+    {
+        return MobEffect::harm ? MobEffect::harm->id : 7;
+    }
+    if (lower == L"jump_boost")
+    {
+        return MobEffect::jump ? MobEffect::jump->id : 8;
+    }
+    if (lower == L"nausea")
+    {
+        return MobEffect::confusion ? MobEffect::confusion->id : 9;
+    }
+    if (lower == L"regeneration")
+    {
+        return MobEffect::regeneration ? MobEffect::regeneration->id : 10;
+    }
+    if (lower == L"resistance")
+    {
+        return MobEffect::damageResistance ? MobEffect::damageResistance->id : 11;
+    }
+    if (lower == L"fire_resistance")
+    {
+        return MobEffect::fireResistance ? MobEffect::fireResistance->id : 12;
+    }
+    if (lower == L"water_breathing")
+    {
+        return MobEffect::waterBreathing ? MobEffect::waterBreathing->id : 13;
+    }
+    if (lower == L"invisibility")
+    {
+        return MobEffect::invisibility ? MobEffect::invisibility->id : 14;
+    }
+    if (lower == L"blindness")
+    {
+        return MobEffect::blindness ? MobEffect::blindness->id : 15;
+    }
+    if (lower == L"night_vision")
+    {
+        return MobEffect::nightVision ? MobEffect::nightVision->id : 16;
+    }
+    if (lower == L"hunger")
+    {
+        return MobEffect::hunger ? MobEffect::hunger->id : 17;
+    }
+    if (lower == L"weakness")
+    {
+        return MobEffect::weakness ? MobEffect::weakness->id : 18;
+    }
+    if (lower == L"poison")
+    {
+        return MobEffect::poison ? MobEffect::poison->id : 19;
+    }
+    if (lower == L"wither")
+    {
+        return MobEffect::wither ? MobEffect::wither->id : 20;
+    }
+    if (lower == L"health_boost")
+    {
+        return MobEffect::healthBoost ? MobEffect::healthBoost->id : 21;
+    }
+    if (lower == L"absorption")
+    {
+        return MobEffect::absorption ? MobEffect::absorption->id : 22;
+    }
+    if (lower == L"saturation")
+    {
+        return MobEffect::saturation ? MobEffect::saturation->id : 23;
+    }
+
+    return 0;
 }

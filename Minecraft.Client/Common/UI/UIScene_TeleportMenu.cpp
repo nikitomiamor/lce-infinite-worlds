@@ -250,7 +250,9 @@ void UIScene_TeleportMenu::handleInput(int iPad, int key, bool repeat, bool pres
 
 void UIScene_TeleportMenu::handlePress(F64 controlId, F64 childId)
 {
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf("Pressed = %d, %d\n", static_cast<int>(controlId), static_cast<int>(childId));
+#endif
 	switch(static_cast<int>(controlId))
 	{
 	case eControl_GamePlayers:

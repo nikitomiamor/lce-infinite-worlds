@@ -864,9 +864,9 @@ void MultiPlayerLevel::removeAllPendingEntityRemovals()
 
 		if (e->riding != nullptr)
 		{
-			if (e->riding->removed || e->riding->rider.lock() != e)
+			if (e->riding->removed || !e->riding->hasRider(e))
 			{
-				e->riding->rider = weak_ptr<Entity>();
+				e->riding->removeRider(e);
 				e->riding = nullptr;
 			}
 			else

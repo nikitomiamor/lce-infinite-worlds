@@ -5,6 +5,8 @@
 #include "net.minecraft.world.level.tile.h"
 #include "com.mojang.nbt.h"
 #include "Throwable.h"
+#include "TheEndGatewayTileEntity.h"
+#include "ThrownEnderpearl.h"
 
 
 

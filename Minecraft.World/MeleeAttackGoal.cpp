@@ -91,6 +91,6 @@ void MeleeAttackGoal::tick()
 	if (mob->distanceToSqr(target->x, target->bb->y0, target->z) > meleeRadiusSqr) return;
 	if (attackTime > 0) return;
 	attackTime = 20;
-	if (mob->getCarriedItem() != nullptr) mob->swing();
+	mob->swing();
 	mob->doHurtTarget(target);
 }

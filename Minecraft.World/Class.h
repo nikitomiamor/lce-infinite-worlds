@@ -175,6 +175,7 @@ enum eINSTANCEOF
 
 						eTYPE_ENDERMITE	= eTYPE_MONSTER | eTYPE_VALID_IN_SPAWNER_FLAG | 0x10,
 						eTYPE_ELDER_GUARDIAN = eTYPE_MONSTER | eTYPE_VALID_IN_SPAWNER_FLAG | 0x11,
+						eTYPE_SHULKER	= eTYPE_MONSTER | eTYPE_VALID_IN_SPAWNER_FLAG | 0x12,
 
 
 				eTYPE_AMBIENT			= eTYPE_MOB | BIT_AMBIENT_MOB,
@@ -251,6 +252,8 @@ enum eINSTANCEOF
 	eTYPE_MULTIENTITY_MOB_PART	= (eTYPE_OTHER_ENTITIES + 12),
 	eTYPE_NETHER_SPHERE			= (eTYPE_OTHER_ENTITIES + 13),
 	eTYPE_ENDER_CRYSTAL			= (eTYPE_OTHER_ENTITIES + 14),
+	eTYPE_SHULKER_BULLET		= (eTYPE_OTHER_ENTITIES + 16) | eTYPE_PROJECTILE,
+	eTYPE_AREA_EFFECT_CLOUD		= (eTYPE_OTHER_ENTITIES + 15),
 	
 	
 	// === PARTICLES === //
@@ -298,6 +301,9 @@ enum eINSTANCEOF
 	//TU 31
 	eType_WAKEPARTICLE,
 
+	eType_ENDRODPARTICLE,
+	eType_FALLINGDUSTPARTICLE,
+
 	// === Tile Entities === //
 	
 	eTYPE_TILEENTITY						= BIT_TILE_ENTITY,
@@ -321,6 +327,7 @@ enum eINSTANCEOF
 		eTYPE_HOPPERTILEENTITY				= eTYPE_TILEENTITY | 0x11,
 		eTYPE_BANNERTILEENTITY				= eTYPE_TILEENTITY | 0x12,
 		eTYPE_FLOWERPOTTILEENTITY			= eTYPE_TILEENTITY | 0x13,
+		eTYPE_THEENDGATEWAYTILEENTITY		= eTYPE_TILEENTITY | 0x14,
 		
 		eTYPE_DISPENSERTILEENTITY			= eTYPE_TILEENTITY | BIT_DISPENSERTILEENTITY,
 			eTYPE_DROPPERTILEENTITY			= eTYPE_DISPENSERTILEENTITY | 0x1,
@@ -497,7 +504,10 @@ public:
 		classes->push_back( SUBCLASS(eTYPE_MULTIENTITY_MOB_PART	)->addParent( eTYPE_ENTITY  ) );
 		classes->push_back( SUBCLASS(eTYPE_NETHER_SPHERE			)->addParent( eTYPE_ENTITY  ) );
 		classes->push_back( SUBCLASS(eTYPE_ENDER_CRYSTAL			)->addParent( eTYPE_ENTITY  ) );
+		classes->push_back( SUBCLASS(eTYPE_AREA_EFFECT_CLOUD		)->addParent( eTYPE_ENTITY  ) );
+		classes->push_back( SUBCLASS(eTYPE_SHULKER_BULLET		)->addParent( eTYPE_ENTITY  )->addParent( eTYPE_PROJECTILE ) );
 		classes->push_back( SUBCLASS(eTYPE_ENDERMITE    )->addParent( eTYPE_MONSTER)->addParent(eTYPE_VALID_IN_SPAWNER_FLAG ) );
+		classes->push_back( SUBCLASS(eTYPE_SHULKER      )->addParent( eTYPE_MONSTER)->addParent(eTYPE_VALID_IN_SPAWNER_FLAG ) );
 		classes->push_back( SUBCLASS(eType_BREAKINGITEMPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_BUBBLEPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_EXPLODEPARTICLE)->addParent(eTYPE_ENTITY) );
@@ -512,6 +522,8 @@ public:
 		classes->push_back( SUBCLASS(eType_SNOWSHOVELPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_SPLASHPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_WAKEPARTICLE)->addParent(eTYPE_ENTITY) );
+		classes->push_back( SUBCLASS(eType_ENDRODPARTICLE)->addParent(eTYPE_ENTITY) );
+		classes->push_back( SUBCLASS(eType_FALLINGDUSTPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_TAKEANIMATIONPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_TERRAINPARTICLE)->addParent(eTYPE_ENTITY) );
 		classes->push_back( SUBCLASS(eType_WATERDROPPARTICLE)->addParent(eTYPE_ENTITY) );
@@ -550,6 +562,7 @@ public:
 		classes->push_back( SUBCLASS(eTYPE_HOPPERTILEENTITY				)->addParent( eTYPE_TILEENTITY			) );
 		classes->push_back( SUBCLASS(eTYPE_BANNERTILEENTITY				)->addParent( eTYPE_TILEENTITY			) );
 		classes->push_back( SUBCLASS(eTYPE_FLOWERPOTTILEENTITY			)->addParent( eTYPE_TILEENTITY			) );
+		classes->push_back( SUBCLASS(eTYPE_THEENDGATEWAYTILEENTITY		)->addParent( eTYPE_TILEENTITY			) );
 		classes->push_back( SUBCLASS(eTYPE_DISPENSERTILEENTITY			)->addParent( eTYPE_TILEENTITY			) );
 		classes->push_back( SUBCLASS(eTYPE_DROPPERTILEENTITY			)->addParent( eTYPE_DISPENSERTILEENTITY ) );
 		

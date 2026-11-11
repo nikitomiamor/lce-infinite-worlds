@@ -13,6 +13,7 @@
 #include "../Minecraft.World/net.minecraft.world.effect.h"
 #include "../Minecraft.World/LevelData.h"
 #include "../Minecraft.World/net.minecraft.world.entity.item.h"
+#include "../Minecraft.World/MoveVehiclePacket.h"
 #include "Input.h"
 #include "LevelRenderer.h"
 
@@ -79,6 +80,8 @@ void MultiplayerLocalPlayer::tick()
 		{
 			connection->send(std::make_shared<MovePlayerPacket::Rot>(yRot, xRot, onGround, abilities.flying || isElytraFlying()));
             connection->send(std::make_shared<PlayerInputPacket>(xxa, yya, input->jumping, input->sneaking));
+			shared_ptr<Boat> boat = riding->instanceof(eTYPE_BOAT) ? dynamic_pointer_cast<Boat>(riding) : nullptr;
+			if (boat != nullptr && boat->isLocallyDriven()) connection->send(std::make_shared<MoveVehiclePacket>(boat->x, boat->y, boat->z, boat->yRot, boat->xRot));
         }
 		else
 		{

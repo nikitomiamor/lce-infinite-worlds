@@ -8,15 +8,18 @@
 #include "net.minecraft.world.item.alchemy.h"
 
 int slotsForUp [] = { BrewingStandTileEntity::INGREDIENT_SLOT };
-int slotsForOtherFaces [] = { 0, 1, 2 };
+int slotsForOtherFaces[] = { 0, 1, 2, 4 };
 
 intArray BrewingStandTileEntity::SLOTS_FOR_UP = intArray(slotsForUp, 1);
-intArray BrewingStandTileEntity::SLOTS_FOR_OTHER_FACES = intArray(slotsForOtherFaces, 3);
+intArray BrewingStandTileEntity::SLOTS_FOR_OTHER_FACES = intArray(slotsForOtherFaces, 4);
 
 BrewingStandTileEntity::BrewingStandTileEntity()
 {
 	brewTime = 0;
-	items = ItemInstanceArray(4);
+	brewFuel = 0;
+	lastPotionCount = -1;
+	ingredientId = 0;
+	items = ItemInstanceArray(5);
 	name = L"";
 }
 
@@ -52,6 +55,13 @@ unsigned int BrewingStandTileEntity::getContainerSize()
 
 void BrewingStandTileEntity::tick()
 {
+	if (brewFuel <= 0 && items[FUEL_SLOT] != nullptr && items[FUEL_SLOT]->id == Item::blaze_powder_Id) {
+		brewFuel = 20;
+		items[FUEL_SLOT]->count--;
+		if (items[FUEL_SLOT]->count <= 0) items[FUEL_SLOT] = nullptr;
+		setChanged();
+	}
+
 	if (brewTime > 0)
 	{
 		brewTime--;
@@ -73,8 +83,10 @@ void BrewingStandTileEntity::tick()
 			setChanged();
 		}
 	}
-	else if (isBrewable())
+	else if (isBrewable() && brewFuel > 0)
 	{
+		brewFuel--;
+		setChanged();
 		brewTime = SharedConstants::TICKS_PER_SECOND * PotionBrewing::BREWING_TIME_SECONDS;
 		ingredientId = items[INGREDIENT_SLOT]->id;
 	}
@@ -94,6 +106,11 @@ int BrewingStandTileEntity::getBrewTime()
 	return brewTime;
 }
 
+int BrewingStandTileEntity::getBrewFuel()
+{
+	return brewFuel;
+}
+
 bool BrewingStandTileEntity::isBrewable()
 {
 	if (items[INGREDIENT_SLOT] == nullptr || items[INGREDIENT_SLOT]->count <= 0)
@@ -101,6 +118,14 @@ bool BrewingStandTileEntity::isBrewable()
 		return false;
 	}
 	shared_ptr<ItemInstance> ingredient = items[INGREDIENT_SLOT];
+	if (ingredient->id == Item::dragon_breath_Id)
+	{
+		for (int dest = 0; dest < 3; dest++)
+		{
+			if (items[dest] != nullptr && items[dest]->id == Item::potion_Id && PotionItem::isThrowable(items[dest]->getAuxValue())) return true;
+		}
+		return false;
+	}
 	if (PotionBrewing::SIMPLIFIED_BREWING)
 	{
 		if (!Item::items[ingredient->id]->hasPotionBrewingFormula())
@@ -195,7 +220,18 @@ void BrewingStandTileEntity::doBrew()
 
 	shared_ptr<ItemInstance> ingredient = items[INGREDIENT_SLOT];
 
-	if (PotionBrewing::SIMPLIFIED_BREWING)
+	if (ingredient->id == Item::dragon_breath_Id)
+	{
+		for (int dest = 0; dest < 3; dest++)
+		{
+			if (items[dest] != nullptr && items[dest]->id == Item::potion_Id && PotionItem::isThrowable(items[dest]->getAuxValue()))
+			{
+				int brew = NORMALISE_POTION_AUXVAL(items[dest]->getAuxValue()) & ~PotionBrewing::THROWABLE_MASK;
+				items[dest] = std::make_shared<ItemInstance>(Item::lingering_potion_Id, 1, brew);
+			}
+		}
+	}
+	else if (PotionBrewing::SIMPLIFIED_BREWING)
 	{
 		for (int dest = 0; dest < 3; dest++)
 		{
@@ -271,6 +307,7 @@ void BrewingStandTileEntity::doBrew()
 			items[INGREDIENT_SLOT] = nullptr;
 		}
 	}
+
 }
 
 int BrewingStandTileEntity::applyIngredient(int currentBrew, shared_ptr<ItemInstance> ingredient)
@@ -315,6 +352,7 @@ void BrewingStandTileEntity::load(CompoundTag *base)
 	}
 
 	brewTime = base->getShort(L"BrewTime");
+	if (base->contains(L"BrewFuel")) brewFuel = base->getShort(L"BrewFuel");
 	if (base->contains(L"CustomName")) name = base->getString(L"CustomName");
 }
 
@@ -323,6 +361,7 @@ void BrewingStandTileEntity::save(CompoundTag *base)
 	TileEntity::save(base);
 
 	base->putShort(L"BrewTime", static_cast<short>(brewTime));
+	base->putShort(L"BrewFuel", static_cast<short>(brewFuel));
 	ListTag<CompoundTag> *listTag = new ListTag<CompoundTag>();
 
 	for (int i = 0; i < items.length; i++)
@@ -420,6 +459,7 @@ void BrewingStandTileEntity::stopOpen()
 
 bool BrewingStandTileEntity::canPlaceItem(int slot, shared_ptr<ItemInstance> item)
 {
+	if (slot == FUEL_SLOT) return item->id == Item::blaze_powder_Id;
 	if (slot == INGREDIENT_SLOT)
 	{
 		if (PotionBrewing::SIMPLIFIED_BREWING)
@@ -438,6 +478,11 @@ bool BrewingStandTileEntity::canPlaceItem(int slot, shared_ptr<ItemInstance> ite
 void BrewingStandTileEntity::setBrewTime(int value)
 {
 	brewTime = value;
+}
+
+void BrewingStandTileEntity::setBrewFuel(int value)
+{
+	brewFuel = value;
 }
 
 int BrewingStandTileEntity::getPotionBits()
@@ -480,6 +525,7 @@ shared_ptr<TileEntity> BrewingStandTileEntity::clone()
 	TileEntity::clone(result);
 
 	result->brewTime = brewTime;
+	result->brewFuel = brewFuel;
 	result->lastPotionCount = lastPotionCount;
 	result->ingredientId = ingredientId;
 

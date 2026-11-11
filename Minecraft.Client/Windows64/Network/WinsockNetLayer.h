@@ -9,7 +9,6 @@
 #include <vector>
 #include "../../Common/Network/NetworkPlayerInterface.h"
 #include "../../..\Minecraft.World\DisconnectPacket.h"
-#include "../../..\Minecraft.Server\Security\StreamCipher.h"
 
 #pragma comment(lib, "Ws2_32.lib")
 
@@ -90,7 +89,7 @@ public:
 	static DisconnectPacket::eDisconnectReason GetJoinRejectReason();
 
 	static bool SendToSmallId(BYTE targetSmallId, const void* data, int dataSize);
-	static bool SendOnSocket(SOCKET sock, const void* data, int dataSize);
+	static bool SendOnSocket(BYTE targetSmallId, SOCKET sock, const void* data, int dataSize);
 
 	// Non-host split-screen: additional TCP connections to host, one per pad
 	static bool JoinSplitScreen(int padIndex, BYTE* outSmallId);
@@ -148,7 +147,7 @@ private:
 	static BYTE s_hostSmallId;
 	static unsigned int s_nextSmallId;
 
-	static CRITICAL_SECTION s_sendLock;
+	static CRITICAL_SECTION s_sendLock[MINECRAFT_NET_MAX_PLAYERS];
 	static CRITICAL_SECTION s_connectionsLock;
 
 	static std::vector<Win64RemoteConnection> s_connections;
@@ -191,38 +190,8 @@ private:
 	static BYTE s_splitScreenSmallId[XUSER_MAX_COUNT];
 	static HANDLE s_splitScreenRecvThread[XUSER_MAX_COUNT];
 
-	// Client-side stream cipher (non-host only, one connection to server)
-	static ServerRuntime::Security::StreamCipher s_clientSendCipher;
-	static ServerRuntime::Security::StreamCipher s_clientRecvCipher;
-	static CRITICAL_SECTION s_clientCipherLock;
-	static uint8_t s_clientPendingKey[ServerRuntime::Security::StreamCipher::KEY_SIZE];
-	static bool s_clientKeyStored;  // protected by s_clientCipherLock
-
 public:
 	static void ClearSocketForSmallId(BYTE smallId);
-
-	/** Store the cipher key received from the server. Does not activate yet. */
-	static void StoreClientCipherKey(const uint8_t key[ServerRuntime::Security::StreamCipher::KEY_SIZE]);
-
-	/** Send MC|CAck directly to socket then activate client send cipher. Atomic under s_sendLock. */
-	static bool SendAckAndActivateClientSendCipher();
-
-	/** Activate client recv cipher. Called from ClientRecvThreadProc on MC|COn detection. */
-	static void ActivateClientRecvCipher();
-
-	/** Reset client ciphers on disconnect. */
-	static void ResetClientCipher();
-
-	/**
-	 * Encrypt data in-place for client->server send if the client send cipher is active.
-	 * Returns true if data was encrypted. Thread-safe.
-	 */
-	static bool TryEncryptClientOutgoing(uint8_t *data, int length);
-
-#if defined(MINECRAFT_SERVER_BUILD)
-	/** Atomically send MC|COn plaintext then commit server cipher. Called from RecvThreadProc. */
-	static bool SendCOnAndCommitServerCipher(BYTE smallId);
-#endif
 };
 
 extern bool g_Win64MultiplayerHost;

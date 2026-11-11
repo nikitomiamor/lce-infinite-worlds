@@ -5,6 +5,7 @@
 #include "net.minecraft.world.level.tile.h"
 #include "net.minecraft.world.entity.player.h"
 #include "net.minecraft.world.entity.h"
+#include "net.minecraft.world.entity.ai.attributes.h"
 #include "net.minecraft.world.phys.h"
 #include "net.minecraft.world.level.h"
 #include "com.mojang.nbt.h"
@@ -135,6 +136,13 @@ int ArmorItem::getUseDuration(shared_ptr<ItemInstance> itemInstance)
 	return 1;
 }
 
+attrAttrModMap *ArmorItem::getDefaultAttributeModifiers()
+{
+	attrAttrModMap *result = Item::getDefaultAttributeModifiers();
+	result->insert(attrAttrModMap::value_type(eAttributeId_GENERIC_ARMOR, new AttributeModifier(eModifierId_ITEM_ARMOR, defense, AttributeModifier::OPERATION_ADDITION)));
+	return result;
+}
+
 shared_ptr<ItemInstance> ArmorItem::use(shared_ptr<ItemInstance> instance, Level* level, shared_ptr<Player> player) {
 	/*ByteArrayOutputStream baos;
 	DataOutputStream dos(&baos);
@@ -148,17 +156,17 @@ shared_ptr<ItemInstance> ArmorItem::use(shared_ptr<ItemInstance> instance, Level
 	int material = Item::items[instance->id]->getMaterial();
 	int lo, hi;
 	switch (material) {
-	case Item::eMaterial_cloth:   lo = 194; hi = 199; break;
-	case Item::eMaterial_chain:   lo = 200; hi = 205; break;
-	case Item::eMaterial_iron:    lo = 206; hi = 211; break;
-	case Item::eMaterial_gold:    lo = 212; hi = 217; break;
-	case Item::eMaterial_diamond: lo = 218; hi = 223; break;
-	default:                      lo = 224; hi = 229; break;
+	case Item::eMaterial_cloth:   lo = eSoundType_ITEM_ARMOR_equipLeather1; hi = eSoundType_ITEM_ARMOR_equipLeather6; break;
+	case Item::eMaterial_chain:   lo = eSoundType_ITEM_ARMOR_equipChain1; hi = eSoundType_ITEM_ARMOR_equipChain6; break;
+	case Item::eMaterial_iron:    lo = eSoundType_ITEM_ARMOR_equipIron1; hi = eSoundType_ITEM_ARMOR_equipIron6; break;
+	case Item::eMaterial_gold:    lo = eSoundType_ITEM_ARMOR_equipGold1; hi = eSoundType_ITEM_ARMOR_equipGold6; break;
+	case Item::eMaterial_diamond: lo = eSoundType_ITEM_ARMOR_equipDiamond1; hi = eSoundType_ITEM_ARMOR_equipDiamond6; break;
+	default:                      lo = eSoundType_ITEM_ARMOR_equipGeneric1; hi = eSoundType_ITEM_ARMOR_equipGeneric6; break;
 	}
 
 	std::mt19937 rng(std::random_device{}());
 	std::uniform_int_distribution<int> dist(lo, hi);
-	player->playSound(dist(rng), 0.5f, 1.0f);
+	player->playSound(dist(rng), 1.0f, 1.0f);
 
 	// Return the (now empty) instance
 	return instance;

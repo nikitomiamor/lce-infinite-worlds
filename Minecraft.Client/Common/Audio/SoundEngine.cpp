@@ -363,7 +363,7 @@ inline void SoundEngine::getGameModeMusicID(Minecraft* pMinecraft, unsigned int 
 	//	m_musicID = getMusicID(eMusicType_Battle);
 	else {
 		m_musicID = getMusicID(eMusicType_Overworld);
-	}  
+	}
 }
 
 /////////////////////////////////////////////
@@ -522,9 +522,11 @@ void SoundEngine::play(int iSound, float x, float y, float z, float volume, floa
     char* SoundName = (char*)ConvertSoundPathToName(name);
     strcat((char*)szSoundName, SoundName);
 
+#ifndef _CONTENT_PACKAGE
     app.DebugPrintf(6,
         "PlaySound - %d - %s - %s (%f %f %f, vol %f, pitch %f)\n",
         iSound, SoundName, szSoundName, x, y, z, volume, pitch);
+#endif
 
     char basePath[256];
     sprintf_s(basePath, "Windows64Media/Sound/%s", (char*)szSoundName);

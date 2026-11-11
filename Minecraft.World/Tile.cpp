@@ -274,6 +274,15 @@ MagmaTile* Tile::magma = nullptr;
 Tile* Tile::nether_wart_block = nullptr;
 Tile* Tile::red_nether_brick = nullptr;
 BoneBlockTile* Tile::bone_block = nullptr;
+EndRodTile* Tile::end_rod = nullptr;
+EndGatewayTile* Tile::end_gateway = nullptr;
+ChorusPlantTile* Tile::chorus_plant = nullptr;
+ChorusFlowerTile* Tile::chorus_flower = nullptr;
+Tile* Tile::purpur_block = nullptr;
+Tile* Tile::purpur_pillar = nullptr;
+Tile* Tile::purpur_stairs = nullptr;
+HalfSlabTile* Tile::purpurSlab = nullptr;
+HalfSlabTile* Tile::purpurSlabHalf = nullptr;
 
 Tile* Tile::barrier = nullptr;
 TallGrass2* Tile::double_plant = nullptr;
@@ -597,6 +606,16 @@ void Tile::staticCtor()
 	Tile::red_nether_brick = (new Tile(red_nether_brick_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(2.0f)->setExplodeable(6)->setSoundType(SOUND_STONE)->setIconName(L"red_nether_brick")->setDescriptionId(IDS_TILE_RED_NETHER_BRICK)->setUseDescriptionId(IDS_DESC_RED_NETHER_BRICK);
 	Tile::bone_block = static_cast<BoneBlockTile*>((new BoneBlockTile(bone_block_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(1.5f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"bone_block_side")->setDescriptionId(IDS_TILE_BONE_BLOCK)->setUseDescriptionId(IDS_DESC_BONE_BLOCK)->sendTileData());
 
+	Tile::end_rod = static_cast<EndRodTile*>((new EndRodTile(end_rod_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_torch, Item::eMaterial_purpur)->setDestroyTime(0.0f)->setLightEmission(15 / 16.0f)->setSoundType(SOUND_WOOD)->setIconName(L"end_rod")->setDescriptionId(IDS_TILE_END_ROD)->setUseDescriptionId(IDS_DESC_END_ROD)->sendTileData()->disableMipmap());
+	Tile::end_gateway = static_cast<EndGatewayTile*>((new EndGatewayTile(end_gateway_Id, Material::portal))->setDestroyTime(INDESTRUCTIBLE_DESTROY_TIME)->setExplodeable(6000000)->setDescriptionId(IDS_TILE_END_GATEWAY)->setUseDescriptionId(IDS_DESC_END_GATEWAY));
+	Tile::chorus_plant = static_cast<ChorusPlantTile*>((new ChorusPlantTile(chorus_plant_Id))->setDestroyTime(0.4f)->setSoundType(SOUND_WOOD)->setIconName(L"chorus_flower_plant")->setDescriptionId(IDS_TILE_CHORUS_PLANT)->setUseDescriptionId(IDS_DESC_CHORUS_PLANT));
+	Tile::chorus_flower = static_cast<ChorusFlowerTile*>((new ChorusFlowerTile(chorus_flower_Id))->setDestroyTime(0.4f)->setSoundType(SOUND_WOOD)->setIconName(L"chorus_flower")->setDescriptionId(IDS_TILE_CHORUS_FLOWER)->setUseDescriptionId(IDS_DESC_CHORUS_FLOWER)->sendTileData());
+	Tile::purpur_block = (new Tile(purpur_block_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_purpur)->setDestroyTime(1.5f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"purpur_block")->setDescriptionId(IDS_TILE_PURPUR_BLOCK)->setUseDescriptionId(IDS_DESC_PURPUR_BLOCK);
+	Tile::purpur_pillar = (new PurpurPillarTile(purpur_pillar_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_purpur)->setDestroyTime(1.5f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"purpur_pillar")->setDescriptionId(IDS_TILE_PURPUR_PILLAR)->setUseDescriptionId(IDS_DESC_PURPUR_PILLAR)->sendTileData();
+	Tile::purpur_stairs = (new StairTile(purpur_stairs_Id, Tile::purpur_block, 0))->setBaseItemTypeAndMaterial(Item::eBaseItemType_stairs, Item::eMaterial_purpur)->setIconName(L"stairsPurpur")->setDescriptionId(IDS_TILE_PURPUR_STAIRS)->sendTileData()->setUseDescriptionId(IDS_DESC_STAIRS);
+	Tile::purpurSlab = static_cast<HalfSlabTile *>((new FullPurpurSlabTile(purpur_double_slab_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_slab, Item::eMaterial_purpur)->setDestroyTime(2.0f)->setExplodeable(10)->setSoundType(SOUND_STONE)->sendTileData()->setIconName(L"purpur_block")->setDescriptionId(IDS_TILE_PURPUR_SLAB)->setUseDescriptionId(IDS_DESC_SLAB));
+	Tile::purpurSlabHalf = static_cast<HalfSlabTile *>((new HalfPurpurSlabTile(purpur_slab_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_halfslab, Item::eMaterial_purpur)->setDestroyTime(2.0f)->setExplodeable(10)->setSoundType(SOUND_STONE)->sendTileData()->setIconName(L"purpur_block")->setDescriptionId(IDS_TILE_PURPUR_SLAB)->setUseDescriptionId(IDS_DESC_HALFSLAB));
+
 	Tile::daylight_detector_inverted = static_cast<DaylightDetectorTile*>((new DaylightDetectorTile(178, true))->setDestroyTime(0.2f)->setSoundType(SOUND_WOOD)->setIconName(L"daylight_detector")->setDescriptionId(IDS_TILE_DAYLIGHT_DETECTOR)->setUseDescriptionId(IDS_DESC_DAYLIGHT_DETECTOR));
 	Tile::red_sandstone = (new RedSandStoneTile(red_sandstone_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_sand)->setSoundType(Tile::SOUND_STONE)->setDestroyTime(0.8f)->sendTileData()->setIconName(L"red_sandstone")->setDescriptionId(IDS_TILE_RED_SANDSTONE)->setUseDescriptionId(IDS_DESC_RED_SANDSTONE)->sendTileData();
 	Tile::stairs_red_sandstone = (new StairTile(red_sandstone_stairs_Id, Tile::red_sandstone, 0))->setBaseItemTypeAndMaterial(Item::eBaseItemType_stairs, Item::eMaterial_sand)->setIconName(L"stairsRedSandstone")->setDescriptionId(IDS_TILE_STAIRS_RED_SANDSTONE)->sendTileData()->setUseDescriptionId(IDS_DESC_STAIRS);
@@ -621,11 +640,11 @@ void Tile::staticCtor()
 
 	Tile::double_plant = static_cast<TallGrass2*>((new TallGrass2(175))->setDestroyTime(0.0f)->setSoundType(Tile::SOUND_GRASS)->setIconName(L"tallgrass2_tall_grass_upper")->setDescriptionId(IDS_DESC_DOUBLE_TALL_GRASS)->setUseDescriptionId(IDS_DESC_TALL_GRASS)->disableMipmap()->sendTileData(0xFF));
 
-	Tile::standing_banner = static_cast<BannerTile*>((new BannerTile(176, true))->setDestroyTime(1.0f)->setSoundType(Tile::SOUND_WOOD)->setIconName(L"planks_oak")->setNotCollectStatistics()->sendTileData()->setUseDescriptionId(IDS_DESC_SIGN));
+	Tile::standing_banner = static_cast<BannerTile*>((new BannerTile(176, true))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setDestroyTime(1.0f)->setSoundType(Tile::SOUND_WOOD)->setIconName(L"planks_oak")->setNotCollectStatistics()->sendTileData()->setUseDescriptionId(IDS_DESC_SIGN));
 	Tile::wall_banner = Tile::standing_banner;
 	Tile::tiles[177] = Tile::standing_banner;
 
-	Item::items[standing_banner_Id] = (new BannerItem(standing_banner_Id - 256))->setIconName(L"sign")->setDescriptionId(IDS_TILE_BANNER)->setUseDescriptionId(IDS_DESC_SIGN);
+	Item::items[standing_banner_Id] = (new BannerItem(standing_banner_Id - 256))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setIconName(L"sign")->setDescriptionId(IDS_TILE_BANNER)->setUseDescriptionId(IDS_DESC_SIGN);
 
 	// Special cases for certain items since they can have different icons
 	Item::items[wool_Id]				= ( new WoolTileItem(Tile::wool_Id- 256) )->setIconName(L"cloth")->setDescriptionId(IDS_TILE_CLOTH)->setUseDescriptionId(IDS_DESC_WOOL);
@@ -665,6 +684,8 @@ void Tile::staticCtor()
 	Item::items[red_sandstone_Id] = (new MultiTextureTileItem(Tile::red_sandstone_Id - 256, red_sandstone, (int*)RedSandStoneTile::SANDSTONE_NAMES, RedSandStoneTile::SANDSTONE_BLOCK_NAMES))->setIconName(L"red_sandstone")->setDescriptionId(IDS_TILE_RED_SANDSTONE)->setUseDescriptionId(IDS_DESC_SANDSTONE);
 	Item::items[stone_slab2_Id] = (new StoneSlabTileItem(Tile::stone_slab2_Id - 256, Tile::stoneSlab2Half, Tile::stoneSlab2, false))->setIconName(L"red_sandstone")->setDescriptionId(IDS_TILE_RED_SANDSTONE)->setUseDescriptionId(IDS_DESC_HALFSLAB);
 	Item::items[double_stone_slab2_Id] = (new StoneSlabTileItem(Tile::double_stone_slab2_Id - 256, Tile::stoneSlab2Half, Tile::stoneSlab2, true))->setIconName(L"red_sandstone")->setDescriptionId(IDS_TILE_RED_SANDSTONE)->setUseDescriptionId(IDS_DESC_SLAB);
+	Item::items[purpur_slab_Id] = (new StoneSlabTileItem(Tile::purpur_slab_Id - 256, Tile::purpurSlabHalf, Tile::purpurSlab, false))->setIconName(L"purpur_block")->setDescriptionId(IDS_TILE_PURPUR_SLAB)->setUseDescriptionId(IDS_DESC_HALFSLAB);
+	Item::items[purpur_double_slab_Id] = (new StoneSlabTileItem(Tile::purpur_double_slab_Id - 256, Tile::purpurSlabHalf, Tile::purpurSlab, true))->setIconName(L"purpur_block")->setDescriptionId(IDS_TILE_PURPUR_SLAB)->setUseDescriptionId(IDS_DESC_SLAB);
 	Item::items[log2_Id] = (new MultiTextureTileItem(Tile::log2_Id - 256, log2, (int*)TreeTile2::TREE_NAMES, TreeTile2::TREE_NAMES_LENGTH))->setIconName(L"log")->setDescriptionId(IDS_TILE_LOG)->setUseDescriptionId(IDS_DESC_LOG);
 	Item::items[sponge_Id] = (new MultiTextureTileItem(Tile::sponge_Id - 256, sponge, (int*)Sponge::SPONGE_NAMES, Sponge::SPONGE_NAMES_LENGTH))->setIconName(L"sponge")->setDescriptionId(IDS_TILE_SPONGE)->setUseDescriptionId(IDS_DESC_SPONGE);
 
@@ -1944,4 +1965,13 @@ const int Tile::magma_block_Id;
 const int Tile::nether_wart_block_Id;
 const int Tile::red_nether_brick_Id;
 const int Tile::bone_block_Id;
+const int Tile::end_rod_Id;
+const int Tile::end_gateway_Id;
+const int Tile::chorus_plant_Id;
+const int Tile::chorus_flower_Id;
+const int Tile::purpur_block_Id;
+const int Tile::purpur_pillar_Id;
+const int Tile::purpur_stairs_Id;
+const int Tile::purpur_double_slab_Id;
+const int Tile::purpur_slab_Id;
 #endif

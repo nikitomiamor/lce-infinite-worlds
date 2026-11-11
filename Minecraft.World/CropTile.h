@@ -19,6 +19,8 @@ protected:
 public:
 	// 4J Added override
 	virtual void updateDefaultShape();
+	virtual void updateShape(LevelSource *level, int x, int y, int z, int forceData = -1, shared_ptr<TileEntity> forceEntity = shared_ptr<TileEntity>());
+	virtual float getShapeHeight(int age);
 	virtual void createBlockStateDefinition() override;
 	virtual int defaultBlockState() override;
 	virtual int convertBlockStateToLegacyData(BlockState *state) override;

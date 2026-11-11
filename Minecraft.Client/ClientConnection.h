@@ -108,6 +108,7 @@ public:
     virtual void handleSetTime(shared_ptr<SetTimePacket> packet);
     virtual void handleSetSpawn(shared_ptr<SetSpawnPositionPacket> packet);
     virtual void handleEntityLinkPacket(shared_ptr<SetEntityLinkPacket> packet);
+    virtual void handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet);
     virtual void handleEntityEvent(shared_ptr<EntityEventPacket> packet);
 private:
 	shared_ptr<Entity> getEntity(int entityId);

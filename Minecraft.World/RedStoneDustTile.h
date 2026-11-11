@@ -31,6 +31,7 @@ public:
 	virtual Tile::BlockState getBlockState(LevelSource *level, int x, int y, int z) override;
 	virtual Tile::BlockState getBlockState(int data);
 	virtual void updateDefaultShape(); // 4J Added override
+	virtual void updateShape(LevelSource *level, int x, int y, int z, int forceData = -1, shared_ptr<TileEntity> forceEntity = shared_ptr<TileEntity>());
 	virtual AABB *getAABB(Level *level, int x, int y, int z);
 	virtual bool isSolidRender(bool isServerLevel = false);
 	virtual bool isCubeShaped();

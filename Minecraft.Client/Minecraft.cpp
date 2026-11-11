@@ -1483,7 +1483,9 @@ void Minecraft::run_middle()
 					if(InputManager.ButtonPressed(i, MINECRAFT_ACTION_PAUSEMENU))
 					{
 						localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_PAUSEMENU;
+#ifndef _CONTENT_PACKAGE
 						app.DebugPrintf("PAUSE PRESSED - ipad = %d, Storing press\n",i);
+#endif
 					}
 #ifdef _DURANGO
 					if(InputManager.ButtonPressed(i, ACTION_MENU_GTC_PAUSE))					localplayers[i]->ullButtonsPressed|=1LL<<ACTION_MENU_GTC_PAUSE;
@@ -1544,7 +1546,7 @@ void Minecraft::run_middle()
 
 							if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_CRAFTING) || g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_CRAFTING_ALT))
 							{
-								if ((ui.IsSceneInStack(i, eUIScene_Crafting2x2Menu) || ui.IsSceneInStack(i, eUIScene_Crafting3x3Menu) || ui.IsSceneInStack(i, eUIScene_CreativeMenu) || ui.IsSceneInStack(i, eUIScene_ClassicCraftingMenu) || isClosableByEitherKey) && !isEditing)
+								if ((ui.IsSceneInStack(i, eUIScene_CraftingMenu) || ui.IsSceneInStack(i, eUIScene_CreativeMenu) || ui.IsSceneInStack(i, eUIScene_ClassicCraftingMenu) || isClosableByEitherKey) && !isEditing)
 							{
 								ui.CloseUIScenes(i);
 							}
@@ -1572,9 +1574,23 @@ void Minecraft::run_middle()
 
 											player->updateRichPresence();
 											wstring itemName = L"";
+											wstring infoString1 = L"";
+											wstring infoString2 = L"";
+											wstring infoString3 = L"";
+
 											shared_ptr<ItemInstance> selectedItem = player->getSelectedItem();
-											if (selectedItem != nullptr) itemName = selectedItem->getHoverName();
-											ui.SetSelectedItem(iPad, itemName);
+											if (selectedItem != nullptr) {
+												const auto& hudNames = selectedItem->getHUDText();
+												itemName = hudNames[0];
+
+												for (int i = 1; i < hudNames.size(); i++) {
+													if (i == 1) infoString1 = hudNames[1];
+													if (i == 2) infoString2 = hudNames[2];
+													if (i == 3) infoString3 = hudNames[3];
+												}
+											}
+
+											ui.SetSelectedItem(iPad, itemName, infoString1, infoString2, infoString3);
 										}
 									}
 								}
@@ -1588,7 +1604,9 @@ void Minecraft::run_middle()
 								setScreen(nullptr);
 							} else {
 								localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_PAUSEMENU;
+#ifndef _CONTENT_PACKAGE
 								app.DebugPrintf("PAUSE PRESSED (keyboard) - ipad = %d\n",i);
+#endif
 							}
 						}
 
@@ -2134,7 +2152,7 @@ void Minecraft::run_middle()
 			//pause = g_NetworkManager.IsLocalGame() && g_NetworkManager.GetPlayerCount() == 1 && app.IsPauseMenuDisplayed(ProfileManager.GetPrimaryPad());
 			pause = app.IsAppPaused();
 
-#ifndef _CONTENT_PACKAGE
+//#ifndef _CONTENT_PACKAGE
 			while (System::nanoTime() >= lastTime + 1000000000)
 			{
 				MemSect(31);
@@ -2144,7 +2162,7 @@ void Minecraft::run_middle()
 				lastTime += 1000000000;
 				frames = 0;
 			}
-#endif
+//#endif
 			/*
 			} catch (LevelConflictException e) {
 			this.level = null;
@@ -2290,8 +2308,11 @@ void Minecraft::resize(int width, int height)
 {
 	if (width <= 0) width = 1;
 	if (height <= 0) height = 1;
-	this->width = width;
+
+	this->width = RenderManager.IsWidescreen() ? width : (width * 3) / 4;
 	this->height = height;
+	this->width_phys = width;
+	this->height_phys = height;
 
 	if (screen != nullptr)
 	{
@@ -2636,7 +2657,7 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 					break;
 
 				case Item::bow_Id:	// draw or release
-					if ( player->abilities.instabuild || player->inventory->hasResource(Item::arrow_Id) )
+					if ( player->abilities.instabuild || BowItem::hasAmmo(player) )
 					{
 						if (player->isUsingItem())	*piUse=IDS_TOOLTIPS_RELEASE_BOW;
 						else						*piUse=IDS_TOOLTIPS_DRAW_BOW;
@@ -3479,6 +3500,17 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 						}
 						break;
 
+					case eTYPE_SNOWMAN:
+						{
+							shared_ptr<SnowMan> snowMan = dynamic_pointer_cast<SnowMan>(hitResult->entity);
+							if (snowMan != nullptr && heldItemId == Item::shears_Id && snowMan->hasPumpkin())
+							{
+								*piUse=IDS_TOOLTIPS_SHEAR;
+							}
+							*piAction=IDS_TOOLTIPS_HIT;
+						}
+						break;
+
 					case eTYPE_ZOMBIE:
 						{
 							shared_ptr<Zombie> zomb = dynamic_pointer_cast<Zombie>(hitResult->entity);
@@ -4120,7 +4152,9 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 #endif
 			)
 		{
+#ifndef _CONTENT_PACKAGE
 			app.DebugPrintf("PAUSE PRESS PROCESSING - ipad = %d, NavigateToScene\n",player->GetXboxPad());
+#endif
 			ui.PlayUISFX(eSFX_Press);
 			ui.NavigateToScene(iPad, eUIScene_PauseMenu, nullptr, eUILayer_Scene);
 		}
@@ -4154,6 +4188,10 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 		if( selected || wheel != 0 || (player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_DROP)) )
 		{
 			wstring itemName = L"";
+			wstring infoString1 = L"";
+			wstring infoString2 = L"";
+			wstring infoString3 = L"";
+
 			shared_ptr<ItemInstance> selectedItem = player->getSelectedItem();
 			// Dropping items happens over network, so if we only have one then assume that we dropped it and should hide the item
 			int iCount=0;
@@ -4161,9 +4199,18 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 			if(selectedItem != nullptr) iCount=selectedItem->GetCount();
 			if(selectedItem != nullptr && !( (player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_DROP)) && selectedItem->GetCount() == 1))
 			{
-				itemName = selectedItem->getHoverName();
+                const auto& hudNames = selectedItem->getHUDText();
+				itemName = hudNames[0];
+
+				for (int i = 1; i < hudNames.size(); i++) {
+					if (i == 1) infoString1 = hudNames[1];
+					if (i == 2) infoString2 = hudNames[2];
+					if (i == 3) infoString3 = hudNames[3];
+                }
 			}
-			if( !(player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_DROP)) || (selectedItem != nullptr && selectedItem->GetCount() <= 1) ) ui.SetSelectedItem( iPad, itemName );
+			if( !(player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_DROP)) || (selectedItem != nullptr && selectedItem->GetCount() <= 1) ) {
+				ui.SetSelectedItem( iPad, itemName, infoString1, infoString2, infoString3 );
+			}
 		}
 	}
 	else

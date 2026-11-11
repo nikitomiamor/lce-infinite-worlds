@@ -33,6 +33,10 @@ public:
 		e_MobEffectIcon_Wither,
 		e_MobEffectIcon_HealthBoost,
 		e_MobEffectIcon_Absorption,
+		e_MobEffectIcon_Glowing,
+		e_MobEffectIcon_Levitation,
+		e_MobEffectIcon_Luck,
+		e_MobEffectIcon_Unluck,
 
 		e_MobEffectIcon_COUNT,
 	};
@@ -64,10 +68,10 @@ public:
 	static MobEffect *healthBoost;
 	static MobEffect *absorption;
 	static MobEffect *saturation;
-	static MobEffect *reserved_24;
-	static MobEffect *reserved_25;
-	static MobEffect *reserved_26;
-	static MobEffect *reserved_27;
+	static MobEffect *glowing;
+	static MobEffect *levitation;
+	static MobEffect *luck;
+	static MobEffect *unluck;
 	static MobEffect *reserved_28;
 	static MobEffect *reserved_29;
 	static MobEffect *reserved_30;
@@ -126,4 +130,5 @@ public:
 	virtual void removeAttributeModifiers(shared_ptr<LivingEntity> entity, BaseAttributeMap *attributes, int amplifier);
 	virtual void addAttributeModifiers(shared_ptr<LivingEntity> entity, BaseAttributeMap *attributes, int amplifier);
 	virtual double getAttributeModifierValue(int amplifier, AttributeModifier *original);
+	static int getEffectIdByCanonicalName(const std::wstring &name);
 };

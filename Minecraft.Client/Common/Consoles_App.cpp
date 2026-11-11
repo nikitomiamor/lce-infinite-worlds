@@ -77,6 +77,8 @@
 
 //CMinecraftApp app;
 unsigned int CMinecraftApp::m_uiLastSignInData = 0;
+static_assert(sizeof(GAME_SETTINGS) == CMinecraftApp::GAME_SETTINGS_PROFILE_DATA_BYTES,
+	"GAME_SETTINGS must retain its profile data size");
 
 const float CMinecraftApp::fSafeZoneX = 64.0f; // 5% of 1280
 const float CMinecraftApp::fSafeZoneY = 36.0f; // 5% of 720
@@ -212,6 +214,7 @@ CMinecraftApp::CMinecraftApp()
 	m_dwRequiredTexturePackID=0;
 
 	m_bResetNether=false;
+	m_bResetEnd=false;
 	m_seedOverride = 0;
 	m_hasSeedOverride = false;
 
@@ -359,6 +362,69 @@ void CMinecraftApp::DebugPrintf(int user, const char *szFormat, ...)
 #endif
 }
 
+void CMinecraftApp::DebugPrintIggyf(int user, const char* szFormat, ...)
+{
+#ifndef _FINAL_BUILD
+	if (user == USER_NONE)
+		return;
+	va_list ap;
+	va_start(ap, szFormat);
+#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
+	// Dedicated server routes client debug spew through ServerLogger so CLI output stays prompt-safe.
+	if (ServerRuntime::ServerLogManager::ShouldForwardClientDebugLogs())
+	{
+		ServerRuntime::ServerLogManager::ForwardClientUserDebugLogV(user, szFormat, ap);
+		va_end(ap);
+		return;
+	}
+#endif
+	char    buf[1024];
+	vsnprintf(buf, sizeof(buf), szFormat, ap);
+	va_end(ap);
+#ifdef __PS3__
+	unsigned int writelen;
+	sys_tty_write(SYS_TTYP_USER1 + (user - 1), buf, strlen(buf), &writelen);
+#elif defined __PSVITA__
+	switch (user)
+	{
+	case 0:
+	{
+		SceUID tty2 = sceIoOpen("tty2:", SCE_O_WRONLY, 0);
+		if (tty2 >= 0)
+		{
+			std::string string1(buf);
+			sceIoWrite(tty2, string1.c_str(), string1.length());
+			sceIoClose(tty2);
+		}
+	}
+	break;
+	case 1:
+	{
+		SceUID tty3 = sceIoOpen("tty3:", SCE_O_WRONLY, 0);
+		if (tty3 >= 0)
+		{
+			std::string string1(buf);
+			sceIoWrite(tty3, string1.c_str(), string1.length());
+			sceIoClose(tty3);
+		}
+	}
+	break;
+	default:
+		OutputDebugStringA(buf);
+		break;
+	}
+#else
+	CrashHandler::interceptIggy(buf);
+#endif
+#ifndef _XBOX
+	if (user == USER_UI)
+	{
+		ui.logDebugString(buf);
+	}
+#endif
+#endif
+}
+
 namespace
 {
 const wchar_t *ResolveStringKeyFromId(int iID)
@@ -395,8 +461,7 @@ LPCWSTR CMinecraftApp::GetString(int iID)
     if(key != nullptr)
     {
         LPCWSTR byKey = app.m_stringTable->getString(key);
-        if(byKey != nullptr && byKey[0] != L'\0')
-        {
+        if(byKey != nullptr) {
             return byKey;
         }
 
@@ -556,12 +621,12 @@ bool CMinecraftApp::LoadCrafting2x2Menu(int iPad,shared_ptr<LocalPlayer> player)
 	if(app.GetLocalPlayerCount()>1)
 	{
 		initData->bSplitscreen=true;
-		success = ui.NavigateToScene(iPad,eUIScene_Crafting2x2Menu, initData);
+		success = ui.NavigateToScene(iPad,eUIScene_CraftingMenu, initData);
 	}
 	else
 	{
 		initData->bSplitscreen=false;
-		success = ui.NavigateToScene(iPad,eUIScene_Crafting2x2Menu, initData);
+		success = ui.NavigateToScene(iPad,eUIScene_CraftingMenu, initData);
 	}
 
 	return success;
@@ -587,7 +652,7 @@ bool CMinecraftApp::LoadCrafting3x3Menu(int iPad,shared_ptr<LocalPlayer> player,
 	if (app.GetGameSettings(iPad, eGameSetting_ClassicCrafting))
 		success = ui.NavigateToScene(iPad, eUIScene_ClassicCraftingMenu, initData);
 	else
-		success = ui.NavigateToScene(iPad, eUIScene_Crafting3x3Menu, initData);
+		success = ui.NavigateToScene(iPad, eUIScene_CraftingMenu, initData);
 
 	return success;
 }
@@ -892,18 +957,20 @@ bool CMinecraftApp::LoadWritingBookMenu(int iPad, shared_ptr<ItemInstance> insta
 //////////////////////////////////////////////
 
 #ifdef _WINDOWS64
-static void Win64_GetSettingsPath(char *outPath, DWORD size)
+static void Win64_GetSettingsPath(char *outPath, DWORD size, int iPad)
 {
     GetModuleFileNameA(nullptr, outPath, size);
     char *lastSlash = strrchr(outPath, '\\');
     if (lastSlash) *(lastSlash + 1) = '\0';
-    strncat_s(outPath, size, "settings.dat", _TRUNCATE);
+    char fileName[32] = {};
+    sprintf_s(fileName, "settings%d.dat", iPad);
+    strncat_s(outPath, size, fileName, _TRUNCATE);
 }
-static void Win64_SaveSettings(GAME_SETTINGS *gs)
+static void Win64_SaveSettings(GAME_SETTINGS *gs, int iPad)
 {
     if (!gs) return;
     char filePath[MAX_PATH] = {};
-    Win64_GetSettingsPath(filePath, MAX_PATH);
+    Win64_GetSettingsPath(filePath, MAX_PATH, iPad);
     FILE *f = nullptr;
     if (fopen_s(&f, filePath, "wb") == 0 && f)
     {
@@ -911,13 +978,22 @@ static void Win64_SaveSettings(GAME_SETTINGS *gs)
         fclose(f);
     }
 }
-static void Win64_LoadSettings(GAME_SETTINGS *gs)
+static void Win64_LoadSettings(GAME_SETTINGS *gs, int iPad)
 {
     if (!gs) return;
     char filePath[MAX_PATH] = {};
-    Win64_GetSettingsPath(filePath, MAX_PATH);
+    Win64_GetSettingsPath(filePath, MAX_PATH, iPad);
     FILE *f = nullptr;
-    if (fopen_s(&f, filePath, "rb") == 0 && f)
+    if (fopen_s(&f, filePath, "rb") != 0)
+    {
+        GetModuleFileNameA(nullptr, filePath, MAX_PATH);
+        char *lastSlash = strrchr(filePath, '\\');
+        if (lastSlash) *(lastSlash + 1) = '\0';
+        strncat_s(filePath, MAX_PATH, "settings.dat", _TRUNCATE);
+        fopen_s(&f, filePath, "rb");
+    }
+
+    if (f)
     {
         GAME_SETTINGS temp = {};
         if (fread(&temp, sizeof(GAME_SETTINGS), 1, f) == 1)
@@ -947,7 +1023,7 @@ void CMinecraftApp::InitGameSettings()
 		// clear this for now - it will come from reading the system values
 		memset(pProfileSettings,0,sizeof(C_4JProfile::PROFILESETTINGS));
 		SetDefaultOptions(pProfileSettings,i);
-		Win64_LoadSettings(GameSettingsA[i]);
+		Win64_LoadSettings(GameSettingsA[i], i);
 #ifndef MINECRAFT_SERVER_BUILD
 		ApplyGameSettingsChanged(i);
 #endif
@@ -957,6 +1033,18 @@ void CMinecraftApp::InitGameSettings()
 		SetDefaultOptions(pProfileSettings,i,false);
 
 #endif
+
+		if (GameSettingsA[i]->dwPostProcessingSettingsSignature != 0x50505333)
+		{
+			GameSettingsA[i]->dwPostProcessingSettingsSignature = 0x50505333;
+			GameSettingsA[i]->ucBloomToggle = 0;
+			GameSettingsA[i]->ucDynamicLightingToggle = 0;
+			GameSettingsA[i]->ucFXAAToggle = 0;
+			GameSettingsA[i]->ucFXAAStrength = 75;
+			GameSettingsA[i]->ucMipMapToggle = 1;
+			GameSettingsA[i]->ucMipMapStrength = 5;
+			GameSettingsA[i]->bSettingsChanged = true;
+		}
 
 		Minecraft* minecraft = Minecraft::GetInstance();
 		if (minecraft != nullptr && minecraft->stats[i] != nullptr)
@@ -1053,6 +1141,14 @@ int CMinecraftApp::SetDefaultOptions(C_4JProfile::PROFILESETTINGS *pSettings,con
 
 	// custom
 	SetGameSettings(iPad, eGameSetting_PassiveChunkLoading, 0);
+
+	SetGameSettings(iPad, eGameSetting_Bloom_Toggle, 0);
+	SetGameSettings(iPad, eGameSetting_DynamicLighting_Toggle, 0);
+	SetGameSettings(iPad, eGameSetting_FXAA_Toggle, 0);
+	SetGameSettings(iPad, eGameSetting_FXAA_Strength, 75);
+	SetGameSettings(iPad, eGameSetting_MipMap_Toggle, 1);
+	SetGameSettings(iPad, eGameSetting_MipMap_Strength, 5);
+
 
 	// 4J-PB - leave these in, or remove from everywhere they are referenced!
 	// Although probably best to leave in unless we split the profile settings into platform specific classes - having different meaning per platform for the same bitmask could get confusing
@@ -1522,6 +1618,13 @@ void CMinecraftApp::ApplyGameSettingsChanged(int iPad)
 	
 	// custom
 	ActionGameSettings(iPad, eGameSetting_PassiveChunkLoading);
+
+	ActionGameSettings(iPad, eGameSetting_Bloom_Toggle);
+	ActionGameSettings(iPad, eGameSetting_DynamicLighting_Toggle);
+	ActionGameSettings(iPad, eGameSetting_FXAA_Toggle);
+	ActionGameSettings(iPad, eGameSetting_FXAA_Strength);
+	ActionGameSettings(iPad, eGameSetting_MipMap_Toggle);
+	ActionGameSettings(iPad, eGameSetting_MipMap_Strength);
 }
 
 void CMinecraftApp::ActionGameSettings(int iPad,eGameSetting eVal)
@@ -1742,6 +1845,24 @@ void CMinecraftApp::ActionGameSettings(int iPad,eGameSetting eVal)
 		//nothing to do here
 		break;
 	case eGameSetting_PassiveChunkLoading:
+		//nothing to do here
+		break;
+	case eGameSetting_Bloom_Toggle:
+		//nothing to do here
+		break;
+	case eGameSetting_FXAA_Toggle:
+		//nothing to do here
+		break;
+	case eGameSetting_FXAA_Strength:
+		//nothing to do here
+		break;
+	case eGameSetting_MipMap_Toggle:
+		//nothing to do here
+		break;
+	case eGameSetting_MipMap_Strength:
+		//nothing to do here
+		break;
+	case eGameSetting_DynamicLighting_Toggle:
 		//nothing to do here
 		break;
 	case eGameSetting_UISize:
@@ -2473,6 +2594,56 @@ void CMinecraftApp::SetGameSettings(int iPad,eGameSetting eVal,unsigned char ucV
 			GameSettingsA[iPad]->bSettingsChanged=true;
 		}
 		break;
+	case eGameSetting_Bloom_Toggle:
+		if (GameSettingsA[iPad]->ucBloomToggle != (ucVal != 0))
+		{
+			GameSettingsA[iPad]->ucBloomToggle = (ucVal != 0);
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
+	case eGameSetting_FXAA_Toggle:
+		if (GameSettingsA[iPad]->ucFXAAToggle != (ucVal != 0))
+		{
+			GameSettingsA[iPad]->ucFXAAToggle = (ucVal != 0);
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
+	case eGameSetting_FXAA_Strength:
+		ucVal = min(ucVal, static_cast<unsigned char>(100));
+		if (GameSettingsA[iPad]->ucFXAAStrength != ucVal)
+		{
+			GameSettingsA[iPad]->ucFXAAStrength = ucVal;
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
+	case eGameSetting_MipMap_Toggle:
+		if (GameSettingsA[iPad]->ucMipMapToggle != (ucVal != 0))
+		{
+			GameSettingsA[iPad]->ucMipMapToggle = (ucVal != 0);
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
+	case eGameSetting_MipMap_Strength:
+		ucVal = max(static_cast<unsigned char>(1), min(ucVal, static_cast<unsigned char>(5)));
+		if (GameSettingsA[iPad]->ucMipMapStrength != ucVal)
+		{
+			GameSettingsA[iPad]->ucMipMapStrength = ucVal;
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
+	case eGameSetting_DynamicLighting_Toggle:
+		if (GameSettingsA[iPad]->ucDynamicLightingToggle != (ucVal != 0))
+		{
+			GameSettingsA[iPad]->ucDynamicLightingToggle = (ucVal != 0);
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+		break;
 	case eGameSetting_UISize:
 		if((GameSettingsA[iPad]->uiBitmaskValues&GAMESETTING_UISIZE)!=((ucVal&0x03)<<11))
 		{
@@ -2786,6 +2957,18 @@ unsigned char CMinecraftApp::GetGameSettings(int iPad,eGameSetting eVal)
 	case eGameSetting_PassiveChunkLoading:
 		return (GameSettingsA[iPad]->uiBitmaskValues&GAMESETTING_PASSIVECHUNKLOADING)>>18;
 		break;
+	case eGameSetting_Bloom_Toggle:
+		return GameSettingsA[iPad]->ucBloomToggle;
+	case eGameSetting_FXAA_Toggle:
+		return GameSettingsA[iPad]->ucFXAAToggle;
+	case eGameSetting_FXAA_Strength:
+		return GameSettingsA[iPad]->ucFXAAStrength;
+	case eGameSetting_MipMap_Toggle:
+		return GameSettingsA[iPad]->ucMipMapToggle;
+	case eGameSetting_MipMap_Strength:
+		return GameSettingsA[iPad]->ucMipMapStrength;
+	case eGameSetting_DynamicLighting_Toggle:
+		return GameSettingsA[iPad]->ucDynamicLightingToggle;
 	case eGameSetting_UISize:
 		{
 			unsigned char ucVal=(GameSettingsA[iPad]->uiBitmaskValues&GAMESETTING_UISIZE)>>11;
@@ -2852,7 +3035,7 @@ void CMinecraftApp::CheckGameSettingsChanged(bool bOverride5MinuteTimer, int iPa
 #else
 				ProfileManager.WriteToProfile(i,true, bOverride5MinuteTimer);
 #ifdef _WINDOWS64
-				Win64_SaveSettings(GameSettingsA[i]);
+				Win64_SaveSettings(GameSettingsA[i], i);
 #endif
 #endif
 				GameSettingsA[i]->bSettingsChanged=false;
@@ -2868,7 +3051,7 @@ void CMinecraftApp::CheckGameSettingsChanged(bool bOverride5MinuteTimer, int iPa
 #else
 			ProfileManager.WriteToProfile(iPad,true, bOverride5MinuteTimer);
 #ifdef _WINDOWS64
-			Win64_SaveSettings(GameSettingsA[iPad]);
+			Win64_SaveSettings(GameSettingsA[iPad], iPad);
 #endif
 #endif
 			GameSettingsA[iPad]->bSettingsChanged=false;
@@ -3219,6 +3402,10 @@ void CMinecraftApp::HandleXuiActions(void)
 
 				break;
 
+			case eAppAction_AutosaveComplete:
+				SetAction(i, eAppAction_Idle);
+				ui.ShowSavingMessage(i, C4JStorage::ESavingMessage_None);
+				break;
 			case eAppAction_SaveGameCapturedThumbnail:
 				// reset the autosave timer
 				app.SetAutosaveTimerTime();
@@ -3285,9 +3472,9 @@ void CMinecraftApp::HandleXuiActions(void)
 
                     if (useAutosaveAnimation)
 					{
-						new C4JThread(&UIScene_PauseMenu::SaveWorldThreadProc, (void*)true, "AutosaveSaveThread");
+						(new C4JThread(&IUIScene_PauseMenu::SaveWorldThreadProc, (void*)true, "AutosaveSaveThread"))->Run();
 						if(app.GetGameHostOption(eGameHostOption_DisableSaving)) StorageManager.SetSaveDisabled(true);
-						ui.ShowSavingMessage(ProfileManager.GetPrimaryPad(), C4JStorage::ESavingMessage_Short);
+						ui.ShowSavingMessage(ProfileManager.GetPrimaryPad(), C4JStorage::ESavingMessage_Long);
 					}
                     else
 					{
@@ -7064,7 +7251,7 @@ wstring CMinecraftApp::EscapeHTMLString(const wstring& desc)
 	return finalString;
 }
 
-eMinecraftColour GetColorFromCode(wchar_t _char) {
+eMinecraftColour CMinecraftApp::GetColorFromCode(wchar_t _char) {
 	switch (_char) {
 	case L'0': return eHTMLColor_0;
 	case L'1': return eHTMLColor_1;
@@ -7083,6 +7270,28 @@ eMinecraftColour GetColorFromCode(wchar_t _char) {
 	case L'e': return eHTMLColor_e;
 	case L'f': return eHTMLColor_f;
 	default: return eMinecraftColour_NOT_SET;
+	}
+}
+
+wchar_t* CMinecraftApp::GetCodeFromColor(eMinecraftColour col) {
+	switch (col) {
+	case eHTMLColor_0: return L"0";
+	case eHTMLColor_1: return L"1";
+	case eHTMLColor_2: return L"2";
+	case eHTMLColor_3: return L"3";
+	case eHTMLColor_4: return L"4";
+	case eHTMLColor_5: return L"5";
+	case eHTMLColor_6: return L"6";
+	case eHTMLColor_7: return L"7";
+	case eHTMLColor_8: return L"8";
+	case eHTMLColor_9: return L"9";
+	case eHTMLColor_a: return L"a";
+	case eHTMLColor_b: return L"b";
+	case eHTMLColor_c: return L"c";
+	case eHTMLColor_d: return L"d";
+	case eHTMLColor_e: return L"e";
+	case eHTMLColor_f: return L"f";
+	case eMinecraftColour_NOT_SET: return L"f";
 	}
 }
 
@@ -8322,7 +8531,9 @@ void CMinecraftApp::RemoveLevelFromBannedLevelList(int iPad, PlayerUID xuid, cha
 // function to add credits for the DLC packs
 void CMinecraftApp::AddCreditText(LPCWSTR lpStr)
 {
+#ifndef _CONTENT_PACKAGE
 	DebugPrintf("ADDING CREDIT - %ls\n",lpStr);
+#endif
 	// add a string from the DLC to a credits vector
 	SCreditTextItemDef *pCreditStruct = new SCreditTextItemDef;
 	pCreditStruct->m_eType=eSmallText;
@@ -9127,6 +9338,8 @@ wstring CMinecraftApp::getEntityName(eINSTANCEOF type)
 		return app.GetString(IDS_ENDERMAN);
 	case eTYPE_SILVERFISH:
 		return app.GetString(IDS_SILVERFISH);
+	case eTYPE_SHULKER:
+		return app.GetString(IDS_SHULKER);
 	case eTYPE_CAVESPIDER:
 		return app.GetString(IDS_CAVE_SPIDER);
 	case eTYPE_GHAST:

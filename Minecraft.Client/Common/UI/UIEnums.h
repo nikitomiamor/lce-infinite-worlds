@@ -44,8 +44,7 @@ enum EUIScene
 	eUIScene_MainMenu,
 	eUIScene_FullscreenProgress,
 	eUIScene_PauseMenu,
-	eUIScene_Crafting2x2Menu,
-	eUIScene_Crafting3x3Menu,
+	eUIScene_CraftingMenu,
 	eUIScene_ClassicCraftingMenu,
 	eUIScene_FurnaceMenu,
 	eUIScene_ContainerMenu,
@@ -61,6 +60,7 @@ enum EUIScene
 	eUIScene_SettingsOptionsMenu,
 	eUIScene_SettingsAudioMenu,
 	eUIScene_SettingsGraphicsMenu,
+	eUIScene_SettingsPostProcessingMenu,
 	eUIScene_SettingsUIMenu,
 	eUIScene_SettingsMenu,		
 	eUIScene_LeaderboardsMenu,
@@ -135,8 +135,6 @@ enum EUIScene
 #ifdef _DEBUG_MENUS_ENABLED
 	eUIScene_DebugOverlay,
 	eUIScene_DebugItemEditor,
-#endif
-#ifndef _CONTENT_PACKAGE
 	eUIScene_DebugCreateSchematic,
 	eUIScene_DebugSetCamera,
 #endif

@@ -14,6 +14,9 @@ protected:
 	UIControl_HTMLLabel m_labelChatText[CHAT_LINES_COUNT];
 	UIControl_Label m_labelJukebox;
 	UIControl m_controlLabelBackground[CHAT_LINES_COUNT];
+	UIControl m_crosshair[3];
+	bool m_crosshairHidden;
+	bool m_crosshairWasVisible[3];
 	UIControl_Label m_labelDisplayName;
 
 	IggyName m_funcLoadHud, m_funcSetExpBarProgress, m_funcSetPlayerLevel, m_funcSetActiveSlot;
@@ -50,6 +53,9 @@ protected:
 		UI_MAP_ELEMENT(m_controlLabelBackground[9],"Label10Background")
 
 		UI_MAP_ELEMENT(m_labelJukebox,"Jukebox")
+		UI_MAP_ELEMENT(m_crosshair[0],"CrosshairSmall")
+		UI_MAP_ELEMENT(m_crosshair[1],"CrosshairNormal")
+		UI_MAP_ELEMENT(m_crosshair[2],"CrosshairLarge")
 
 		UI_MAP_ELEMENT(m_labelDisplayName,"LabelGamertag")
 
@@ -97,6 +103,7 @@ public:
 	UIScene_HUD(int iPad, void *initData, UILayer *parentLayer);
 
 	virtual void tick();
+	void updateCrosshairVisibility(bool thirdPerson);
 
 	virtual void updateSafeZone();
 
@@ -164,7 +171,8 @@ private:
 	void SetHardcoreMode(bool bHardcore);
 
 public:
-	void SetSelectedLabel(const wstring &label);
+	void SetSelectedLabel(const wstring& label, const wstring& infoName1 = L"", const wstring& infoName2 = L"", const wstring& infoName3 = L"");
+
 	void ShowDisplayName(bool show);
 
 	void handleGameTick();

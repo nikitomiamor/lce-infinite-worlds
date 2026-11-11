@@ -249,6 +249,11 @@ void PacketListener::handlePlayerInput(shared_ptr<PlayerInputPacket> packet)
 	onUnhandledPacket( (shared_ptr<Packet> ) packet);
 }
 
+void PacketListener::handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet)
+{
+	onUnhandledPacket( (shared_ptr<Packet> ) packet);
+}
+
 void PacketListener::handleGameEvent(shared_ptr<GameEventPacket> packet)
 {
 	onUnhandledPacket( (shared_ptr<Packet> ) packet);

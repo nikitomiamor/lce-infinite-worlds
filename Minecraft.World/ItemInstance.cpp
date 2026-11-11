@@ -202,7 +202,10 @@ shared_ptr<ItemInstance> ItemInstance::fromTag(CompoundTag *itemTag)
 
 ItemInstance::~ItemInstance()
 {
-	if(tag != nullptr) delete tag;
+	if (tag != nullptr) {
+		delete tag;
+		tag = nullptr;
+	}
 }
 
 shared_ptr<ItemInstance> ItemInstance::remove(int count)
@@ -732,6 +735,42 @@ bool ItemInstance::hasCustomHoverName()
 	return tag->getCompound(L"display")->contains(L"Name");
 }
 
+vector<wstring> ItemInstance::getHUDText() {
+	vector<wstring> lines;
+	Item* item = Item::items[id];
+
+	lines.push_back(getHoverName());
+
+	if (this->id == Item::potion_Id || this->id == Item::lingering_potion_Id) {
+		vector<HtmlString>* effectStrings = new vector<HtmlString>();
+		((PotionItem*)Item::items[id])->getEffectsText(shared_from_this(), nullptr, effectStrings);
+
+		for (int i = 0; i < (effectStrings->size() > 3 ? 3 : effectStrings->size()); i++) {
+            lines.push_back(effectStrings->at(i).text);
+		}
+
+        delete effectStrings;
+	} else if (hasTag()) {
+		ListTag<CompoundTag>* list = getEnchantmentTags();
+		if (list != nullptr) {
+			for (int i = 0; i < (list->size() > 3 ? 3 : list->size()); i++) {
+				int type = list->get(i)->getShort((wchar_t*)TAG_ENCH_ID);
+				int level = list->get(i)->getShort((wchar_t*)TAG_ENCH_LEVEL);
+
+				Enchantment* enchantment = Enchantment::enchantments[type];
+				if (enchantment != nullptr) {
+					wchar_t formatted[256];
+					swprintf(formatted, 256, L"%ls %ls", app.GetString(enchantment->getDescriptionId()), enchantment->getLevelString(level).c_str());
+
+					lines.push_back(formatted);
+				}
+			}
+		}
+	}
+
+	return lines;
+}
+
 vector<HtmlString> *ItemInstance::getHoverText(shared_ptr<Player> player, bool advanced)
 {
 	vector<HtmlString> *lines = new vector<HtmlString>();
@@ -1019,17 +1058,6 @@ int ItemInstance::get4JData()
 		IntTag *dataTag = static_cast<IntTag *>(tag->get(L"4jdata"));
 		return dataTag->data;
 	}
-}
-// 4J Added - to show strength on potions
-bool ItemInstance::hasPotionStrengthBar()
-{
-	// exclude a bottle of water from this
-	if((id==Item::potion_Id) && (auxValue !=0))// && (!MACRO_POTION_IS_AKWARD(auxValue))) 4J-PB leaving the bar on an awkward potion so we can differentiate it from a water bottle
-	{
-		return true;
-	}
-
-	return false;
 }
 
 int ItemInstance::GetPotionStrength()

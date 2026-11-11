@@ -37,6 +37,7 @@ class MovePlayerPacket;
 class PlayerActionPacket;
 class PlayerCommandPacket;
 class PlayerInputPacket;
+class MoveVehiclePacket;
 class PreLoginPacket;
 class RemoveEntitiesPacket;
 class RespawnPacket;
@@ -164,6 +165,7 @@ public:
 	virtual void handleAwardStat(shared_ptr<AwardStatPacket> packet);
 	virtual void handleEntityActionAtPosition(shared_ptr<EntityActionAtPositionPacket> packet);
 	virtual void handlePlayerInput(shared_ptr<PlayerInputPacket> packet);
+	virtual void handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet);
 	virtual void handleGameEvent(shared_ptr<GameEventPacket> packet);
 	virtual void handleAddGlobalEntity(shared_ptr<AddGlobalEntityPacket> packet);
 	virtual void handleComplexItemData(shared_ptr<ComplexItemDataPacket> packet);

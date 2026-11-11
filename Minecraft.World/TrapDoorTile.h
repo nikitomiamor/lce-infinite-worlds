@@ -66,6 +66,7 @@ public:
 
 public:
 	void setOpen(Level *level, int x, int y, int z, bool shouldOpen);
+	int getToggleSound(bool open);
 
 
 public:
@@ -80,6 +81,8 @@ public:
 
 public:
 	int getPlacedOnFaceDataValue(Level *level, int x, int y, int z, int face, float clickX, float clickY, float clickZ, int itemValue);
+	virtual void setPlacedBy(Level *level, int x, int y, int z, shared_ptr<LivingEntity> by, shared_ptr<ItemInstance> itemInstance);
+	static bool s_placedVertically;
 
 public:
 	bool mayPlace(Level *level, int x, int y, int z, int face);

@@ -60,6 +60,7 @@ private:
 
 public:
 	virtual void handlePlayerInput(shared_ptr<PlayerInputPacket> packet);
+	virtual void handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet);
     virtual void handleMovePlayer(shared_ptr<MovePlayerPacket> packet);
     void teleport(double x, double y, double z, float yRot, float xRot, bool sendPacket = true); // 4J Added sendPacket param
     virtual void handlePlayerAction(shared_ptr<PlayerActionPacket> packet);
@@ -140,21 +141,6 @@ public:
 
 	// 4J Added
 	bool hasClientTickedOnce() { return m_bHasClientTickedOnce; }
-
-	// Identity token verification state (accessed from both recv and main threads)
-	std::atomic<bool> m_identityVerified;
-	std::atomic<int> m_identityChallengeTick;
-
-	// Security gate: buffer packets until cipher handshake completes
-	bool m_securityGateOpen;
-	vector<shared_ptr<Packet>> m_securityBuffer;
-
-	bool isIdentityVerified() const { return m_identityVerified; }
-	int getIdentityChallengeTick() const { return m_identityChallengeTick; }
-	void setIdentityChallengeTick(int tick) { m_identityChallengeTick = tick; }
-	void setIdentityVerified(bool v) { m_identityVerified = v; }
-	bool isSecurityGateOpen() const { return m_securityGateOpen; }
-	void openSecurityGate();
 
 private:
 	bool m_bCloseOnTick;

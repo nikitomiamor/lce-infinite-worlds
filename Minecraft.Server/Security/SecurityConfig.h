@@ -10,9 +10,6 @@ namespace ServerRuntime
 			int rateLimitConnectionsPerWindow = 5;
 			int rateLimitWindowSeconds = 30;
 			int maxPendingConnections = 10;
-			bool requireChallengeToken = false;
-			bool enableStreamCipher = true;
-			bool requireSecureClient = true;
 			bool proxyProtocol = false;
 		};
 

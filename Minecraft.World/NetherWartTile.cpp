@@ -146,3 +146,11 @@ void NetherWartTile::registerIcons(IconRegister *iconRegister)
 		icons[i] = iconRegister->registerIcon(getIconName() + L"_stage_" + std::to_wstring(i) );
 	}
 }
+
+void NetherWartTile::updateShape(LevelSource *level, int x, int y, int z, int forceData, shared_ptr<TileEntity> forceEntity)
+{
+	int age = forceData >= 0 ? forceData : level->getData(x, y, z);
+	if (age < 0) age = 0;
+	if (age > MAX_AGE) age = MAX_AGE;
+	setShape(0, 0, 0, 1, (5 + age * 3) / 16.0f, 1);
+}

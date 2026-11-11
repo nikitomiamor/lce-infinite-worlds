@@ -92,6 +92,34 @@ ChunkStorage *McRegionLevelStorage::createChunkStorage(Dimension *dimension)
 				delete endFiles;
 			}
 		}
+
+		if(app.GetResetEnd())
+		{
+#ifdef SPLIT_SAVES
+			vector<FileEntry *> *endRegionFiles = m_saveFile->getRegionFilesByDimension(2);
+			if(endRegionFiles!=nullptr)
+			{
+				DWORD bytesWritten = 0;
+				for(auto& endFile : *endRegionFiles)
+				{
+					m_saveFile->zeroFile(endFile, endFile->getFileSize(), &bytesWritten);
+				}
+				delete endRegionFiles;
+			}
+#else
+			vector<FileEntry *> *endRegionFiles = m_saveFile->getFilesWithPrefix(LevelStorage::ENDER_FOLDER);
+			if(endRegionFiles!=nullptr)
+			{
+				for(auto& endFile : *endRegionFiles)
+				{
+					m_saveFile->deleteFile(endFile);
+				}
+				delete endRegionFiles;
+			}
+#endif
+			resetEndPlayerPositions();
+		}
+
 		return new McRegionChunkStorage(m_saveFile, LevelStorage::ENDER_FOLDER);
 	}
 

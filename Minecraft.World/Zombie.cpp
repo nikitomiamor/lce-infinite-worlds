@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "net.minecraft.world.level.h"
 #include "net.minecraft.world.level.tile.h"
+#include "net.minecraft.world.level.biome.h"
+#include "net.minecraft.world.level.dimension.h"
 #include "net.minecraft.world.h"
 #include "net.minecraft.world.item.h"
 #include "net.minecraft.world.damagesource.h"
@@ -73,6 +75,8 @@ void Zombie::defineSynchedData()
 	getEntityData()->define(DATA_BABY_ID, static_cast<byte>(0));
 	getEntityData()->define(DATA_VILLAGER_ID, static_cast<byte>(0));
 	getEntityData()->define(DATA_CONVERTING_ID, static_cast<byte>(0));
+	getEntityData()->define(DATA_HUSK_ID, static_cast<byte>(0));
+	getEntityData()->define(DATA_PROFESSION_ID, static_cast<byte>(0));
 }
 
 int Zombie::getArmorValue()
@@ -118,12 +122,23 @@ void Zombie::setVillager(bool villager)
 	getEntityData()->set(DATA_VILLAGER_ID, static_cast<byte>(villager ? 1 : 0));
 }
 
+int Zombie::getProfession()
+{
+	int profession = getEntityData()->getByte(DATA_PROFESSION_ID);
+	return profession < 0 ? 0 : profession;
+}
+
+void Zombie::setProfession(int profession)
+{
+	getEntityData()->set(DATA_PROFESSION_ID, static_cast<byte>(profession));
+}
+
 void Zombie::aiStep()
 {
-	if (level->isDay() && !level->isClientSide && !isBaby())
+	if (level->isDay() && !level->isClientSide && !isBaby() && !isHusk())
 	{
 		float br = getBrightness(1);
-		if (br > 0.5f && random->nextFloat() * 30 < (br - 0.4f) * 2 && level->canSeeSky(Mth::floor(x), static_cast<int>(floor(y + 0.5)), Mth::floor(z)))
+		if (br > 0.5f && random->nextFloat() * 30 < (br - 0.4f) * 2 && level->canSeeSky(Mth::floor(x), Mth::floor(y + getHeadHeight()), Mth::floor(z)))
 		{
 			bool burn = true;
 
@@ -229,6 +244,10 @@ bool Zombie::doHurtTarget(shared_ptr<Entity> target)
 		{
 			target->setOnFire(2 * level->difficulty);
 		}
+		if (isHusk() && getCarriedItem() == nullptr && target->instanceof(eTYPE_LIVINGENTITY))
+		{
+			dynamic_pointer_cast<LivingEntity>(target)->addEffect(new MobEffectInstance(MobEffect::hunger->id, 140 * max(1, static_cast<int>(level->difficulty)), 0));
+		}
 	}
 
 	return result;
@@ -242,17 +261,17 @@ void Zombie::updateSize(bool isBaby)
 
 int Zombie::getAmbientSound()
 {
-	return eSoundType_MOB_ZOMBIE_AMBIENT;
+	return isHusk() ? eSoundType_ENTITY_HUSK_IDLE : eSoundType_MOB_ZOMBIE_AMBIENT;
 }
 
 int Zombie::getHurtSound()
 {
-	return eSoundType_MOB_ZOMBIE_HURT;
+	return isHusk() ? eSoundType_ENTITY_HUSK_HURT : eSoundType_MOB_ZOMBIE_HURT;
 }
 
 int Zombie::getDeathSound()
 {
-	return eSoundType_MOB_ZOMBIE_DEATH;
+	return isHusk() ? eSoundType_ENTITY_HUSK_DEATH : eSoundType_MOB_ZOMBIE_DEATH;
 }    
 
 int Zombie::getDeathLoot()
@@ -262,7 +281,7 @@ int Zombie::getDeathLoot()
 
 void Zombie::playStepSound(int xt, int yt, int zt, int t)
 {
-	playSound(eSoundType_MOB_ZOMBIE_STEP, 0.15f, 1);
+	playSound(isHusk() ? eSoundType_ENTITY_HUSK_STEP : eSoundType_MOB_ZOMBIE_STEP, 0.15f, 1);
 }
 
 MobType Zombie::getMobType()
@@ -310,6 +329,8 @@ void Zombie::addAdditonalSaveData(CompoundTag *tag)
 
 	if (isBaby()) tag->putBoolean(L"IsBaby", true);
 	if (isVillager()) tag->putBoolean(L"IsVillager", true);
+	if (isVillager()) tag->putInt(L"Profession", getProfession());
+	if (isHusk()) tag->putBoolean(L"IsHusk", true);
 	tag->putInt(L"ConversionTime", isConverting() ? villagerConversionTime : -1);
 }
 
@@ -319,6 +340,8 @@ void Zombie::readAdditionalSaveData(CompoundTag *tag)
 
 	if (tag->getBoolean(L"IsBaby")) setBaby(true);
 	if (tag->getBoolean(L"IsVillager")) setVillager(true);
+	if (tag->contains(L"Profession")) setProfession(tag->getInt(L"Profession"));
+	if (tag->getBoolean(L"IsHusk")) setHusk(true);
 	if (tag->contains(L"ConversionTime") && tag->getInt(L"ConversionTime") > -1) startConverting(tag->getInt(L"ConversionTime"));
 }
 
@@ -335,6 +358,7 @@ void Zombie::killed(shared_ptr<LivingEntity> mob)
 		level->removeEntity(mob);
 		zombie->finalizeMobSpawn(nullptr);
 		zombie->setVillager(true);
+		zombie->setProfession(dynamic_pointer_cast<Villager>(mob)->getProfession());
 		if (mob->isBaby()) zombie->setBaby(true);
 		level->addEntity(zombie);
 
@@ -358,9 +382,23 @@ MobGroupData *Zombie::finalizeMobSpawn(MobGroupData *groupData, int extraData /*
 	{
 		ZombieGroupData *zombieData = static_cast<ZombieGroupData *>(groupData);
 
-		if (zombieData->isVillager)
+		if (extraData == 1)
+		{
+			setHusk(true);
+		}
+		else if (zombieData->isVillager)
 		{
 			setVillager(true);
+			setProfession(random->nextInt(Villager::PROFESSION_MAX));
+		} 
+		else if (extraData == 0 && GetType() == eTYPE_ZOMBIE && level->dimension->id == 0)
+		{
+			Biome *biome = level->getBiome(Mth::floor(x), Mth::floor(z));
+			if ((biome == Biome::desert || biome == Biome::desertHills || biome == Biome::desertM)
+				&& level->canSeeSky(Mth::floor(x), Mth::floor(y), Mth::floor(z)) && random->nextInt(5) != 0)
+			{
+				setHusk(true);
+			}
 		}
 
 		if (zombieData->isBaby)
@@ -490,6 +528,7 @@ void Zombie::finishConversion()
 	shared_ptr<Villager> villager = std::make_shared<Villager>(level);
 	villager->copyPosition(shared_from_this());
 	villager->finalizeMobSpawn(nullptr);
+	if (getProfession() < Villager::PROFESSION_MAX) villager->setProfession(getProfession());
 	villager->setRewardPlayersInVillage();
 	if (isBaby()) villager->setAge(-20 * 60 * 20);
 	level->removeEntity(shared_from_this());
@@ -531,4 +570,14 @@ Zombie::ZombieGroupData::ZombieGroupData(bool baby, bool villager)
 {
 	isBaby = baby;
 	isVillager = villager;
+}
+
+bool Zombie::isHusk()
+{
+	return getEntityData()->getByte(DATA_HUSK_ID) == static_cast<byte>(1);
+}
+
+void Zombie::setHusk(bool husk)
+{
+	getEntityData()->set(DATA_HUSK_ID, static_cast<byte>(husk ? 1 : 0));
 }

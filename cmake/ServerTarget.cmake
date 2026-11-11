@@ -95,6 +95,14 @@ function(configure_lce_server_target target)
   setup_asset_folder_copy(${target} "${_asset_folder_pairs}")
   #setup_asset_file_copy(${target} "${_asset_files_pairs}")
 
+  set(_sdl3_runtime_dll "${CMAKE_SOURCE_DIR}/Minecraft.Client/${PLATFORM_NAME}/4JLibs/sdl/lib/x64/SDL3.dll")
+  if(EXISTS "${_sdl3_runtime_dll}")
+    add_custom_command(TARGET ${target} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_sdl3_runtime_dll}" "$<TARGET_FILE_DIR:${target}>"
+      VERBATIM
+    )
+  endif()
+
   set(_loot_tables_source "${CMAKE_SOURCE_DIR}/Minecraft.Client/Common/Media/MediaWindows64/Structures/loot_tables")
   set(_loot_tables_dest "$<TARGET_FILE_DIR:${target}>/Common/Media/MediaWindows64/Structures/loot_tables")
   add_custom_target(AssetLootTablesCopy_${target} ALL

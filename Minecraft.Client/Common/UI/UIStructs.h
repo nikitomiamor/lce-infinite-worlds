@@ -355,6 +355,7 @@ typedef struct _LaunchMoreOptionsMenuInitData
 
 	bool bHostPrivileges;
 	bool bResetNether;
+	bool bResetEnd;
 
 	bool bMobGriefing;
 	bool bKeepInventory;

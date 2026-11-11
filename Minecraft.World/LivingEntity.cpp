@@ -35,8 +35,12 @@
 #include "ItemEntity.h"
 #include "TilePos.h"
 
-#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
+#if defined(_WINDOWS64)
+#include "DynamicLighting.h"
+
+#if defined(MINECRAFT_SERVER_BUILD)
 #include "../Minecraft.Server/FourKitBridge.h"
+#endif
 #endif
 
 const double LivingEntity::MIN_MOVEMENT_DISTANCE = 0.005;
@@ -123,10 +127,15 @@ LivingEntity::LivingEntity( Level* level) : Entity(level)
 	yHeadRot = yRot;
 
 	footSize = 0.5f;
+
 }
 
 LivingEntity::~LivingEntity()
 {
+#ifdef _WINDOWS64
+	DynamicLighting::removeDynamicEntityLightSource(this);
+#endif
+
 	for(auto& it : activeEffects)
 	{
 		delete it.second;
@@ -144,6 +153,7 @@ void LivingEntity::defineSynchedData()
 	entityData->define(DATA_EFFECT_AMBIENCE_ID, static_cast<byte>(0));
 	entityData->define(DATA_ARROW_COUNT_ID, static_cast<byte>(0));
 	entityData->define(DATA_HEALTH_ID, 1.0f);
+	entityData->define(DATA_GLOWING_ID, static_cast<byte>(0));
 }
 
 void LivingEntity::registerAttributes()
@@ -250,9 +260,9 @@ void LivingEntity::baseTick()
 
 	if (!level->isClientSide && isAlive() && onGround && !isSneaking() && tickCount % 10 == 0)
 	{
-		int tileBelow = level->getTile(Mth::floor(x), Mth::floor(bb->y0) - 1, Mth::floor(z));
+		int tileBelow = level->getTile(Mth::floor(x), y - 0.1f, Mth::floor(z));
 		bool hasFrostWalker = EnchantmentHelper::getEnchantmentLevel(Enchantment::frostWalker->id, getEquipmentSlots()) > 0;
-		if (tileBelow == Tile::magma_block_Id && !hasFrostWalker)
+		if (tileBelow == Tile::magma_block_Id && !hasFrostWalker && !isFireImmune())
 		{
 			hurt(DamageSource::hotFloor, 1);
 		}
@@ -589,6 +599,7 @@ void LivingEntity::tickEffects()
 				entityData->set(DATA_EFFECT_COLOR_ID, 0);
 				setInvisible(false);
 				setWeakened(false);
+				setGlowing(false);
 			}
 			else
 			{
@@ -603,6 +614,7 @@ void LivingEntity::tickEffects()
 				entityData->set(DATA_EFFECT_COLOR_ID, colorValue);
 				setInvisible(hasEffect(MobEffect::invisibility->id));
 				setWeakened(hasEffect(MobEffect::weakness->id));
+				setGlowing(hasEffect(MobEffect::glowing->id));
 			}
 		}
 		effectsDirty = false;
@@ -1148,20 +1160,13 @@ bool LivingEntity::onLadder()
 	case Tile::ladder_Id:
 	case Tile::vine_Id: // 4J-PB - TU9 - add climbable vines
 		return true;
-	case Tile::trapdoor_Id: // hexagonny - add climbable (opened) trapdoors
+	case Tile::trapdoor_Id:
+	case Tile::iron_trapdoor_Id:
 	{
-		if ((level->getData(xt, yt, zt) & 0x4) != 0)
-		{
-			switch (level->getTile(xt, yt + 1, zt))
-			{
-			case Tile::ladder_Id:
-			case Tile::vine_Id:
-				return false;
-			default:
-				return level->getTile(xt, yt - 1, zt) == Tile::ladder_Id;
-			}
-		}
-		break;
+		int data = level->getData(xt, yt, zt);
+		if ((data & 0x4) == 0) return false;
+		if (level->getTile(xt, yt - 1, zt) != Tile::ladder_Id) return false;
+		return level->getData(xt, yt - 1, zt) == (data & 3) + 2;
 	}
 	default:
 		break;
@@ -1185,7 +1190,7 @@ void LivingEntity::causeFallDamage(float distance)
 	MobEffectInstance *jumpBoost = getEffect(MobEffect::jump);
 	float padding = jumpBoost != nullptr ? jumpBoost->getAmplifier() + 1 : 0;
 
-	int dmg = static_cast<int>(ceil(distance - 3 - padding));
+	int dmg = static_cast<int>(ceil((distance - 3 - padding) * fallDamageMultiplier));
 	if (dmg > 0)
 	{
 		// 4J - new sounds here brought forward from 1.2.3
@@ -1691,7 +1696,16 @@ void LivingEntity::travel(float xa, float ya)
 
 		if (!level->isClientSide || (level->hasChunkAt(static_cast<int>(x), 0, static_cast<int>(z)) && level->getChunkAt(static_cast<int>(x), static_cast<int>(z))->loaded))
 		{
-			yd -= 0.08;
+			MobEffectInstance *levitation = getEffect(MobEffect::levitation);
+			if (levitation != nullptr)
+			{
+				yd += (0.05 * (levitation->getAmplifier() + 1) - yd) * 0.2;
+				fallDistance = 0;
+			}
+			else
+			{
+				yd -= 0.08;
+			}
 		}
 		else if (y > 0)
 		{
@@ -2245,4 +2259,14 @@ HitResult *LivingEntity::rayTrace(double blockReachDistance, float partialTicks)
     
     
     return this->level->clip(vec3, vec32, false, false);
+}
+
+bool LivingEntity::isGlowing()
+{
+	return entityData->getByte(DATA_GLOWING_ID) != 0;
+}
+
+void LivingEntity::setGlowing(bool value)
+{
+	entityData->set(DATA_GLOWING_ID, static_cast<byte>(value ? 1 : 0));
 }

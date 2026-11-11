@@ -12,6 +12,8 @@
 #include "net.minecraft.world.level.biome.h"
 #include "net.minecraft.world.item.h"
 #include "SharedConstants.h"
+#include "SynchedEntityData.h"
+#include "net.minecraft.world.entity.player.h"
 #include "../Minecraft.Client/Textures.h"
 #include "SnowMan.h"
 #include "SoundTypes.h"
@@ -40,6 +42,46 @@ SnowMan::SnowMan(Level *level) : Golem(level)
 bool SnowMan::useNewAi()
 {
 	return true;
+}
+
+void SnowMan::defineSynchedData()
+{
+	Golem::defineSynchedData();
+	entityData->define(DATA_PUMPKIN_ID, static_cast<byte>(16));
+}
+
+bool SnowMan::hasPumpkin()
+{
+	return (entityData->getByte(DATA_PUMPKIN_ID) & 16) != 0;
+}
+
+void SnowMan::setPumpkin(bool pumpkin)
+{
+	byte flags = entityData->getByte(DATA_PUMPKIN_ID);
+	entityData->set(DATA_PUMPKIN_ID, static_cast<byte>(pumpkin ? (flags | 16) : (flags & ~16)));
+}
+
+bool SnowMan::mobInteract(shared_ptr<Player> player)
+{
+	shared_ptr<ItemInstance> item = player->inventory->getSelected();
+	if (item != nullptr && item->id == Item::shears_Id && hasPumpkin() && !level->isClientSide)
+	{
+		setPumpkin(false);
+		item->hurtAndBreak(1, player);
+	}
+	return Golem::mobInteract(player);
+}
+
+void SnowMan::addAdditonalSaveData(CompoundTag *tag)
+{
+	Golem::addAdditonalSaveData(tag);
+	tag->putBoolean(L"Pumpkin", hasPumpkin());
+}
+
+void SnowMan::readAdditionalSaveData(CompoundTag *tag)
+{
+	Golem::readAdditionalSaveData(tag);
+	if (tag->contains(L"Pumpkin")) setPumpkin(tag->getBoolean(L"Pumpkin"));
 }
 
 void SnowMan::registerAttributes()

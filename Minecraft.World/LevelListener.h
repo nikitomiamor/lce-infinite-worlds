@@ -22,7 +22,7 @@ public:
 
 	// 4J removed - virtual void addParticle(const wstring& name, double x, double y, double z, double xa, double ya, double za) = 0;
 
-	virtual void addParticle(ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za) = 0; // 4J added
+	virtual void addParticle(Level* sourceLevel, ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za) = 0; // 4J added
 
 	virtual void entityAdded(shared_ptr<Entity> entity) = 0;
 

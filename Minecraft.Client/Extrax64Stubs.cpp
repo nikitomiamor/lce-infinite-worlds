@@ -204,20 +204,11 @@ void IQNetPlayer::SendData(IQNetPlayer * player, const void* pvData, DWORD dwDat
 				// Encrypt if client send cipher is active
 				if (dwDataSize > 0)
 				{
-					std::vector<BYTE> buf(static_cast<const BYTE*>(pvData),
-						static_cast<const BYTE*>(pvData) + dwDataSize);
-					if (WinsockNetLayer::TryEncryptClientOutgoing(buf.data(), static_cast<int>(dwDataSize)))
-					{
-						WinsockNetLayer::SendOnSocket(sock, buf.data(), static_cast<int>(dwDataSize));
-					}
-					else
-					{
-						WinsockNetLayer::SendOnSocket(sock, pvData, dwDataSize);
-					}
+					WinsockNetLayer::SendOnSocket(m_smallId, sock, pvData, dwDataSize);
 				}
 				else
 				{
-					WinsockNetLayer::SendOnSocket(sock, pvData, dwDataSize);
+					WinsockNetLayer::SendOnSocket(m_smallId, sock, pvData, dwDataSize);
 				}
 			}
 		}
@@ -674,6 +665,13 @@ static void Win64_ApplyDefaultProfileGameSettings(void* profileBytes)
 	pGameSettings->uiBitmaskValues |= GAMESETTING_CUSTOMSKINANIM;			//eGameSetting_CustomSkinAnim - on
 	pGameSettings->uiBitmaskValues |= GAMESETTING_DEATHMESSAGES;			//eGameSetting_DeathMessages - on
 	pGameSettings->uiBitmaskValues &= ~GAMESETTING_PASSIVECHUNKLOADING;		//eGameSetting_PassiveChunkLoading - off
+	pGameSettings->dwPostProcessingSettingsSignature = 0x50505333;
+	pGameSettings->ucBloomToggle = 0;
+	pGameSettings->ucDynamicLightingToggle = 0;
+	pGameSettings->ucFXAAToggle = 0;
+	pGameSettings->ucFXAAStrength = 75;
+	pGameSettings->ucMipMapToggle = 1;
+	pGameSettings->ucMipMapStrength = 5;
 	pGameSettings->uiBitmaskValues |= (GAMESETTING_UISIZE & 0x00000800);				// uisize 2
 	pGameSettings->uiBitmaskValues |= (GAMESETTING_UISIZE_SPLITSCREEN & 0x00004000);	// splitscreen ui size 3
 	pGameSettings->uiBitmaskValues |= GAMESETTING_ANIMATEDCHARACTER;		//eGameSetting_AnimatedCharacter - on

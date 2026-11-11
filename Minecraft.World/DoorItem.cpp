@@ -44,13 +44,19 @@ bool DoorItem::useOn(shared_ptr<ItemInstance> instance, shared_ptr<Player> playe
 	player->awardStat(GenericStats::blocksPlaced(tile->id),GenericStats::param_blocksPlaced(tile->id,instance->getAuxValue(),1));
 
 	int dir = Mth::floor(((player->yRot + 180) * 4) / 360 - 0.5) & 3;
-	place(level, x, y, z, dir, tile);
+
+	int stepX = (dir == 0) ? 1 : (dir == 2) ? -1 : 0;
+	int stepZ = (dir == 1) ? 1 : (dir == 3) ? -1 : 0;
+	bool hingeRight = (stepX < 0 && clickZ < 0.5f) || (stepX > 0 && clickZ > 0.5f) || (stepZ < 0 && clickX > 0.5f) || (stepZ > 0 && clickX < 0.5f);
+	place(level, x, y, z, dir, tile, hingeRight);
+
+	level->playSound(x + 0.5f, y + 0.5f, z + 0.5f, tile->soundType->getPlaceSound(), (tile->soundType->getVolume() + 1) / 2, tile->soundType->getPitch() * 0.8f);
 
 	instance->count--;
 	return true;
 }
 
-void DoorItem::place(Level *level, int x, int y, int z, int dir, Tile *tile)
+void DoorItem::place(Level *level, int x, int y, int z, int dir, Tile *tile, bool hingeRight)
 {
 
 	int xra = 0;
@@ -67,9 +73,9 @@ void DoorItem::place(Level *level, int x, int y, int z, int dir, Tile *tile)
 	bool doorLeft = (level->getTile(x - xra, y, z - zra) == tile->id) || (level->getTile(x - xra, y + 1, z - zra) == tile->id);
 	bool doorRight = (level->getTile(x + xra, y, z + zra) == tile->id) || (level->getTile(x + xra, y + 1, z + zra) == tile->id);
 
-	bool flip = false;
-	if (doorLeft && !doorRight) flip = true;
-	else if (solidRight > solidLeft) flip = true;
+	bool flip = hingeRight;
+	if ((doorLeft && !doorRight) || solidRight > solidLeft) flip = true;
+	else if ((doorRight && !doorLeft) || solidRight < solidLeft) flip = false;
 
 	level->setTileAndData(x, y, z, tile->id, dir, Tile::UPDATE_CLIENTS);
 	level->setTileAndData(x, y + 1, z, tile->id, 8 | (flip ? 1 : 0), Tile::UPDATE_CLIENTS);

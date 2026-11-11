@@ -2,6 +2,9 @@
 #include "Gui.h"
 #include "ItemRenderer.h"
 #include "GameRenderer.h"
+#ifdef _WINDOWS64
+#include "Common/PostProcesser.h"
+#endif
 #include "Options.h"
 #include "MultiPlayerLocalPlayer.h"
 #include "Textures.h"
@@ -1108,7 +1111,13 @@ void Gui::render(float a, bool mouseFree, int xMouse, int yMouse)
             lines.push_back(ClientConstants::BRANCH_STRING);
         }
 
-        if (minecraft->options->renderDebug && minecraft->player != nullptr && minecraft->level != nullptr)
+        const eXuiAction action = app.GetXuiAction(iPad);
+        const bool capturingSaveThumbnail =
+            action == eAppAction_ExitWorldCapturedThumbnail
+            || action == eAppAction_SaveGameCapturedThumbnail
+            || action == eAppAction_AutosaveSaveGameCapturedThumbnail;
+        if (!capturingSaveThumbnail && minecraft->options->renderDebug
+            && minecraft->player != nullptr && minecraft->level != nullptr)
         {
             lines.push_back(std::wstring(VER_BRANCHVERSION_STR_W) + L"/" + std::wstring(VER_PRODUCTVERSION_STR_W));
             lines.push_back(minecraft->fpsString);
@@ -1395,6 +1404,9 @@ void Gui::render(float a, bool mouseFree, int xMouse, int yMouse)
 	glColor4f(1, 1, 1, 1);
     glDisable(GL_BLEND);
 	glEnable(GL_ALPHA_TEST);
+#ifdef _WINDOWS64
+	PostProcesser::GetInstance().RunStage(PostProcessStage::AfterNativeHud);
+#endif
 }
 
 // Moved to the xui base scene
@@ -1931,4 +1943,21 @@ void Gui::renderStackedGraph(int dataPos, int dataLength, int dataSources, int64
 	t->end();
 
 	glEnable(GL_TEXTURE_2D);
+}
+
+void Gui::setLastDeathMessage(int iPad, const wstring &message)
+{
+	if (iPad >= 0 && iPad < XUSER_MAX_COUNT)
+	{
+		m_lastDeathMessage[iPad] = message;
+	}
+	else
+	{
+		for (int i = 0; i < XUSER_MAX_COUNT; i++) m_lastDeathMessage[i] = message;
+	}
+}
+
+wstring Gui::getLastDeathMessage(int iPad)
+{
+	return (iPad >= 0 && iPad < XUSER_MAX_COUNT) ? m_lastDeathMessage[iPad] : L"";
 }

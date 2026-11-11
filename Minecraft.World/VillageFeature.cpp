@@ -169,14 +169,13 @@ VillageFeature::VillageStart::VillageStart(Level *level, Random *random, int chu
 
 bool VillageFeature::VillageStart::isValid()
 {
-// m_iXZSize is in chunks, bounding box is in blocks
-const int halfBlocks = (m_iXZSize << 4) / 2;
-if ((boundingBox->x0 < -halfBlocks) || (boundingBox->x1 > halfBlocks) ||
-(boundingBox->z0 < -halfBlocks) || (boundingBox->z1 > halfBlocks))
-{
-valid = false;
-}
-return valid;
+	// 4J - PB - Adding a bounds check to ensure a village isn't over the edge of our world - we end up with half houses in that case
+	// NeoLegacy Note - m_iXZSize is in chunks, bounding box is in blocks
+	const int halfBlocks = (m_iXZSize << 4) / 2;
+	if ((boundingBox->x0 < -halfBlocks) || (boundingBox->x1 > halfBlocks) || (boundingBox->z0 < -halfBlocks) || (boundingBox->z1 > halfBlocks)) {
+		valid = false;
+	}
+	return valid;
 }
 
 void VillageFeature::VillageStart::addAdditonalSaveData(CompoundTag *tag)

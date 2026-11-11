@@ -994,6 +994,7 @@ float Chunk::squishedDistanceToSqr(shared_ptr<Entity> player)
 	return xd * xd + yd * yd + zd * zd;
 }
 
+NO_PROFILE_INSTRUMENT
 void Chunk::reset()
 {
 	if( assigned )

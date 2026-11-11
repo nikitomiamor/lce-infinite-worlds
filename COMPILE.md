@@ -178,8 +178,9 @@ nix develop
 ```
 
 Notes:
-- Requires LLVM 15+ with clang-cl, lld-link, llvm-rc, and llvm-mt.
-- Wine is required to run the compiled Windows executables on Linux.
+- Requires LLVM 23+ with clang-cl, lld-link, llvm-rc, and llvm-mt.
+- You can compile with LLVM 15+ if you disable Profile Guided Optimization. Set the 'PGO_MODE' variable to OFF if your compiler or linker throws an error about a profile version mismatch.
+- Wine is required to run the compiled Windows executables on Linux, though Proton-GE (or its variants) are strongly recommended for maximum performance.
 
 ### Troubleshooting
 

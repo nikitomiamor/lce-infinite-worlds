@@ -26,7 +26,7 @@ void ServerLevelListener::addParticle(const wstring& name, double x, double y, d
 }
 */
 
-void ServerLevelListener::addParticle(ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za)
+void ServerLevelListener::addParticle(Level* sourceLevel, ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za)
 {
 }
 

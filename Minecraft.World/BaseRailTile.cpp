@@ -421,9 +421,10 @@ HitResult *BaseRailTile::clip(Level *level, int xt, int yt, int zt, Vec3 *a, Vec
 void BaseRailTile::updateShape(LevelSource *level, int x, int y, int z, int forceData, shared_ptr<TileEntity> forceEntity) // 4J added forceData, forceEntity param
 {
 	int data = level->getData(x, y, z);
+	if (usesDataBit) data &= RAIL_DIRECTION_MASK;
 	if (data >= 2 && data <= 5)
 	{
-		setShape(0, 0, 0, 1, 2 / 16.0f + 0.5f, 1);
+		setShape(0, 0, 0, 1, 0.5f, 1);
 	} else
 	{
 		setShape(0, 0, 0, 1, 2 / 16.0f, 1);

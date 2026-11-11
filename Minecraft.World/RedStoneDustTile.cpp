@@ -439,3 +439,25 @@ Icon *RedStoneDustTile::getTexture(const wstring &name)
 	if (name.compare(TEXTURE_LINE_OVERLAY) == 0) return Tile::redStoneDust->iconLineOver;
 	return nullptr;
 }
+
+void RedStoneDustTile::updateShape(LevelSource *level, int x, int y, int z, int forceData, shared_ptr<TileEntity> forceEntity)
+{
+	bool w = shouldConnectTo(level, x - 1, y, z, Direction::WEST) || (!level->isSolidBlockingTile(x - 1, y, z) && shouldConnectTo(level, x - 1, y - 1, z, Direction::UNDEFINED));
+	bool e = shouldConnectTo(level, x + 1, y, z, Direction::EAST) || (!level->isSolidBlockingTile(x + 1, y, z) && shouldConnectTo(level, x + 1, y - 1, z, Direction::UNDEFINED));
+	bool n = shouldConnectTo(level, x, y, z - 1, Direction::NORTH) || (!level->isSolidBlockingTile(x, y, z - 1) && shouldConnectTo(level, x, y - 1, z - 1, Direction::UNDEFINED));
+	bool s = shouldConnectTo(level, x, y, z + 1, Direction::SOUTH) || (!level->isSolidBlockingTile(x, y, z + 1) && shouldConnectTo(level, x, y - 1, z + 1, Direction::UNDEFINED));
+	if (!level->isSolidBlockingTile(x, y + 1, z))
+	{
+		if (level->isSolidBlockingTile(x - 1, y, z) && shouldConnectTo(level, x - 1, y + 1, z, Direction::UNDEFINED)) w = true;
+		if (level->isSolidBlockingTile(x + 1, y, z) && shouldConnectTo(level, x + 1, y + 1, z, Direction::UNDEFINED)) e = true;
+		if (level->isSolidBlockingTile(x, y, z - 1) && shouldConnectTo(level, x, y + 1, z - 1, Direction::UNDEFINED)) n = true;
+		if (level->isSolidBlockingTile(x, y, z + 1) && shouldConnectTo(level, x, y + 1, z + 1, Direction::UNDEFINED)) s = true;
+	}
+
+	bool north = n || (s && !n && !e && !w);
+	bool east = e || (w && !n && !e && !s);
+	bool south = s || (n && !e && !s && !w);
+	bool west = w || (e && !n && !s && !w);
+
+	setShape(west ? 0.0f : 3.0f / 16.0f, 0, north ? 0.0f : 3.0f / 16.0f, east ? 1.0f : 13.0f / 16.0f, 1.0f / 16.0f, south ? 1.0f : 13.0f / 16.0f);
+}

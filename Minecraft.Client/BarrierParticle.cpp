@@ -8,6 +8,9 @@
 #include "../Minecraft.World/Facing.h"
 #include "../Minecraft.World/Level.h"
 #include "../Minecraft.World/JavaMath.h"
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
 
 void BarrierParticle::init(Level* level, double x, double y, double z, float scale)
 {
@@ -59,8 +62,11 @@ void BarrierParticle::render(Tesselator* t, float a, float xa, float ya, float z
 
     float br = SharedConstants::TEXTURE_LIGHTING ? 1.0f : getBrightness(a);
     t->color(br * rCol, br * gCol, br * bCol, alpha);
-    t->tex2(getLightColor(a));
-
+    int lightColor = getLightColor(a);
+#ifdef _WINDOWS64
+    lightColor = DynamicLighting::getLightmapWithDynamicLight(Mth::floor(xo + (x - xo) * a), Mth::floor(yo + (y - yo) * a), Mth::floor(zo + (z - zo) * a), lightColor);
+#endif
+    t->tex2(lightColor);
     t->vertexUV((double)(px - xa * half - xa2 * half), (double)(py - ya * half), (double)(pz - za * half - za2 * half), (double)u1, (double)v1);
     t->vertexUV((double)(px - xa * half + xa2 * half), (double)(py + ya * half), (double)(pz - za * half + za2 * half), (double)u1, (double)v0);
     t->vertexUV((double)(px + xa * half + xa2 * half), (double)(py + ya * half), (double)(pz + za * half + za2 * half), (double)u0, (double)v0);

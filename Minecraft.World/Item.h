@@ -92,7 +92,8 @@ public:
 		eMaterial_bookshelf,
 		eMaterial_wheat,
 		eMaterial_acaciawood,
-		eMaterial_darkwood
+		eMaterial_darkwood,
+		eMaterial_purpur
 
 	}
 	eMaterial;
@@ -122,6 +123,7 @@ public:
 		eBaseItemType_slab,
 		eBaseItemType_halfslab,
 		eBaseItemType_torch,
+		eBaseItemType_banner,
 		eBaseItemType_bow,
 		eBaseItemType_pockettool,
 		eBaseItemType_utensil,
@@ -438,6 +440,18 @@ public:
 	static Item* prismarine_crystal;
 	static Item* prismarine_shard;
 	static Item* elytra;
+	static Item* chorus_fruit;
+	static Item* chorus_fruit_popped;
+	static Item* end_crystal;
+	static Item* dragon_breath;
+	static Item* spectral_arrow;
+	static Item* tipped_arrow;
+	static PotionItem* lingering_potion;
+	static Item* spruce_boat;
+	static Item* birch_boat;
+	static Item* jungle_boat;
+	static Item* acacia_boat;
+	static Item* dark_oak_boat;
 
 	static Item* beetroot;
 	static Item* beetroot_seeds;
@@ -674,6 +688,18 @@ public:
 	static const int dark_oak_door_Id = 431;
 
 
+	static const int chorus_fruit_Id = 432;
+	static const int chorus_fruit_popped_Id = 433;
+	static const int end_crystal_Id = 426;
+	static const int dragon_breath_Id = 437;
+	static const int spectral_arrow_Id = 439;
+	static const int tipped_arrow_Id = 440;
+	static const int lingering_potion_Id = 441;
+	static const int spruce_boat_Id = 444;
+	static const int birch_boat_Id = 445;
+	static const int jungle_boat_Id = 446;
+	static const int acacia_boat_Id = 447;
+	static const int dark_oak_boat_Id = 448;
 	static const int elytra_Id = 443;
 
 	static const int beetroot_Id = 434;
@@ -823,6 +849,7 @@ public:
 	virtual int getEnchantmentValue();
 	virtual bool hasMultipleSpriteLayers();
 	virtual Icon *getLayerIcon(int auxValue, int spriteLayer);
+	virtual Icon *GetOverrideCountIcon(shared_ptr<ItemInstance> itemInstance, shared_ptr<Player> player) { return nullptr; }
 	virtual bool mayBePlacedInAdventureMode();
 	virtual bool isValidRepairItem(shared_ptr<ItemInstance> source, shared_ptr<ItemInstance> repairItem);
 	virtual void registerIcons(IconRegister *iconRegister);

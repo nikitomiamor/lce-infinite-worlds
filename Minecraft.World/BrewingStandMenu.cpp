@@ -16,6 +16,7 @@ BrewingStandMenu::BrewingStandMenu(shared_ptr<Inventory> inventory, shared_ptr<B
 	addSlot(new PotionSlot(dynamic_pointer_cast<Player>( inventory->player->shared_from_this() ), brewingStand, 1, 79, 53));
 	addSlot(new PotionSlot(dynamic_pointer_cast<Player>( inventory->player->shared_from_this() ), brewingStand, 2, 102, 46));
 	ingredientSlot = addSlot(new IngredientsSlot(brewingStand, 3, 79, 17));
+    fuelSlot = addSlot(new Slot(brewingStand, 4, 50, 70));
 
 	for (int y = 0; y < 3; y++)
 	{
@@ -34,6 +35,7 @@ void BrewingStandMenu::addSlotListener(ContainerListener *listener)
 {
 	AbstractContainerMenu::addSlotListener(listener);
 	listener->setContainerData(this, 0, brewingStand->getBrewTime());
+	listener->setContainerData(this, 1, brewingStand->getBrewFuel());
 }
 
 void BrewingStandMenu::broadcastChanges()
@@ -42,10 +44,11 @@ void BrewingStandMenu::broadcastChanges()
 
 	for( auto& listener : containerListeners )
 	{
-		if (tc != brewingStand->getBrewTime())
-		{
+		if (tc != brewingStand->getBrewTime()) {
 			listener->setContainerData(this, 0, brewingStand->getBrewTime());
 		}
+
+		listener->setContainerData(this, 1, brewingStand->getBrewFuel());
 	}
 	tc = brewingStand->getBrewTime();
 }
@@ -53,6 +56,7 @@ void BrewingStandMenu::broadcastChanges()
 void BrewingStandMenu::setData(int id, int value)
 {
 	if (id == 0) brewingStand->setBrewTime(value);
+	if (id == 1) brewingStand->setBrewFuel(value);
 }
 
 bool BrewingStandMenu::stillValid(shared_ptr<Player> player)
@@ -97,12 +101,17 @@ shared_ptr<ItemInstance> BrewingStandMenu::quickMoveStack(shared_ptr<Player> pla
 		return true;
 	};
 
+	auto canShiftIntoFuel = [&](shared_ptr<ItemInstance> stackToMove) -> bool
+	{
+		return fuelSlot->mayPlace(stackToMove);
+    };
+
 	if (slot != nullptr && slot->hasItem())
 	{
 		shared_ptr<ItemInstance> stack = slot->getItem();
 		clicked = stack->copy();
 
-		if ((slotIndex >= BOTTLE_SLOT_START && slotIndex <= BOTTLE_SLOT_END) || (slotIndex == INGREDIENT_SLOT))
+		if ((slotIndex >= BOTTLE_SLOT_START && slotIndex <= BOTTLE_SLOT_END) || (slotIndex == INGREDIENT_SLOT) || (slotIndex == FUEL_SLOT))
 		{
 			if (!moveItemStackTo(stack, INV_SLOT_START, USE_ROW_SLOT_END, true))
 			{
@@ -142,6 +151,13 @@ shared_ptr<ItemInstance> BrewingStandMenu::quickMoveStack(shared_ptr<Player> pla
 					return nullptr;
 				}
 			}
+			else if (canShiftIntoFuel(stack))
+			{
+				if(!moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT+1, false))
+				{
+					return nullptr;
+				}
+            }
 			else if (!moveItemStackTo(stack, USE_ROW_SLOT_START, USE_ROW_SLOT_END, false))
 			{
 				return nullptr;
@@ -161,6 +177,13 @@ shared_ptr<ItemInstance> BrewingStandMenu::quickMoveStack(shared_ptr<Player> pla
 			else if((stack->id==Item::potion_Id) &&(!PotionSlot1->hasItem() || !PotionSlot2->hasItem() || !PotionSlot3->hasItem()))
 			{
 				if(!moveItemStackTo(stack, BOTTLE_SLOT_START, BOTTLE_SLOT_END+1, false))
+				{
+					return nullptr;
+				}
+			}
+			else if (canShiftIntoFuel(stack))
+			{
+				if (!moveItemStackTo(stack, FUEL_SLOT, FUEL_SLOT + 1, false))
 				{
 					return nullptr;
 				}
@@ -236,21 +259,14 @@ bool BrewingStandMenu::IngredientsSlot::mayPlace(shared_ptr<ItemInstance> item)
 {
 	if (item != nullptr)
 	{
-		if (PotionBrewing::SIMPLIFIED_BREWING)
-		{
-			Item* base = Item::items[item->id];
+		Item* base = Item::items[item->id];
 
-			if (FishFoodItem* fish = dynamic_cast<FishFoodItem*>(base))
-			{
+		if (FishFoodItem* fish = dynamic_cast<FishFoodItem*>(base))
+		{
 				return item->getAuxValue() == 3;
-			}
+		}
 
-			return base->hasPotionBrewingFormula();
-		}
-		else
-		{
-			return Item::items[item->id]->hasPotionBrewingFormula() || item->id == Item::netherwart_seeds_Id || item->id == Item::water_bucket_Id;
-		}
+		return base->hasPotionBrewingFormula();
 	}
 	return false;
 }
@@ -261,6 +277,25 @@ bool BrewingStandMenu::IngredientsSlot::mayCombine(shared_ptr<ItemInstance> seco
 }
 
 int BrewingStandMenu::IngredientsSlot::getMaxStackSize() const
+{
+	return 64;
+}
+
+BrewingStandMenu::FuelSlot::FuelSlot(shared_ptr<Container> container, int slot, int x, int y) : Slot(container, slot, x, y)
+{
+}
+
+bool BrewingStandMenu::FuelSlot::mayPlace(shared_ptr<ItemInstance> item)
+{
+	return item != nullptr && item->id == Item::blaze_powder_Id;
+}
+
+bool BrewingStandMenu::FuelSlot::mayCombine(shared_ptr<ItemInstance> second)
+{
+	return false;
+}
+
+int BrewingStandMenu::FuelSlot::getMaxStackSize() const
 {
 	return 64;
 }

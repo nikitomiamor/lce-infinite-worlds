@@ -125,6 +125,7 @@ void Monster::checkHurtTarget(shared_ptr<Entity> target, float distance)
 	if (attackTime <= 0 && distance < 2.0f && target->bb->y1 > bb->y0 && target->bb->y0 < bb->y1)
 	{
 		attackTime = 20;
+		swing();
 		doHurtTarget(target);
 	}
 }

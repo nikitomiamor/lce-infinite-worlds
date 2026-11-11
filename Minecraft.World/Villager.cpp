@@ -485,7 +485,7 @@ void Villager::addOffers(int addCount)
 		}
 		break;
 	case PROFESSION_PRIEST:
-		addItemForPurchase(newOffers, Item::eye_of_ender_Id, random, getRecipeChance(.3f));
+		addItemForPurchase(newOffers, Item::ender_pearl_Id, random, getRecipeChance(.3f));
 		addItemForPurchase(newOffers, Item::experience_bottle_Id, random, getRecipeChance(.2f));
 		addItemForPurchase(newOffers, Item::redstone_Id, random, getRecipeChance(.4f));
 		addItemForPurchase(newOffers, Tile::glowstone_Id, random, getRecipeChance(.3f));
@@ -602,6 +602,7 @@ void Villager::staticCtor()
 	MIN_MAX_PRICES[Item::cooked_beef_Id] = pair<int,int>(-7, -5);
 	MIN_MAX_PRICES[Item::cooked_chicken_Id] = pair<int,int>(-8, -6);
 	MIN_MAX_PRICES[Item::eye_of_ender_Id] = pair<int,int>(7, 11);
+	MIN_MAX_PRICES[Item::ender_pearl_Id] = pair<int,int>(4, 7);
 	MIN_MAX_PRICES[Item::arrow_Id] = pair<int,int>(-12, -8);
 }
 

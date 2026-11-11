@@ -14,6 +14,7 @@ private:
 public:
 	NetherWartTile(int id);
 	virtual void updateDefaultShape(); // 4J Added override
+	virtual void updateShape(LevelSource *level, int x, int y, int z, int forceData = -1, shared_ptr<TileEntity> forceEntity = shared_ptr<TileEntity>());
 	virtual void createBlockStateDefinition() override;
 	virtual int defaultBlockState() override;
 	virtual int convertBlockStateToLegacyData(BlockState *state) override;

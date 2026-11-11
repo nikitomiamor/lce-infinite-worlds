@@ -38,12 +38,12 @@ jobs:
           sudo dpkg --add-architecture i386
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 21
+          sudo ./llvm.sh 23
           sudo apt-get update -qq
           sudo apt-get install -y wine
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build rsync zip util-linux \
-            clang-21 lld-21 llvm-21 clang-tools-21 jq
+            clang-23 lld-23 llvm-23 clang-tools-23 jq
 
       - name: Install xwin (Binary)
         run: |
@@ -53,13 +53,13 @@ jobs:
 
       - name: Create Tool Symlinks
         run: |
-          sudo ln -sf /usr/bin/clang-cl-21 /usr/bin/clang-cl
-          sudo ln -sf /usr/bin/llvm-ml-21 /usr/bin/llvm-ml
-          sudo ln -sf /usr/bin/lld-link-21 /usr/bin/lld-link
-          sudo ln -sf /usr/bin/clang-21 /usr/bin/clang
-          sudo ln -sf /usr/bin/llvm-rc-21 /usr/bin/llvm-rc
-          sudo ln -sf /usr/bin/llvm-lib-21 /usr/bin/llvm-lib
-          sudo ln -sf /usr/bin/llvm-mt-21 /usr/bin/llvm-mt
+          sudo ln -sf /usr/bin/clang-cl-23 /usr/bin/clang-cl
+          sudo ln -sf /usr/bin/llvm-ml-23 /usr/bin/llvm-ml
+          sudo ln -sf /usr/bin/lld-link-23 /usr/bin/lld-link
+          sudo ln -sf /usr/bin/clang-23 /usr/bin/clang
+          sudo ln -sf /usr/bin/llvm-rc-23 /usr/bin/llvm-rc
+          sudo ln -sf /usr/bin/llvm-lib-23 /usr/bin/llvm-lib
+          sudo ln -sf /usr/bin/llvm-mt-23 /usr/bin/llvm-mt
           clang-cl --version
 
       - name: Setup .NET

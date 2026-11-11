@@ -196,7 +196,9 @@ void StatsCounter::parse(void* data)
 		}
 	}
 
+#ifndef _CONTENT_PACKAGE
 	dumpStatsToTTY();
+#endif
 #endif
 }
 

@@ -36,6 +36,7 @@
 #include "PlayerActionPacket.h"
 #include "PlayerCommandPacket.h"
 #include "PlayerInputPacket.h"
+#include "MoveVehiclePacket.h"
 #include "PreLoginPacket.h"
 #include "RemoveEntitiesPacket.h"
 #include "RespawnPacket.h"

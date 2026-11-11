@@ -130,6 +130,7 @@ void Packet::staticCtor()
 	map(165, true, false, false, true, typeid(MoveEntityPacketSmall::PosRot), MoveEntityPacketSmall::PosRot::create);
 	map(166, true, true, false, false, typeid(XZPacket), XZPacket::create);
 	map(167, false, true, false, false, typeid(GameCommandPacket), GameCommandPacket::create);
+	map(168, true, true, false, false, typeid(MoveVehiclePacket), MoveVehiclePacket::create);
 
 	map(200, true, false, true, false, typeid(AwardStatPacket), AwardStatPacket::create);
 	map(201, true, true, false, false, typeid(PlayerInfoPacket), PlayerInfoPacket::create); // TODO New for 1.8.2 - Repurposed by 4J

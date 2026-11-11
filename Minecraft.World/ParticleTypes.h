@@ -43,6 +43,8 @@ enum ePARTICLE_TYPE
 	eParticleType_fireworksspark,
 	eParticleType_mobAppearance,
 	eParticleType_thrownegg,
+	eParticleType_endRod,
+	eParticleType_fallingDust,
 
 	// 4J-JEV: In the java, the particle name was used to sneak parameters in for the Terrain and IconCrack particle constructors.
 	

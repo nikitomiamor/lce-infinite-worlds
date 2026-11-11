@@ -39,6 +39,9 @@
 #include "../Minecraft.Client/Common/DLC/DLCPack.h"
 #include "../Minecraft.Client/PS3/PS3Extras/ShutdownManager.h"
 #include "../Minecraft.Client/MinecraftServer.h"
+#ifdef _WINDOWS64
+#include "../Minecraft.Client/DynamicLighting.h"
+#endif
 
 
 DWORD Level::tlsIdx = TlsAlloc();
@@ -1690,7 +1693,7 @@ void Level::playMusic(double x, double y, double z, const wstring& string, float
 void Level::addParticle(ePARTICLE_TYPE id, double x, double y, double z, double xd, double yd, double zd)
 {
 	for (auto& listener : listeners)
-		listener->addParticle(id, x, y, z, xd, yd, zd);
+		listener->addParticle(this, id, x, y, z, xd, yd, zd);
 }
 
 bool Level::addGlobalEntity(shared_ptr<Entity> e)
@@ -1742,6 +1745,12 @@ bool Level::addEntity(shared_ptr<Entity> e)
 		MemSect(44);
 		entityAdded(e);
 		MemSect(0);
+#ifdef _WINDOWS64
+		if (e->GetType() & BIT_LIVING_ENTITY)
+		{
+			DynamicLighting::addDynamicEntityLightSource(e.get());
+		}
+#endif
 		return true;
 	}
 	return false;
@@ -1777,6 +1786,10 @@ void Level::playerRemoved(shared_ptr<Entity> e)
 
 void Level::removeEntity(shared_ptr<Entity> e)
 {
+	if (e->getExtraRider() != nullptr)
+	{
+		e->getExtraRider()->ride(nullptr);
+	}
 	if (e->rider.lock())
 	{
 		e->rider.lock()->ride(nullptr);
@@ -1875,13 +1888,11 @@ AABBList *Level::getCubes(shared_ptr<Entity> source, AABB *box, bool noEntities/
 	int z0 = Mth::floor(box->z0);
 	int z1 = Mth::floor(box->z1 + 1);
 
-	int maxxz = ( dimension->getXZSize() * 16 ) / 2;
-	int minxz = -maxxz;
 	for (int x = x0; x < x1; x++)
 		for (int z = z0; z < z1; z++)
 		{
 			// 4J - If we are outside the map, return solid AABBs (rock is a bit of an arbitrary choice here, just need a correct AABB)
-			if( blockAtEdge && ( ( x < minxz ) || ( x >= maxxz ) || ( z < minxz ) || ( z >= maxxz ) ) )
+			if( blockAtEdge && dimension->isOutsideWorldEdge(x, z) )
 			{
 				for (int y = y0 - 1; y < y1; y++)
 				{
@@ -1940,6 +1951,8 @@ AABBList *Level::getCubes(shared_ptr<Entity> source, AABB *box, bool noEntities/
 		vector<shared_ptr<Entity> > *ee = getEntities(source, box->grow(r, r, r));
 		for (auto& it : *ee)
 		{
+			if (source != nullptr && (it->riding == source || source->riding == it || (source->riding != nullptr && source->riding == it->riding))) continue;
+
 			AABB *collideBox = it->getCollideBox();
 			if (collideBox != nullptr && collideBox->intersects(box))
 			{
@@ -2331,9 +2344,9 @@ void Level::tickEntities()
 
 		if (e->riding != nullptr)
 		{
-			if (e->riding->removed || e->riding->rider.lock() != e)
+			if (e->riding->removed || !e->riding->hasRider(e))
 			{
-				e->riding->rider = weak_ptr<Entity>();
+				e->riding->removeRider(e);
 				e->riding = nullptr;
 			}
 			else
@@ -2580,12 +2593,26 @@ void Level::tick(shared_ptr<Entity> e, bool actual)
 		{
 			if (e->rider.lock()->removed || e->rider.lock()->riding != e)
 			{
-				e->rider.lock()->riding = nullptr;
-				e->rider = weak_ptr<Entity>();
+				shared_ptr<Entity> oldRider = e->rider.lock();
+				oldRider->riding = nullptr;
+				e->removeRider(oldRider);
 			}
 			else
 			{
 				tick(e->rider.lock());
+			}
+		}
+		shared_ptr<Entity> extraRider = e->getExtraRider();
+		if (extraRider != nullptr)
+		{
+			if (extraRider->removed || extraRider->riding != e)
+			{
+				if (extraRider->riding == e) extraRider->riding = nullptr;
+				e->removeRider(extraRider);
+			}
+			else
+			{
+				tick(extraRider);
 			}
 		}
 	}
@@ -4829,7 +4856,7 @@ bool Level::canCreateMore(eINSTANCEOF type, ESPAWN_TYPE spawnType)
 
 BlockPos Level::getHeightmapPos(int x, int z)
 {
-    
+
     if (x < -MAX_LEVEL_SIZE || z < -MAX_LEVEL_SIZE ||
         x >= MAX_LEVEL_SIZE  || z >= MAX_LEVEL_SIZE)
     {

@@ -12,8 +12,13 @@
 #include "com.mojang.nbt.h"
 #include "ItemEntity.h"
 #include "SoundTypes.h"
-#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
+
+#if defined(_WINDOWS64)
+#include "DynamicLighting.h"
+
+#if defined(MINECRAFT_SERVER_BUILD)
 #include "../Minecraft.Server/FourKitBridge.h"
+#endif
 #endif
 
 
@@ -44,6 +49,7 @@ void ItemEntity::_init(Level *level, double x, double y, double z)
 	xd = static_cast<float>(Math::random() * 0.2f - 0.1f);
 	yd = +0.2f;
 	zd = static_cast<float>(Math::random() * 0.2f - 0.1f);
+
 }
 
 ItemEntity::ItemEntity(Level *level, double x, double y, double z) : Entity(level)
@@ -65,6 +71,13 @@ bool ItemEntity::makeStepSound()
 ItemEntity::ItemEntity(Level *level) : Entity( level )
 {
 	_init();
+}
+
+ItemEntity::~ItemEntity()
+{
+#ifdef _WINDOWS64
+	DynamicLighting::removeDynamicEntityLightSource(this);
+#endif
 }
 
 void ItemEntity::defineSynchedData()
@@ -322,6 +335,16 @@ void ItemEntity::setItem(shared_ptr<ItemInstance> item)
 {
 	getEntityData()->set(DATA_ITEM, item);
 	getEntityData()->markDirty(DATA_ITEM);
+#ifdef _WINDOWS64
+	if (DynamicLighting::getEntityLuminance(this) > 0)
+	{
+		DynamicLighting::addDynamicEntityLightSource(this);
+	}
+	else
+	{
+		DynamicLighting::removeDynamicEntityLightSource(this);
+	}
+#endif
 }
 
 bool ItemEntity::isAttackable()

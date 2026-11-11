@@ -293,7 +293,9 @@ void UIGroup::HandleDLCMountingComplete()
 	if(m_iPad >= 0 && !ProfileManager.IsSignedIn(m_iPad)) return;
 	for(unsigned int i = 0; i < eUILayer_COUNT; ++i)
 	{
+#ifndef _CONTENT_PACKAGE
 		app.DebugPrintf("UIGroup::HandleDLCMountingComplete - m_layers[%d]\n",i);
+#endif
 		m_layers[i]->HandleDLCMountingComplete();
 	}
 }

@@ -204,3 +204,15 @@ void CropTile::registerIcons(IconRegister *iconRegister)
 		icons[i] = iconRegister->registerIcon(L"crops_" + std::to_wstring(i));
 	}
 }
+void CropTile::updateShape(LevelSource *level, int x, int y, int z, int forceData, shared_ptr<TileEntity> forceEntity)
+{
+	int age = forceData >= 0 ? forceData : level->getData(x, y, z);
+	setShape(0, 0, 0, 1, getShapeHeight(age), 1);
+}
+
+float CropTile::getShapeHeight(int age)
+{
+	if (age < 0) age = 0;
+	if (age > 7) age = 7;
+	return (age + 1) / 8.0f;
+}

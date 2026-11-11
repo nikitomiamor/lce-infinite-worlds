@@ -7,6 +7,7 @@
 
 #include "../../Lighting.h"
 #include "../../LocalPlayer.h"
+#include "../../MultiPlayerLocalPlayer.h"
 #include "../../ItemRenderer.h"
 #include "../../../Minecraft.World/net.minecraft.world.item.h"
 #include "UIScene_BookAndQuillMenu.h"
@@ -506,7 +507,9 @@ void UIScene::loadMovie()
 	IggyFlushInstalledFonts();
 #endif
 
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf( app.USER_SR, "Loaded iggy movie %ls\n", moviePath.c_str() );
+#endif
 
 	IggyPlayerSetUserdata(swf,this);
 
@@ -1051,7 +1054,9 @@ void UIScene::_customDrawSlotControl(CustomDrawData *region, int iPad, shared_pt
 	RenderManager.StateSetBlendEnable(true);
 	RenderManager.StateSetBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	RenderManager.StateSetBlendFactor(0xffffffff);
+	if (getSceneType() == eUIScene_HUD && item->getItem() != nullptr) m_pItemRenderer->m_guiIconOverride = item->getItem()->GetOverrideCountIcon(item, pMinecraft->player);
 	m_pItemRenderer->renderAndDecorateItem(pMinecraft->font, pMinecraft->textures, item, x, y,scaleX,scaleY,fAlpha,isFoil,false, !usingCommandBuffer);
+	m_pItemRenderer->m_guiIconOverride = nullptr;
 	PIXEndNamedEvent();
 
 	if (pop > 0)
@@ -1171,7 +1176,9 @@ void UIScene::loseFocus()
 		IggyPlayerDispatchEventRS ( getMovie() , &event , &result );
 		*/
 
+#ifndef _CONTENT_PACKAGE
 		app.DebugPrintf("Sent lose focus event to scene\n");
+#endif
 		bHasFocus = false;
 		handleLoseFocus();
 	}

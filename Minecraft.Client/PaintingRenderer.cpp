@@ -5,6 +5,9 @@
 #include "../Minecraft.World/net.minecraft.world.level.h"
 #include "../Minecraft.World/Random.h"
 #include "../Minecraft.World/Mth.h"
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
 
 ResourceLocation PaintingRenderer::PAINTING_LOCATION(TN_ART_KZ);
 
@@ -129,6 +132,9 @@ void PaintingRenderer::setBrightness(shared_ptr<Painting> painting, float ss, fl
     if (painting->dir == 3) z = Mth::floor(painting->z + ss/16.0f);
 
     int col = this->entityRenderDispatcher->level->getLightColor(x, y, z, 0);
+#ifdef _WINDOWS64
+	col = DynamicLighting::getLightmapWithDynamicLight(x, y, z, col);
+#endif
     int u = col % 65536;
     int v = col / 65536;
     glMultiTexCoord2f(0, u, v);

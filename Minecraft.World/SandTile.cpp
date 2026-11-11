@@ -33,3 +33,7 @@ void SandTile::registerIcons(IconRegister* iconRegister)
         icons[i] = iconRegister->registerIcon(TEXTURE_NAMES[i]);
     }
 }
+unsigned int SandTile::getDustColor(int data)
+{
+	return (data & 1) ? 0xffa95821 : 0xffdbd3a0;
+}

@@ -86,3 +86,10 @@ void BeetrootTile::registerIcons(IconRegister *iconRegister)
 		icons[i] = iconRegister->registerIcon(getIconName() + L"_stage_" + std::to_wstring(i));
 	}
 }
+
+float BeetrootTile::getShapeHeight(int age)
+{
+	if (age < 0) age = 0;
+	if (age > 3) age = 3;
+	return (age + 1) * 2 / 16.0f;
+}

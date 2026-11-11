@@ -1,6 +1,14 @@
 #pragma once
 
 
+#if defined(__clang__)
+#define NO_PROFILE_INSTRUMENT __attribute__((no_profile_instrument_function))
+#elif defined(__GNUC__) && !defined(__clang__)
+#define NO_PROFILE_INSTRUMENT
+#else
+#define NO_PROFILE_INSTRUMENT
+#endif
+
 typedef enum _XBACKGROUND_DOWNLOAD_MODE
 {
 	XBACKGROUND_DOWNLOAD_MODE_ALWAYS_ALLOW = 1,

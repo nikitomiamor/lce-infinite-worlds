@@ -97,6 +97,7 @@ public:
 public:
 	void startFireworkBoost(shared_ptr<ItemInstance> firework); 
 	bool isElytraFlying();
+	void updatePlayerSize();
 	virtual void setElytraFlying(bool flying);
 
 	virtual void onElytraKineticDamage(float damage);

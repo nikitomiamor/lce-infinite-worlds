@@ -1290,6 +1290,11 @@ static bool ResizeD3D(int newW, int newH)
 	g_rScreenWidth = bbW;
 	g_rScreenHeight = bbH;
 
+	Minecraft* pMinecraft = Minecraft::GetInstance();
+	if (pMinecraft != nullptr)
+		pMinecraft->resize(bbW, bbH);
+	RenderManager.SetBackBufferSize(bbW, bbH);
+
 	success = true;
 
 postReset:
@@ -1340,6 +1345,11 @@ postReset:
 			g_rScreenWidth = recW;
 			g_rScreenHeight = recH;
 			ui.updateScreenSize(recW, recH);
+
+			Minecraft* pMinecraft = Minecraft::GetInstance();
+			if (pMinecraft != nullptr)
+				pMinecraft->resize(recW, recH);
+			RenderManager.SetBackBufferSize(recW, recH);
 		}
 
 		app.DebugPrintf("[RESIZE] FAILED but recovered views at %dx%d\n", g_rScreenWidth, g_rScreenHeight);
@@ -1507,6 +1517,7 @@ void CleanupDevice()
 	if( g_pRenderTargetView ) g_pRenderTargetView->Release();
 	if( g_pSwapChain ) g_pSwapChain->Release();
 	if( g_pImmediateContext ) g_pImmediateContext->Release();
+	if( g_pAdapter ) g_pAdapter->Release();
 	if( g_pd3dDevice ) g_pd3dDevice->Release();
 }
 
@@ -1581,7 +1592,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	UNREFERENCED_PARAMETER(hPrevInstance);
 	UNREFERENCED_PARAMETER(lpCmdLine);
 
-	Logger::init();
+	CrashHandler::Initialize();
 
 	// 4J-Win64: set CWD to exe dir so asset paths resolve correctly
 	{
@@ -1754,7 +1765,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	if( FAILED( InitDevice() ) )
 	{
 		CleanupDevice();
-		Logger::shutdown();
+		CrashHandler::Shutdown();
 		return 0;
 	}
 	// Restore fullscreen state from previous session. Route through the
@@ -1784,7 +1795,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 	}
 
-	Logger::shutdown();
+	CrashHandler::Shutdown();
 	return (int) msg.wParam;
 #endif
 
@@ -1825,7 +1836,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 	if (pMinecraft == nullptr)
 	{
 		CleanupDevice();
-		Logger::shutdown();
+		CrashHandler::Shutdown();
 		return 1;
 	}
 	g_bResizeReady = true;
@@ -2037,7 +2048,6 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 #endif
 		ui.tick();
 		ui.render();
-
 		pMinecraft->gameRenderer->ApplyGammaPostProcess();
 
 #if 0
@@ -2082,11 +2092,11 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		// Present the frame. RenderManager.Present() hardcodes SyncInterval=1,
 		// so when VSync is off we bypass it for uncapped frames. In DXGI
 		// exclusive fullscreen this produces real tearing via direct scanout.
-		// Force VSync on the main menu regardless of user setting: an uncapped
-		// simple menu scene drives the GPU to thousands of FPS and causes coil
-		// whine on many cards.
-		const bool forceVSyncForMenu = !app.GetGameStarted();
-		if (!g_bVSync && !forceVSyncForMenu && g_pSwapChain)
+		// Keep VSync enabled on the main menu and while the game is unfocused.
+		// Otherwise an uncapped frame loop can saturate the GPU while the player
+		// is using another window, making the client appear unresponsive.
+		const bool forceVSync = !app.GetGameStarted() || !g_KBMInput.IsWindowFocused();
+		if (!g_bVSync && !forceVSync && g_pSwapChain)
 		{
 			HRESULT hrPresent = g_pSwapChain->Present(0, 0);
 			// If the direct Present fails (e.g. during fullscreen transition),

@@ -4,6 +4,9 @@
 #include "TextureAtlas.h"
 #include "../Minecraft.World/net.minecraft.world.entity.monster.h"
 #include "../Minecraft.World/net.minecraft.world.level.tile.h"
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
 
 ResourceLocation EndermanRenderer::ENDERMAN_EYES_LOCATION = ResourceLocation(TN_MOB_ENDERMAN_EYES);
 ResourceLocation EndermanRenderer::ENDERMAN_LOCATION = ResourceLocation(TN_MOB_ENDERMAN);
@@ -62,6 +65,9 @@ void EndermanRenderer::additionalRendering(shared_ptr<LivingEntity> _mob, float 
 		if (SharedConstants::TEXTURE_LIGHTING)
 		{
 			int col = mob->getLightColor(a);
+#ifdef _WINDOWS64
+			col = DynamicLighting::getLightmapWithDynamicLight(Mth::floor(mob->xOld + (mob->x - mob->xOld) * a), Mth::floor(mob->yOld + (mob->y - mob->yOld) * a), Mth::floor(mob->zOld + (mob->z - mob->zOld) * a), col);
+#endif
 			int u = col % 65536;
 			int v = col / 65536;
 

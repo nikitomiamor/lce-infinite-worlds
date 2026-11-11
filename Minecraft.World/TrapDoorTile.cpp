@@ -135,14 +135,14 @@ bool TrapDoorTile::use(Level *level, int x, int y, int z, shared_ptr<Player> pla
 	if (soundOnly)
 	{
 		// 4J - added - just do enough to play the sound
-		level->levelEvent(player, LevelEvent::SOUND_OPEN_DOOR, x, y, z, 0);
+		level->levelEvent(player, getToggleSound((level->getData(x, y, z) & 4) == 0), x, y, z, 0);
 		return false;
 	}
 
 	int dir = level->getData(x, y, z);
 	level->setData(x, y, z, dir ^ 4, Tile::UPDATE_CLIENTS);
 
-	level->levelEvent(player, LevelEvent::SOUND_OPEN_DOOR, x, y, z, 0);
+	level->levelEvent(player, getToggleSound((dir & 4) == 0), x, y, z, 0);
 	return true;
 }
 
@@ -156,27 +156,13 @@ void TrapDoorTile::setOpen(Level *level, int x, int y, int z, bool shouldOpen)
 
 	level->setData(x, y, z, dir ^ 4, Tile::UPDATE_CLIENTS);
 
-	level->levelEvent(nullptr, LevelEvent::SOUND_OPEN_DOOR, x, y, z, 0);
+	level->levelEvent(nullptr, getToggleSound(shouldOpen), x, y, z, 0);
 }
 
 void TrapDoorTile::neighborChanged(Level *level, int x, int y, int z, int type)
 {
 	if (level->isClientSide) return;
 
-	int data = level->getData(x, y, z);
-	int xt = x;
-	int zt = z;
-	if ((data & 3) == 0) zt++;
-	if ((data & 3) == 1) zt--;
-	if ((data & 3) == 2) xt++;
-	if ((data & 3) == 3) xt--;
-
-
-	if (!attachesTo(level->getTile(xt, y, zt)))
-	{
-		level->removeTile(x, y, z);
-		spawnResources(level, x, y, z, data, 0);
-	}
 
 	bool signal = level->hasNeighborSignal(x, y, z);
 	if( signal || ((type > 0 && Tile::tiles[type]->isSignalSource())) )
@@ -206,6 +192,8 @@ int TrapDoorTile::getDir(int dir)
 int TrapDoorTile::getPlacedOnFaceDataValue(Level *level, int x, int y, int z, int face, float clickX, float clickY, float clickZ, int itemValue)
 {
 	int dir = 0;
+	s_placedVertically = (face == Facing::UP || face == Facing::DOWN);
+	if (face == Facing::DOWN) dir |= TOP_MASK;
 	if (face == 2) dir = 0;
 	if (face == 3) dir = 1;
 	if (face == 4) dir = 2;
@@ -216,14 +204,7 @@ int TrapDoorTile::getPlacedOnFaceDataValue(Level *level, int x, int y, int z, in
 
 bool TrapDoorTile::mayPlace(Level *level, int x, int y, int z, int face)
 {
-	if (face == 0) return false;
-	if (face == 1) return false;
-	if (face == 2) z++;
-	if (face == 3) z--;
-	if (face == 4) x++;
-	if (face == 5) x--;
-
-	return attachesTo(level->getTile(x, y, z));
+	return true;
 }
 
 bool TrapDoorTile::isOpen(int data)
@@ -240,4 +221,22 @@ bool TrapDoorTile::attachesTo(int id)
 	Tile *tile = Tile::tiles[id];
 
 	return tile != nullptr && (tile->material->isSolidBlocking() && tile->isCubeShaped()) || tile == Tile::glowstone || (dynamic_cast<HalfSlabTile *>(tile) != nullptr) || (dynamic_cast<StairTile *>(tile) != nullptr);
+}
+int TrapDoorTile::getToggleSound(bool open)
+{
+	if (material == Material::metal) return open ? LevelEvent::SOUND_OPEN_IRON_TRAP_DOOR : LevelEvent::SOUND_CLOSE_IRON_TRAP_DOOR;
+	return open ? LevelEvent::SOUND_OPEN_WOODEN_TRAP_DOOR : LevelEvent::SOUND_CLOSE_WOODEN_TRAP_DOOR;
+}
+
+bool TrapDoorTile::s_placedVertically = false;
+
+void TrapDoorTile::setPlacedBy(Level *level, int x, int y, int z, shared_ptr<LivingEntity> by, shared_ptr<ItemInstance> itemInstance)
+{
+	if (!s_placedVertically || by == nullptr) return;
+	s_placedVertically = false;
+
+	static const int OPPOSITE_DIR[4] = { 0, 3, 1, 2 };
+	int facing = Mth::floor(by->yRot * 4 / 360 + 0.5) & 3;
+	int data = level->getData(x, y, z);
+	level->setData(x, y, z, (data & ~3) | OPPOSITE_DIR[facing], Tile::UPDATE_CLIENTS);
 }

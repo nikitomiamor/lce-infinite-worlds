@@ -205,7 +205,9 @@ void AbstractTexturePack::loadName()
 
 InputStream *AbstractTexturePack::getResource(const wstring &name, bool allowFallback) //throws IOException
 {
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf("texture - %ls\n",name.c_str());
+#endif
 	InputStream *is = getResourceImplementation(name);
 	if (is == nullptr && fallback != nullptr && allowFallback)
 	{

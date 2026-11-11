@@ -300,6 +300,7 @@ void Entity::_init(bool useSmallId, Level *level)
 	moveDist = 0.0f;
 
 	fallDistance = 0;
+	fallDamageMultiplier = 1.0f;
 
 	nextStep = 1;
 
@@ -349,6 +350,7 @@ void Entity::_init(bool useSmallId, Level *level)
 	dimension = 0;
 	portalEntranceDir = 0;
 	invulnerable = false;
+	pendingRideTicks = 0;
 	if( useSmallId )
 	{
 		uuid = L"ent" + Mth::createInsecureUUID(random);
@@ -534,6 +536,30 @@ void Entity::baseTick()
 	if (riding != nullptr && riding->removed)
 	{
 		riding = nullptr;
+	}
+
+	if (pendingRideTicks > 0 && !level->isClientSide)
+	{
+		if (riding != nullptr || --pendingRideTicks <= 0)
+		{
+			pendingRideTicks = 0;
+		}
+		else
+		{
+			vector<shared_ptr<Entity> > *nearby = level->getEntities(shared_from_this(), bb->grow(8, 8, 8));
+			if (nearby != nullptr)
+			{
+				for (auto& e : *nearby)
+				{
+					if (e != nullptr && !e->removed && e->uuid == pendingRideUUID && e->instanceof(eTYPE_BOAT) && dynamic_pointer_cast<Boat>(e)->canAddPassenger())
+					{
+						ride(e);
+						pendingRideTicks = 0;
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	walkDistO = walkDist;
@@ -1075,7 +1101,10 @@ void Entity::checkFallDamage(double ya, bool onGround)
 	{
 		if (fallDistance > 0)
 		{
+			int landedOn = level->getTile(Mth::floor(x), Mth::floor(y - 0.2f - heightOffset), Mth::floor(z));
+			fallDamageMultiplier = (landedOn > 0 && Tile::tiles[landedOn] != nullptr) ? Tile::tiles[landedOn]->getFallDamageMultiplier() : 1.0f;
 			causeFallDamage(fallDistance);
+			fallDamageMultiplier = 1.0f;
 			fallDistance = 0;
 		}
 	}
@@ -1313,7 +1342,7 @@ void Entity::playerTouch(shared_ptr<Player> player)
 
 void Entity::push(shared_ptr<Entity> e)
 {
-	if (e->rider.lock().get() == this || e->riding.get() == this) return;
+	if (e->rider.lock().get() == this || e->riding.get() == this || (riding != nullptr && riding == e->riding)) return;
 
 	double xa = e->x - x;
 	double za = e->z - z;
@@ -1451,7 +1480,11 @@ void Entity::saveWithoutId(CompoundTag *entityTag)
 
 	addAdditonalSaveData(entityTag);
 
-	if (riding != nullptr)
+	if (riding != nullptr && riding->getExtraRider().get() == this)
+	{
+		entityTag->putString(L"RidingUUID", riding->uuid);
+	}
+	else if (riding != nullptr)
 	{
 		CompoundTag *ridingTag = new CompoundTag(RIDING_TAG);
 		if (riding->saveAsMount(ridingTag))
@@ -1502,6 +1535,12 @@ void Entity::load(CompoundTag *tag)
 	if (tag->contains(L"UUID"))
 	{
 		uuid = tag->getString(L"UUID");
+	}
+
+	if (tag->contains(L"RidingUUID"))
+	{
+		pendingRideUUID = tag->getString(L"RidingUUID");
+		pendingRideTicks = 20 * 10;
 	}
 
 	setPos(x, y, z);
@@ -1647,7 +1686,7 @@ void Entity::rideTick()
 	if (riding == nullptr) return;
 
 	// Sets riders old&new position to it's mount's old&new position (plus the ride y-seperatation).
-	riding->positionRider();
+	riding->positionRider(shared_from_this());
 
 	yRideRotA += (riding->yRot - riding->yRotO);
 	xRideRotA += (riding->xRot - riding->xRotO);
@@ -1704,6 +1743,8 @@ double Entity::getRideHeight()
 
 void Entity::ride(shared_ptr<Entity> e)
 {
+	if (e != nullptr && riding == e && e->hasRider(shared_from_this())) return;
+
 	xRideRotA = 0;
 	yRideRotA = 0;
 
@@ -1713,17 +1754,17 @@ void Entity::ride(shared_ptr<Entity> e)
 		{
 			// 4J Stu - Position should already be updated before the SetEntityLinkPacket comes in
 			if(!level->isClientSide) moveTo(riding->x, riding->bb->y0 + riding->bbHeight, riding->z, yRot, xRot);
-			riding->rider = weak_ptr<Entity>();
+			riding->removeRider(shared_from_this());
 		}
 		riding = nullptr;
 		return;
 	}
 	if (riding != nullptr)
 	{
-		riding->rider = weak_ptr<Entity>();
+		riding->removeRider(shared_from_this());
 	}
 	riding = e;
-	e->rider = shared_from_this();
+	e->addRider(shared_from_this());
 }
 
 void Entity::lerpTo(double x, double y, double z, float yRot, float xRot, int steps)
@@ -1862,6 +1903,15 @@ bool Entity::isInvisibleTo(shared_ptr<Player> plr)
 void Entity::setInvisible(bool value)
 {
 	setSharedFlag(FLAG_INVISIBLE, value);
+}
+
+bool Entity::isGlowing()
+{
+	return false;
+}
+
+void Entity::setGlowing(bool value)
+{
 }
 
 bool Entity::isWeakened()
@@ -2110,7 +2160,7 @@ void Entity::changeDimension(int i)
 		if (lastDimension == 1 && i == 1)
 		{
 			Pos *spawnPos = newLevel->getSharedSpawnPos();
-			spawnPos->y = level->getTopSolidBlock(spawnPos->x, spawnPos->z);
+			spawnPos->y = newLevel->getTopSolidBlock(spawnPos->x, spawnPos->z);
 			newEntity->moveTo(spawnPos->x, spawnPos->y, spawnPos->z, newEntity->yRot, newEntity->xRot);
 			delete spawnPos;
 		}

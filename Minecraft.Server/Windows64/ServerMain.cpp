@@ -15,7 +15,6 @@
 #include "../Console/ServerCli.h"
 #include "../Security/SecurityConfig.h"
 #include "../Security/RateLimiter.h"
-#include "../Security/IdentityTokenManager.h"
 #include "../FourKitBridge.h"
 #include "Tesselator.h"
 #include "Windows64/4JLibs/inc/4J_Render.h"
@@ -448,31 +447,16 @@ int main(int argc, char **argv)
 		secSettings.rateLimitConnectionsPerWindow = serverProperties.rateLimitConnectionsPerWindow;
 		secSettings.rateLimitWindowSeconds = serverProperties.rateLimitWindowSeconds;
 		secSettings.maxPendingConnections = serverProperties.maxPendingConnections;
-		secSettings.requireChallengeToken = serverProperties.requireChallengeToken;
-		secSettings.enableStreamCipher = serverProperties.enableStreamCipher;
-		secSettings.requireSecureClient = serverProperties.requireSecureClient;
 		secSettings.proxyProtocol = serverProperties.proxyProtocol;
 		ServerRuntime::Security::InitializeSettings(secSettings);
-		LogInfof("startup", "Security: hide-player-list=%s, rate-limit=%d/%ds, max-pending=%d, challenge-token=%s, stream-cipher=%s, require-secure-client=%s",
+		LogInfof("startup", "Security: hide-player-list=%s, rate-limit=%d/%ds, max-pending=%d",
 			secSettings.hidePlayerListPreLogin ? "true" : "false",
 			secSettings.rateLimitConnectionsPerWindow,
 			secSettings.rateLimitWindowSeconds,
-			secSettings.maxPendingConnections,
-			secSettings.requireChallengeToken ? "required" : "optional",
-			secSettings.enableStreamCipher ? "enabled" : "disabled",
-			secSettings.requireSecureClient ? "true" : "false");
+			secSettings.maxPendingConnections);
 		if (secSettings.proxyProtocol)
 		{
 			LogInfof("startup", "PROXY protocol: enabled (all connections must send PROXY v1 header)");
-		}
-		if (secSettings.requireSecureClient && !secSettings.enableStreamCipher)
-		{
-			LogInfof("startup", "WARNING: require-secure-client is enabled but enable-stream-cipher is disabled -- secure client enforcement will have no effect");
-		}
-
-		if (secSettings.requireChallengeToken)
-		{
-			ServerRuntime::Security::GetIdentityTokenManager().Initialize("identity-tokens.json");
 		}
 	}
 

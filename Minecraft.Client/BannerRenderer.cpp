@@ -16,6 +16,9 @@
 #include "Lighting.h"
 #include <cmath>
 #include <string>
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
 
 BannerRenderer *BannerRenderer::instance = nullptr;
 ResourceLocation BannerRenderer::BANNER_LOCATION = ResourceLocation(TN_MOB_BANNER_BANNER_BASE);
@@ -128,24 +131,26 @@ void BannerRenderer::renderPatterns(const std::vector<BannerPattern> &patterns, 
 		glMultiTexCoord2f(GL_TEXTURE1, 240.0f, 240.0f);
 		glColorMask(true, true, true, false);
 		glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
-		glColor4f(1.0f, 1.0f, 1.0f, alpha);
+		glColor4f(alpha, alpha, alpha, 1.0f);
 		bannerModel->bannerSlate->render(1.0f / 16.0f, false);
-		glColorMask(true, true, true, true);
 
 		glMultiTexCoord2f(GL_TEXTURE1, restoreU, restoreV);
-		glBlendFunc(GL_ONE, GL_ONE);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 		applyBannerColor(bp.color, alpha);
 		bannerModel->bannerSlate->render(1.0f / 16.0f, false);
+
+		glColorMask(true, true, true, true);
 	}
 
-	glDisable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void BannerRenderer::renderModelColoured(int baseColor, const std::vector<BannerPattern> &patterns, float alpha, bool useCompiled, float lightU, float lightV)
 {
-	bindTexture(&BANNER_LOCATION);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	glDisable(GL_BLEND);
+	bindTexture(&BANNER_LOCATION);
 	applyBannerColor(baseColor, alpha);
 	bannerModel->bannerSlate->render(1.0f / 16.0f, false);
 
@@ -155,6 +160,8 @@ void BannerRenderer::renderModelColoured(int baseColor, const std::vector<Banner
 	glColor4f(1.0f, 1.0f, 1.0f, alpha);
 	bannerModel->bannerStand->render(1.0f / 16.0f, useCompiled);
 	bannerModel->bannerTop->render(1.0f / 16.0f, useCompiled);
+
+	glDisable(GL_BLEND);
 }
 
 void BannerRenderer::render(shared_ptr<TileEntity> _banner, double x, double y, double z, float a, bool setColor, float alpha, bool useCompiled)
@@ -197,6 +204,9 @@ void BannerRenderer::render(shared_ptr<TileEntity> _banner, double x, double y, 
 
 	glScalef(f, -f, -f);
 	int lightCol = banner->level->getLightColor(banner->x, banner->y, banner->z, 0);
+#ifdef _WINDOWS64
+	lightCol = DynamicLighting::getLightmapWithDynamicLight(banner->x, banner->y, banner->z, lightCol);
+#endif
 	float lightU = (float)(lightCol & 0xFFFF);
 	float lightV = (float)((lightCol >> 16) & 0xFFFF);
 	renderModelColoured(banner->getBaseColor(), banner->getPatterns(), alpha, useCompiled, lightU, lightV);
@@ -212,7 +222,6 @@ void BannerRenderer::renderBannerForGui(float x, float y, float scaleX, float sc
 	std::vector<BannerPattern> patterns = patternsFromItem(bannerItem);
 
 	glPushMatrix();
-	glEnable(GL_COLOR_MATERIAL);
 
 	glTranslatef(x, y, 0.0f);
 	glScalef(16.0f * scaleX, 16.0f * scaleY, 1.0f);
@@ -230,12 +239,11 @@ void BannerRenderer::renderBannerForGui(float x, float y, float scaleX, float sc
 	bannerModel->bannerSlate->xRot = 0.0f;
 	bannerModel->bannerStand->visible = true;
 
-	Lighting::setAmbient(0.6f);
+	glDisable(GL_LIGHTING);
 	renderModelColoured(baseColor, patterns, alpha, false);
-	Lighting::setAmbient(0.4f);
+	glEnable(GL_LIGHTING);
 
 	glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-	glDisable(GL_COLOR_MATERIAL);
 	glPopMatrix();
 }
 

@@ -2578,7 +2578,7 @@ Can also be used for low-level lighting.</value>
 	</data>	
 
 	<data name="IDS_ITEM_BOAT">
-		<value>Boat</value>
+		<value>Oak Boat</value>
 	</data>	
 
 	<data name="IDS_ITEM_LEATHER">
@@ -2952,6 +2952,9 @@ Can also be used for low-level lighting.</value>
 	<data name="IDS_ITEM_SKULL_CREEPER">
 		<value>Creeper Head</value>
 	</data>	
+	<data name="IDS_ITEM_SKULL_DRAGON">
+		<value>Dragon Head</value>
+	</data>
 
 	<data name="IDS_NETHER_STAR">
 		<value>Nether Star</value>
@@ -5360,8 +5363,12 @@ Press{*CONTROLLER_VK_B*} if you already know about Fireworks.</value>
 	</data>	
 
 	<data name="IDS_TOOLTIPS_CHANGE_GROUP">
-		<value>Change Group</value>
-	</data>	
+		<value>Group</value>
+	</data>
+
+	<data name="IDS_TOOLTIPS_CHANGE_TYPE">
+		<value>Type</value>
+	</data>
 
 	<data name="IDS_TOOLTIPS_SHOW_INVENTORY">
 		<value>Show Inventory</value>
@@ -5381,7 +5388,15 @@ Press{*CONTROLLER_VK_B*} if you already know about Fireworks.</value>
 
 	<data name="IDS_TOOLTIPS_CREATE">
 		<value>Create</value>
-	</data>	
+	</data>
+
+	<data name="IDS_TOOLTIPS_ADD">
+		<value>Add</value>
+	</data>
+
+	<data name="IDS_TOOLTIPS_REMOVE">
+		<value>Remove</value>
+	</data>
 
 	<data name="IDS_TOOLTIPS_PICKUPPLACE">
 		<value>Take/Place</value>
@@ -6674,6 +6689,31 @@ Would you like to install the mash-up pack or texture pack now?</value>
 		<value>Render Clouds</value>
 	</data>	
 
+	<data name="IDS_CHECKBOX_CUSTOM_BLOOM">
+		<value>Bloom</value>
+	</data>
+	
+	<data name="IDS_CHECKBOX_CUSTOM_DYNAMIC_LIGHTING">
+		<value>Dynamic Lighting</value>
+	</data>
+
+
+	<data name="IDS_CHECKBOX_CUSTOM_FXAA_TOGGLE">
+		<value>Enable FXAA</value>
+	</data>
+
+	<data name="IDS_SLIDER_CUSTOM_FXAA_STRENGTH">
+		<value>FXAA Strength</value>
+	</data>
+
+	<data name="IDS_CHECKBOX_CUSTOM_MIPMAP_TOGGLE">
+		<value>Enable MipMap</value>
+	</data>
+
+	<data name="IDS_SLIDER_CUSTOM_MIPMAP_STRENGTH">
+		<value>MipMap Strength</value>
+	</data>
+
 	<data name="IDS_CHECKBOX_CAVE_SOUNDS">
 		<value>Cave Sounds</value>
 	</data>
@@ -7610,6 +7650,10 @@ Would you like to install the mash-up pack or texture pack now?</value>
 		<value>Graphics</value>
 	</data>	
 
+	<data name="IDS_POSTPROCESSING">
+		<value>Post Processing</value>
+	</data>
+
 	<data name="IDS_USER_INTERFACE">
 		<value>User Interface</value>
 	</data>	
@@ -7855,8 +7899,7 @@ Would you like to install the mash-up pack or texture pack now?</value>
 	</data>	
 
 	<data name="IDS_POTION_POTENCY_0">
-		<value/>
-
+		<value></value>
 	</data>	
 
 	<data name="IDS_POTION_POTENCY_1">
@@ -8086,6 +8129,10 @@ Would you like to install the mash-up pack or texture pack now?</value>
 	<data name="IDS_ATTRIBUTE_NAME_GENERIC_ATTACKDAMAGE">
 		<value>Attack Damage</value>
 	</data>	
+
+	<data name="IDS_ATTRIBUTE_NAME_GENERIC_ARMOR">
+		<value>Armor</value>
+	</data>
 
 	<data name="IDS_ENCHANTMENT_DAMAGE_ALL">
 		<value>Sharpness</value>
@@ -8505,6 +8552,10 @@ Would you like to install the mash-up pack or texture pack now?</value>
 
 	<data name="IDS_DEATH_FALLING_TILE">
 		<value>{*PLAYER*} was squashed by a falling block.</value>
+	</data>	
+	
+	<data name="IDS_DEATH_FLY_INTO_WALL">
+		<value>{*PLAYER*} experienced kinetic energy.</value>
 	</data>	
 
 	<data name="IDS_COMMAND_TELEPORT_SUCCESS">
@@ -9545,6 +9596,58 @@ All Ender Chests in a world are linked. Items placed into an Ender Chest are acc
 	<data name="IDS_ITEM_ELYTRA">
 		<value>Elytra</value>
 	</data>
+
+	<data name="IDS_TILE_END_ROD"><value>End Rod</value></data>
+	<data name="IDS_DESC_END_ROD"><value>A light source that can be placed facing in any direction.</value></data>
+	<data name="IDS_TILE_END_GATEWAY"><value>End Gateway</value></data>
+	<data name="IDS_DESC_END_GATEWAY"><value>Appears on the main island of The End after the Ender Dragon is defeated. Leads to the outer islands.</value></data>
+	<data name="IDS_RESET_END"><value>Reset The End</value></data>
+	<data name="IDS_DONT_RESET_END"><value>Don't Reset The End</value></data>
+	<data name="IDS_RESETEND_TITLE"><value>Reset The End</value></data>
+	<data name="IDS_RESETEND_TEXT"><value>Are you sure you want to reset The End in this savegame? It will be re-generated with the outer islands, end cities and a new Ender Dragon. You will lose anything you have built in The End!</value></data>
+	<data name="IDS_GAMEOPTION_RESET_END"><value>When enabled, The End will be re-generated with the new outer islands, end gateways and end cities. This is useful for older saves made before The End update.</value></data>
+	<data name="IDS_TILE_CHORUS_PLANT"><value>Chorus Plant</value></data>
+	<data name="IDS_DESC_CHORUS_PLANT"><value>Grows on End Stone in the outer islands of The End. Drops Chorus Fruit when broken.</value></data>
+	<data name="IDS_TILE_CHORUS_FLOWER"><value>Chorus Flower</value></data>
+	<data name="IDS_DESC_CHORUS_FLOWER"><value>Plant on End Stone to grow a Chorus Plant.</value></data>
+	<data name="IDS_TILE_PURPUR_BLOCK"><value>Purpur Block</value></data>
+	<data name="IDS_DESC_PURPUR_BLOCK"><value>A decorative block found in End Cities. Crafted from Popped Chorus Fruit.</value></data>
+	<data name="IDS_TILE_PURPUR_PILLAR"><value>Purpur Pillar</value></data>
+	<data name="IDS_DESC_PURPUR_PILLAR"><value>A decorative pillar crafted from Purpur Slabs.</value></data>
+	<data name="IDS_TILE_PURPUR_STAIRS"><value>Purpur Stairs</value></data>
+	<data name="IDS_TILE_PURPUR_SLAB"><value>Purpur Slab</value></data>
+	<data name="IDS_ITEM_CHORUS_FRUIT"><value>Chorus Fruit</value></data>
+	<data name="IDS_DESC_ITEM_CHORUS_FRUIT"><value>Restores 2{*ICON_SHANK_01*}. Eating it teleports you to a random nearby location. Can be smelted into Popped Chorus Fruit.</value></data>
+	<data name="IDS_ITEM_CHORUS_FRUIT_POPPED"><value>Popped Chorus Fruit</value></data>
+	<data name="IDS_DESC_ITEM_CHORUS_FRUIT_POPPED"><value>Used to craft Purpur Blocks and End Rods.</value></data>
+	<data name="IDS_POTION_GLOWING"><value>Glowing</value></data>
+	<data name="IDS_POTION_GLOWING_POSTFIX"><value>of Glowing</value></data>
+	<data name="IDS_POTION_LEVITATION"><value>Levitation</value></data>
+	<data name="IDS_POTION_LEVITATION_POSTFIX"><value>of Levitation</value></data>
+	<data name="IDS_POTION_LUCK"><value>Luck</value></data>
+	<data name="IDS_POTION_LUCK_POSTFIX"><value>of Luck</value></data>
+	<data name="IDS_POTION_UNLUCK"><value>Bad Luck</value></data>
+	<data name="IDS_POTION_UNLUCK_POSTFIX"><value>of Bad Luck</value></data>
+	<data name="IDS_POTION_DESC_LUCK"><value>Makes the affected player luckier when fishing.</value></data>
+	<data name="IDS_ITEM_END_CRYSTAL"><value>End Crystal</value></data>
+	<data name="IDS_DESC_ITEM_END_CRYSTAL"><value>Can be placed on Obsidian or Bedrock. Placing four around the exit portal in The End summons the Ender Dragon again.</value></data>
+	<data name="IDS_ITEM_DRAGON_BREATH"><value>Dragon's Breath</value></data>
+	<data name="IDS_DESC_ITEM_DRAGON_BREATH"><value>Collected in a Glass Bottle from the Ender Dragon's breath attack. Brew into Splash Potions to make Lingering Potions.</value></data>
+	<data name="IDS_ITEM_SPECTRAL_ARROW"><value>Spectral Arrow</value></data>
+	<data name="IDS_DESC_SPECTRAL_ARROW"><value>Makes whatever it hits glow, so it can be seen through walls.</value></data>
+	<data name="IDS_ITEM_TIPPED_ARROW"><value>Tipped Arrow</value></data>
+	<data name="IDS_ITEM_TIPPED_ARROW_EFFECT"><value>Arrow {*postfix*}</value></data>
+	<data name="IDS_DESC_TIPPED_ARROW"><value>Gives whatever it hits the effect of the potion it was tipped in.</value></data>
+	<data name="IDS_ITEM_LINGERING_POTION"><value>{*splash*}Lingering {*prefix*}Potion {*postfix*}</value></data>
+	<data name="IDS_ITEM_LINGERING_WATER_BOTTLE"><value>Lingering Water Bottle</value></data>
+	<data name="IDS_ITEM_BOAT_SPRUCE"><value>Spruce Boat</value></data>
+	<data name="IDS_ITEM_BOAT_BIRCH"><value>Birch Boat</value></data>
+	<data name="IDS_ITEM_BOAT_JUNGLE"><value>Jungle Boat</value></data>
+	<data name="IDS_ITEM_BOAT_ACACIA"><value>Acacia Boat</value></data>
+	<data name="IDS_ITEM_BOAT_DARK_OAK"><value>Dark Oak Boat</value></data>
+	<data name="IDS_STRAY"><value>Stray</value></data>
+	<data name="IDS_HUSK"><value>Husk</value></data>
+	<data name="IDS_SHULKER"><value>Shulker</value></data>
 
 	<data name="IDS_TILE_GRASS_PATH"><value>Dirt Path</value></data>
 	<data name="IDS_TILE_BEETROOTS"><value>Beetroot</value></data>

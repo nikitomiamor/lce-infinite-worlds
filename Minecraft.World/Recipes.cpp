@@ -50,6 +50,19 @@ void Recipes::_compileRecipes()
 {
 	recipies->push_back(new BannerPatternRecipe());
 
+	//0-15, 16 colors
+	for (int i = 0; i < 16; i++) {
+		addShapedRecipy(new ItemInstance(Tile::standing_banner_Id, 1, i), //
+			L"sssczcig",
+			L"###", //
+			L"###", //
+			L" I ", //
+
+			L'#', new ItemInstance(Tile::wool_Id, 1, i),
+			L'I', Item::stick,
+			L'B');
+	}
+
 	addShapedRecipy(new ItemInstance(Tile::wood, 4, 0), //
 		L"sczg",
 		L"#", //
@@ -535,6 +548,63 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L'#', Tile::endStone,
 		L'S');
 
+	addShapedRecipy(new ItemInstance(Tile::purpur_block, 4),
+		L"sscig",
+		L"FF",
+		L"FF",
+
+		L'F', Item::chorus_fruit_popped,
+		L'S');
+
+	addShapedRecipy(new ItemInstance(Tile::purpur_pillar, 1),
+		L"ssctg",
+		L"#",
+		L"#",
+
+		L'#', Tile::purpurSlabHalf,
+		L'S');
+
+	addShapedRecipy(new ItemInstance(Tile::purpur_stairs, 4),
+		L"sssctg",
+		L"#  ",
+		L"## ",
+		L"###",
+
+		L'#', Tile::purpur_block,
+		L'S');
+
+	addShapedRecipy(new ItemInstance(Tile::purpur_stairs, 4),
+		L"sssctg",
+		L"#  ",
+		L"## ",
+		L"###",
+
+		L'#', Tile::purpur_pillar,
+		L'S');
+
+	addShapedRecipy(new ItemInstance(Tile::purpurSlabHalf, 6),
+		L"sctg",
+		L"###",
+
+		L'#', Tile::purpur_block,
+		L'S');
+
+	addShapedRecipy(new ItemInstance(Tile::purpurSlabHalf, 6),
+		L"sctg",
+		L"###",
+
+		L'#', Tile::purpur_pillar,
+		L'S');
+
+	addShapedRecipy(new ItemInstance((Tile*)Tile::end_rod, 4),
+		L"sscicig",
+		L"/",
+		L"#",
+
+		L'/', Item::blaze_rod,
+		L'#', Item::chorus_fruit_popped,
+		L'D');
+
 	addShapedRecipy(new ItemInstance(Tile::nether_wart_block, 1), //
 		L"ssscig",
 		L"###", //
@@ -806,13 +876,19 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L'A', Tile::hopper, L'B', Item::minecart,
 		L'V');
 
-	addShapedRecipy(new ItemInstance(Item::boat, 1), //
-		L"ssctg",
-		L"# #", //
-		L"###", //
+	{
+		Item *boats[] = { Item::boat, Item::spruce_boat, Item::birch_boat, Item::jungle_boat, Item::acacia_boat, Item::dark_oak_boat };
+		for (int type = 0; type < 6; type++)
+		{
+			addShapedRecipy(new ItemInstance(boats[type], 1),
+				L"ssczg",
+				L"# #",
+				L"###",
 
-		L'#', Tile::wood,
-		L'V');
+				L'#', new ItemInstance(Tile::wood, 1, type),
+				L'V');
+		}
+	}
 
 	addShapedRecipy(new ItemInstance((Item *)Item::fishing_rod, 1), //
 		L"ssscicig",
@@ -867,6 +943,48 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L'X', Item::flint,//
 		L'#', Item::stick,
 		L'T');
+
+	addShapedRecipy(new ItemInstance(Item::spectral_arrow, 2),
+		L"ssscicig",
+		L" # ",
+		L"#X#",
+		L" # ",
+
+		L'#', Item::glowstone_dust,
+		L'X', Item::arrow,
+		L'T');
+
+	{
+		static const int tippedArrowPotions[] =
+		{
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_REGENERATION), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_REGENERATION), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_REGENERATION),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_SPEED), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_SPEED), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_SPEED),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_FIRE_RESISTANCE), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_FIRE_RESISTANCE),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_POISON), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_POISON), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_POISON),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_INSTANTHEALTH), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_INSTANTHEALTH),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_NIGHTVISION), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_NIGHTVISION),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_INVISIBILITY), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_INVISIBILITY),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_WEAKNESS), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_WEAKNESS),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_STRENGTH), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_STRENGTH), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_STRENGTH),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_SLOWNESS), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_SLOWNESS),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_INSTANTDAMAGE), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_INSTANTDAMAGE),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_WATERBREATHING), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_WATERBREATHING),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_JUMPBOOST), MACRO_MAKEPOTION_AUXVAL(0, MASK_LEVEL2, MASK_JUMPBOOST), MACRO_MAKEPOTION_AUXVAL(0, MASK_EXTENDED, MASK_JUMPBOOST),
+			MACRO_MAKEPOTION_AUXVAL(0, 0, MASK_LUCK),
+		};
+		for (int i = 0; i < sizeof(tippedArrowPotions) / sizeof(tippedArrowPotions[0]); i++)
+		{
+			addShapedRecipy(new ItemInstance(Item::tipped_arrow_Id, 8, tippedArrowPotions[i]),
+				L"sssciczg",
+				L"###",
+				L"#X#",
+				L"###",
+
+				L'#', Item::arrow,
+				L'X', new ItemInstance(Item::lingering_potion_Id, 1, tippedArrowPotions[i]),
+				L'T');
+		}
+	}
 
 	pWeaponRecipies->addRecipes(this);
 
@@ -1300,6 +1418,15 @@ void Recipes::_wipeRecipes()
 {
 	int iCount = recipies->size();
 
+	/*for (int i = 0; i < iCount; i++) {
+		auto* recipe = (*recipies)[i];
+
+		if (recipe != nullptr && _CrtIsValidHeapPointer(recipe)) {
+			delete recipe;
+			(*recipies)[i] = nullptr;
+		}
+	}*/
+
 	for (int i = 0; i < iCount; i++) {
 		Recipy::INGREDIENTS_REQUIRED& req = m_pRecipeIngredientsRequired[i];
 
@@ -1307,10 +1434,6 @@ void Recipes::_wipeRecipes()
 		delete[] req.iIngValA;
 		delete[] req.iIngAuxValA;
 		delete[] req.uiGridA;
-	}
-
-	for (int i = 0; i < iCount; i++) {
-		delete (*recipies)[i];
 	}
 
 	recipies->clear();
@@ -1441,6 +1564,9 @@ ShapedRecipy *Recipes::addShapedRecipy(ItemInstance *result, ...)
 			case L'F':
 				group=ShapedRecipy::eGroupType_Food;
 				break;
+			case L'B':
+				group=ShapedRecipy::eGroupType_Banner_CustomLogic;
+				break;
 			case L'D':
 			default:
 				group=ShapedRecipy::eGroupType_Decoration;
@@ -1536,6 +1662,9 @@ void Recipes::addShapelessRecipy(ItemInstance *result,... )
 				break;
 			case L'F':
 				group=Recipy::eGroupType_Food;
+				break;
+			case L'B':
+				group=Recipy::eGroupType_Banner_CustomLogic;
 				break;
 			case L'D':
 			default:

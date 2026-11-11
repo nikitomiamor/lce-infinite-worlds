@@ -12,3 +12,7 @@ int GravelTile::getResource(int data, Random *random, int playerBonusLevel)
 	if (random->nextInt(10 - playerBonusLevel * 3) == 0) return Item::flint->id;
 	return id;
 }
+unsigned int GravelTile::getDustColor(int data)
+{
+	return 0xff807c7b;
+}

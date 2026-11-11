@@ -331,6 +331,8 @@ void Player::tick()
 
 	LivingEntity::tick();
 
+	updatePlayerSize();
+
 	BlockPos currentBlockPos(Mth::floor(x), Mth::floor(y), Mth::floor(z));
 	if (currentBlockPos != lastChangedBlockPos)
 	{
@@ -653,7 +655,7 @@ void Player::ride(shared_ptr<Entity> e)
 
 		if (riding != nullptr)
 		{
-			riding->rider = weak_ptr<Entity>();
+			riding->removeRider(shared_from_this());
 		}
 		riding = nullptr;
 
@@ -2648,7 +2650,7 @@ FoodData *Player::getFoodData()
 
 bool Player::canEat(bool magicalItem)
 {
-	return (magicalItem || foodData.needsFood()) && !abilities.invulnerable && !hasInvulnerablePrivilege();
+	return magicalItem || (foodData.needsFood() && !abilities.invulnerable && !hasInvulnerablePrivilege());
 }
 
 bool Player::isHurt()
@@ -3539,4 +3541,18 @@ void Player::SetPlayerNameValidState(bool bState)
 bool Player::isSpectator()
 {
     return false;
+}
+void Player::updatePlayerSize()
+{
+	if (isSleeping() || isElytraFlying()) return;
+
+	float width = 0.6f;
+	float height = isSneaking() ? 1.65f : 1.8f;
+	if (width == bbWidth && height == bbHeight) return;
+
+	AABB *resized = AABB::newTemp(bb->x0, bb->y0, bb->z0, bb->x0 + width, bb->y0 + height, bb->z0 + width);
+	if (riding != nullptr || level->getCubes(shared_from_this(), resized, true)->empty())
+	{
+		setSize(width, height);
+	}
 }

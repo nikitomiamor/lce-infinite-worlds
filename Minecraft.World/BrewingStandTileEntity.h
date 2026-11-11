@@ -9,6 +9,7 @@ public:
 	static TileEntity *create() { return new BrewingStandTileEntity(); }
 
 	static const int INGREDIENT_SLOT = 3;
+	static const int FUEL_SLOT = 4;
 
 private:
 	ItemInstanceArray items;
@@ -16,6 +17,7 @@ private:
 	static intArray SLOTS_FOR_OTHER_FACES;
 
 	int brewTime;
+	short brewFuel;
 	int lastPotionCount;
 	int ingredientId;
 	wstring name;
@@ -31,6 +33,7 @@ public:
 	virtual void tick();
 
 	int getBrewTime();
+	int getBrewFuel();
 
 private:
 	bool isBrewable();
@@ -51,6 +54,7 @@ public:
 	virtual void stopOpen();
 	virtual bool canPlaceItem(int slot, shared_ptr<ItemInstance> item);
 	virtual void setBrewTime(int value);
+	virtual void setBrewFuel(int value);
 	virtual void setChanged() { TileEntity::setChanged(); } // 4J added
 	int getPotionBits();
 	virtual intArray getSlotsForFace(int face);

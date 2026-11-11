@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ServerLevel.h"
+#include "../Minecraft.World/EndDragonFight.h"
 
 #include <memory>
 #include "MinecraftServer.h"
@@ -213,6 +214,9 @@ void ServerLevel::tick()
 	}
 
 	dimension->biomeSource->update();
+
+	EndDragonFight *dragonFight = EndDragonFight::get(this);
+	if (dragonFight != nullptr) dragonFight->tick();
 
 	if (allPlayersAreSleeping())
 	{

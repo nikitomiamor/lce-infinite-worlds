@@ -71,6 +71,7 @@ void BeaconTileEntity::applyEffects()
 	{
 
 		double range = (levels * 10) + 10;
+		int duration = (9 + levels * 2) * SharedConstants::TICKS_PER_SECOND;
 		int baseAmp = 0;
 		if (levels >= 4 && primaryPower == secondaryPower)
 		{
@@ -86,7 +87,7 @@ void BeaconTileEntity::applyEffects()
 			{
 				shared_ptr<Player> player = dynamic_pointer_cast<Player>(it);
 				if ( player )
-					player->addEffect(new MobEffectInstance(primaryPower, SharedConstants::TICKS_PER_SECOND * 9, baseAmp, true));
+					player->addEffect(new MobEffectInstance(primaryPower, duration, baseAmp, true));
 			}
 
 			if (levels >= 4 && primaryPower != secondaryPower && secondaryPower > 0)
@@ -95,7 +96,7 @@ void BeaconTileEntity::applyEffects()
 				{
 					shared_ptr<Player> player = dynamic_pointer_cast<Player>(it);
 					if ( player )
-						player->addEffect(new MobEffectInstance(secondaryPower, SharedConstants::TICKS_PER_SECOND * 9, 0, true));
+						player->addEffect(new MobEffectInstance(secondaryPower, duration, 0, true));
 				}
 			}
 			delete players;

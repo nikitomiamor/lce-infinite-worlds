@@ -4,6 +4,7 @@
 class SandTile : public HeavyTile
 {
 public:
+	virtual unsigned int getDustColor(int data);
     static const int RED_SAND = 1;
     static const int SAND_NAMES_LENGTH = 2;
     static const unsigned int SAND_NAMES[SAND_NAMES_LENGTH];

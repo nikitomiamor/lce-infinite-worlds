@@ -53,7 +53,10 @@
 #include "TexturePackRepository.h"
 #include "TexturePack.h"
 #include "TextureAtlas.h"
+#ifdef _WINDOWS64
 #include "Common/PostProcesser.h"
+#include "DynamicLighting.h"
+#endif
 
 bool GameRenderer::anaglyph3d = false;
 int GameRenderer::anaglyphPass = 0;
@@ -1064,12 +1067,25 @@ float GameRenderer::ComputeGammaFromSlider(float slider0to100)
 
 void GameRenderer::CachePlayerGammas()
 {
-    const float slider = app.GetGameSettings(ProfileManager.GetPrimaryPad(), eGameSetting_Gamma);
-    const float gamma = ComputeGammaFromSlider(slider);
-
     for (int j = 0; j < XUSER_MAX_COUNT && j < NUM_LIGHT_TEXTURES; ++j)
-        m_cachedGammaPerPlayer[j] = gamma;
+    {
+        std::shared_ptr<MultiplayerLocalPlayer> player = Minecraft::GetInstance()->localplayers[j];
+        const int iPad = player ? player->GetXboxPad() : j;
+        m_cachedGammaPerPlayer[j] = ComputeGammaFromSlider(app.GetGameSettings(iPad, eGameSetting_Gamma));
+    }
 }
+
+#ifdef _WINDOWS64
+void GameRenderer::RunWorldPostProcess() const
+{
+    const int iPad = mc->player->GetXboxPad();
+    PostProcesser& postProcesser = PostProcesser::GetInstance();
+    postProcesser.SetPassEnabled(PostProcessType::FXAA, app.GetGameSettings(iPad, eGameSetting_FXAA_Toggle) != 0);
+    postProcesser.SetFXAAStrength(app.GetGameSettings(iPad, eGameSetting_FXAA_Strength) / 100.0f);
+    postProcesser.RunStage(PostProcessStage::BeforeNativeHud);
+    RenderManager.TextureSetMipMapOptions(5, true);
+}
+#endif
 
 bool GameRenderer::ComputeViewportForPlayer(int j, D3D11_VIEWPORT &outViewport) const
 {
@@ -1227,6 +1243,9 @@ int GameRenderer::getLightTexture(int iPad, Level *level)
 
 void GameRenderer::render(float a, bool bFirst)
 {
+#ifdef _WINDOWS64
+	DynamicLighting::updateAll(this);
+#endif
 	if (mc->player == nullptr)
 	{
 		return;
@@ -1476,6 +1495,12 @@ void GameRenderer::DisableUpdateThread()
 void GameRenderer::renderLevel(float a, int64_t until)
 {
 	//	if (updateLightTexture) updateLightTexture();	// 4J - TODO - Java 1.0.1 has this line enabled, should check why - don't want to put it in now in case it breaks split-screen
+#ifdef _WINDOWS64
+	const int iPad = mc->player->GetXboxPad();
+	RenderManager.TextureSetMipMapOptions(
+		app.GetGameSettings(iPad, eGameSetting_MipMap_Strength),
+		app.GetGameSettings(iPad, eGameSetting_MipMap_Toggle) != 0);
+#endif
 
 	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
@@ -1755,10 +1780,16 @@ void GameRenderer::renderLevel(float a, int64_t until)
 
 		if (!mc->options->anaglyph3d)
 		{
+#ifdef _WINDOWS64
+			RunWorldPostProcess();
+#endif
 			return;
 		}
 	}
 	glColorMask(true, true, true, false);
+#ifdef _WINDOWS64
+	RunWorldPostProcess();
+#endif
 }
 
 void GameRenderer::prepareAndRenderClouds(LevelRenderer *levelRenderer, float a)
@@ -1995,7 +2026,12 @@ void GameRenderer::renderSnowAndRain(float a)
 						x - xa + 0.5, yy1, z - za + 0.5, 0 * s, yy1 * s / 4.0f + ra * s,
 						br, br, br, Alpha, br, br, br, 0, tex2);
 #else
-					t->tex2(level->getLightColor(x, yl, z, 0));
+					//t->tex2(level->getLightColor(x, yl, z, 0));
+					int rainLight = level->getLightColor(x, yl, z, 0);
+#ifdef _WINDOWS64
+					rainLight = DynamicLighting::getLightmapWithDynamicLight(x, yl, z, rainLight);
+#endif
+					t->tex2(rainLight);
 					t->color(br, br, br, ((1 - dd * dd) * 0.5f + 0.5f) * rainLevel);
 					t->vertexUV(x - xa + 0.5, yy0, z - za + 0.5, 0 * s, yy0 * s / 4.0f + ra * s);
 					t->vertexUV(x + xa + 0.5, yy0, z + za + 0.5, 1 * s, yy0 * s / 4.0f + ra * s);
@@ -2033,7 +2069,11 @@ void GameRenderer::renderSnowAndRain(float a)
 						x - xa + 0.5, yy1, z - za + 0.5, 0 * s + uo, yy1 * s / 4.0f + ra * s + vo,
 						br, br, br, Alpha, br, br, br, Alpha, tex2);
 #else
-					t->tex2((level->getLightColor(x, yl, z, 0) * 3 + 0xf000f0) / 4);
+					int snowLight = level->getLightColor(x, yl, z, 0);
+#ifdef _WINDOWS64
+					snowLight = DynamicLighting::getLightmapWithDynamicLight(x, yl, z, snowLight);
+#endif
+					t->tex2((snowLight * 3 + 0xf000f0) / 4);
 					t->color(br, br, br, ((1 - dd * dd) * 0.3f + 0.5f) * rainLevel);
 					t->vertexUV(x - xa + 0.5, yy0, z - za + 0.5, 0 * s + uo, yy0 * s / 4.0f + ra * s + vo);
 					t->vertexUV(x + xa + 0.5, yy0, z + za + 0.5, 1 * s + uo, yy0 * s / 4.0f + ra * s + vo);

@@ -232,6 +232,10 @@ if __name__=="__main__": notecolors()
   <colour name="Effect_HealthBoost" value="f87d23"/>
   <colour name="Effect_Absorption" value="2552a5"/>
   <colour name="Effect_Saturation" value="f82423"/>
+  <colour name="Effect_Glowing" value="94a061"/>
+  <colour name="Effect_Levitation" value="ceffff"/>
+  <colour name="Effect_Luck" value="339900"/>
+  <colour name="Effect_BadLuck" value="c0a44d"/>
   <colour name="Potion_BaseColour" value="385dc6"/>
 
   <!-- Mob Egg colours -->
@@ -293,6 +297,15 @@ if __name__=="__main__": notecolors()
    <colour name="Mob_ElderGuardian_Colour2" value="747693"/>
    <colour name="Mob_PolarBear_Colour1" value="F8F8F8"/>
    <colour name="Mob_PolarBear_Colour2" value="8F9494"/>
+   <colour name="Mob_SkeletonHorse_Colour1" value="68684F"/>
+   <colour name="Mob_SkeletonHorse_Colour2" value="E5E5D8"/>
+   <colour name="Mob_Stray_Colour1" value="617677"/>
+   <colour name="Mob_Stray_Colour2" value="DDEAEA"/>
+   <colour name="Mob_Husk_Colour1" value="797061"/>
+   <colour name="Mob_Husk_Colour2" value="E6CC94"/>
+   <colour name="Mob_Shulker_Colour1" value="946794"/>
+   <colour name="Mob_Shulker_Colour2" value="4D3852"/>
+   <colour name="Mob_Shulker_Shell" value="B68DB6"/>
 
   <colour name="Armour_Default_Leather_Colour" value="A06540"/>
 

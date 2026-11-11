@@ -88,6 +88,9 @@ private:
     float m_cachedGammaPerPlayer[NUM_LIGHT_TEXTURES];
     static float ComputeGammaFromSlider(float slider0to100);
     void CachePlayerGammas();
+#ifdef _WINDOWS64
+    void RunWorldPostProcess() const;
+#endif
 public:
     void ApplyGammaPostProcess() const;
 private:

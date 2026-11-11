@@ -68,6 +68,22 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_BrewingMenu::GetSectionAn
 			newSection = eSectionBrewingBottle1;
 		}
 		break;
+	case eSectionBrewingPlate:
+		if (eTapDirection == eTapStateRight)
+		{
+			newSection = eSectionBrewingIngredient;
+		}
+		else if (eTapDirection == eTapStateDown)
+		{
+			newSection = eSectionBrewingBottle1;
+		}
+		else if (eTapDirection == eTapStateUp)
+		{
+			newSection = eSectionBrewingUsing;
+			xOffset = BREWING_SCENE_PLATE_SLOT_UP_OFFSET;
+		}
+		break;
+
 	case eSectionBrewingIngredient:
 		if(eTapDirection == eTapStateUp)
 		{
@@ -78,6 +94,10 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_BrewingMenu::GetSectionAn
 		{
 			newSection = eSectionBrewingBottle2;
 		}
+		else if (eTapDirection == eTapStateLeft)
+		{
+			newSection = eSectionBrewingPlate;
+		}
 		break;
 	case eSectionBrewingInventory:
 		if(eTapDirection == eTapStateDown)
@@ -86,7 +106,11 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_BrewingMenu::GetSectionAn
 		}
 		else if(eTapDirection == eTapStateUp)
 		{
-			if( *piTargetX <= BREWING_SCENE_BOTTLE1_SLOT_UP_OFFSET)
+			if (*piTargetX <= BREWING_SCENE_PLATE_SLOT_UP_THRESHOLD) 
+			{
+				newSection = eSectionBrewingPlate;
+			}
+			else if( *piTargetX <= BREWING_SCENE_BOTTLE1_SLOT_UP_OFFSET)
 			{
 				newSection = eSectionBrewingBottle1;
 			}
@@ -106,8 +130,15 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_BrewingMenu::GetSectionAn
 			newSection = eSectionBrewingInventory;
 		}
 		else if(eTapDirection == eTapStateDown)
-		{				
-			newSection = eSectionBrewingIngredient;
+		{		
+			if (*piTargetX <= BREWING_SCENE_PLATE_SLOT_UP_OFFSET) 
+			{
+				newSection = eSectionBrewingPlate;
+			}
+			else 
+			{
+				newSection = eSectionBrewingIngredient;
+			}
 		}
 		break;
 	default:
@@ -133,6 +164,9 @@ int IUIScene_BrewingMenu::getSectionStartOffset(ESceneSection eSection)
 		break;
 	case eSectionBrewingBottle3:
 		offset = BrewingStandMenu::BOTTLE_SLOT_START + 2;
+		break;
+	case eSectionBrewingPlate:
+		offset = BrewingStandMenu::FUEL_SLOT;
 		break;
 	case eSectionBrewingIngredient:
 		offset = BrewingStandMenu::INGREDIENT_SLOT;

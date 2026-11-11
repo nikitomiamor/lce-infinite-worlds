@@ -87,9 +87,16 @@
 
 #include "ArmorStandRenderer.h"
 #include "EndermiteRenderer.h"
+#include "ShulkerRenderer.h"
+#include "ShulkerBulletRenderer.h"
 #include "GuardianRenderer.h"
 #include "GuardianModel.h"
 #include "MobRenderer.h"
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
+
+#include "Frustum.h"
 
 double EntityRenderDispatcher::xOff = 0.0;
 double EntityRenderDispatcher::yOff = 0.0;
@@ -148,6 +155,7 @@ EntityRenderDispatcher::EntityRenderDispatcher()
 	
 
 	renderers[eTYPE_ENTITY] = new DefaultRenderer();
+	renderers[eTYPE_AREA_EFFECT_CLOUD] = new DefaultRenderer();
 	renderers[eTYPE_PAINTING] = new PaintingRenderer();        
 	renderers[eTYPE_ITEM_FRAME] = new ItemFrameRenderer();
 	renderers[eTYPE_LEASHFENCEKNOT] = new LeashKnotRenderer();
@@ -185,6 +193,8 @@ EntityRenderDispatcher::EntityRenderDispatcher()
 
 	renderers[eTYPE_ARMORSTAND] = new ArmorStandRenderer();
 	renderers[eTYPE_ENDERMITE] = new EndermiteRenderer();
+	renderers[eTYPE_SHULKER] = new ShulkerRenderer();
+	renderers[eTYPE_SHULKER_BULLET] = new ShulkerBulletRenderer();
 	glDisable(GL_LIGHTING);
 
 	for( auto& it : renderers )
@@ -265,10 +275,7 @@ void EntityRenderDispatcher::prepare(Level *level, Textures *textures, Font *fon
 
 void EntityRenderDispatcher::render(shared_ptr<Entity> entity, float a)
 {
-	if (entity == nullptr)
-	{
-		return;
-	}
+	if (entity == nullptr) return;
 
 	double x = entity->xOld + (entity->x - entity->xOld) * a;
 	double y = entity->yOld + (entity->y - entity->yOld) * a;
@@ -295,6 +302,12 @@ void EntityRenderDispatcher::render(shared_ptr<Entity> entity, float a)
 	{
 		col = SharedConstants::FULLBRIGHT_LIGHTVALUE;
 	}
+#ifdef _WINDOWS64
+	else
+	{
+		col = DynamicLighting::getLightmapWithDynamicLight(Mth::floor(entity->xOld + (entity->x - entity->xOld) * a), Mth::floor(entity->yOld + (entity->y - entity->yOld) * a), Mth::floor(entity->zOld + (entity->z - entity->zOld) * a), col);
+	}
+#endif
 	int u = col % 65536;
 	int v = col / 65536;
 	glMultiTexCoord2f(GL_TEXTURE1, u / 1.0f, v / 1.0f);
@@ -305,6 +318,11 @@ void EntityRenderDispatcher::render(shared_ptr<Entity> entity, float a)
 
 void EntityRenderDispatcher::render(shared_ptr<Entity> entity, double x, double y, double z, float rot, float a, bool bItemFrame, bool bRenderPlayerShadow)
 {
+	AABB* bb = AABB::newTemp(x - 1.0, y - 0.5, z - 1.0, x + 2.0, y + 1.5, z + 2.0);
+
+	// Check if the entity is in the camera field.. If it isn't, don't render it
+	if (bb != nullptr && !Frustum::getFrustum()->isVisible(bb) && entity->GetType() != eTYPE_ENDER_CRYSTAL) return; //needed for the end dragon beam
+
 	EntityRenderer *renderer = getRenderer(entity);
 	if (renderer != nullptr)
 	{	

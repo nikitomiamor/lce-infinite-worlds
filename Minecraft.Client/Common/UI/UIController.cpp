@@ -13,6 +13,9 @@
 #include "../../DLCTexturePack.h"
 #include "../../TexturePackRepository.h"
 #include "../../Minecraft.h"
+#ifdef _WINDOWS64
+#include "../PostProcesser.h"
+#endif
 #include "../../../Minecraft.World/net.minecraft.world.entity.boss.enderdragon.h"
 #include "../../EnderDragonRenderer.h"
 #include "../../MultiPlayerLocalPlayer.h"
@@ -104,6 +107,9 @@ static void RADLINK WarningCallback(void *user_callback_data, Iggy *player, Iggy
 
 	switch(code)
 	{
+#ifdef _CONTENT_PACKAGE
+	case IGGY_RESULT_Error_ValuePath:
+#endif
 	case IGGY_RESULT_Warning_CannotSustainFrameRate:
 		// Ignore warning
 		break;
@@ -117,8 +123,7 @@ static void RADLINK WarningCallback(void *user_callback_data, Iggy *player, Iggy
 		use for debugging, otherwise debugging errors in the
 		ActionScript 3 code in your Flash content will be very
 		difficult! */
-		app.DebugPrintf(app.USER_SR, message);
-		app.DebugPrintf(app.USER_SR, "\n");
+		app.DebugPrintIggyf(app.USER_SR, message);
 		break;
 	};
 }
@@ -132,7 +137,7 @@ this, Iggy allows us to install a callback that will be called
 any time ActionScript code calls trace. */
 static void RADLINK TraceCallback(void *user_callback_data, Iggy *player, char const *utf8_string, S32 length_in_bytes)
 {
-	app.DebugPrintf(app.USER_UI, (char *)utf8_string);
+	app.DebugPrintIggyf(app.USER_UI, (char *)utf8_string);
 }
 
 #ifdef ENABLE_IGGY_PERFMON
@@ -166,7 +171,7 @@ static void * RADLINK AllocateFunction ( void * alloc_callback_user_data , size_
 	*size_returned = size_requested;
 	UIController::iggyAllocCount += size_requested;
 	allocations[alloc] = size_requested;
-	app.DebugPrintf(app.USER_SR, "Allocating %d, new total: %d\n", size_requested, UIController::iggyAllocCount);
+	app.DebugPrintIggyf(app.USER_SR, "Allocating %d, new total: %d\n", size_requested, UIController::iggyAllocCount);
 	LeaveCriticalSection(&controller->m_Allocatorlock);
 	return alloc;
 }
@@ -178,7 +183,7 @@ static void RADLINK DeallocateFunction ( void * alloc_callback_user_data , void 
 	size_t size = allocations[ptr];
 	UIController::iggyAllocCount -= size;
 	allocations.erase(ptr);
-	app.DebugPrintf(app.USER_SR, "Freeing %d, new total %d\n", size, UIController::iggyAllocCount);
+	app.DebugPrintIggyf(app.USER_SR, "Freeing %d, new total %d\n", size, UIController::iggyAllocCount);
 #ifdef EXCLUDE_IGGY_ALLOCATIONS_FROM_HEAP_INSPECTOR
 	__real_free(ptr);
 #else
@@ -1274,6 +1279,10 @@ void UIController::tickInput()
 
 					if (leftPressed)
 					{
+						if (pScene->getSceneType() == eUIScene_CraftingMenu) {
+							dynamic_cast<UIScene_CraftingMenu*>(pScene)->handleLeftMouseClick(sceneMouseX, sceneMouseY, sceneMouseX - panelOffsetX, sceneMouseY - panelOffsetY);
+							return;
+						}
 						vector<UIControl *> *controls = pScene->GetControls();
 						if (controls)
 						{
@@ -1718,8 +1727,10 @@ void UIController::handleKeyPress(unsigned int iPad, unsigned int key)
 	if (key == 4) ChatScreen::setWheelValue(1);
 	if (key == 5) ChatScreen::setWheelValue(-1);
 
+#ifndef _CONTENT_PACKAGE
 	if(pressed) app.DebugPrintf("Pressed %d\n",key);
 	if(released) app.DebugPrintf("Released %d\n",key);
+#endif
 	// Repeat handling
 	if(pressed)
 	{
@@ -1900,6 +1911,10 @@ void UIController::renderScenes()
 		IggyPerfmonTickAndDraw(iggy_perfmon, gdraw_funcs, &pm_pad,
 			PM_ORIGIN_X, PM_ORIGIN_Y, getScreenWidth(), getScreenHeight());     // perfmon draw area in window coords
 	}
+#endif
+
+#ifdef _WINDOWS64
+	PostProcesser::GetInstance().RunStage(PostProcessStage::AfterIggy);
 #endif
 }
 
@@ -2218,8 +2233,7 @@ bool UIController::NavigateToScene(int iPad, EUIScene scene, void *initData, EUI
 		switch(scene)
 		{
 		case eUIScene_PauseMenu:
-		case eUIScene_Crafting2x2Menu:
-		case eUIScene_Crafting3x3Menu:
+		case eUIScene_CraftingMenu:
 		case eUIScene_FurnaceMenu:
 		case eUIScene_ContainerMenu:
 		case eUIScene_LargeContainerMenu:
@@ -2854,7 +2868,7 @@ void UIController::DisplayGamertag(unsigned int iPad, bool show)
 	}
 }
 
-void UIController::SetSelectedItem(unsigned int iPad, const wstring &name)
+void UIController::SetSelectedItem(unsigned int iPad, const wstring &label1, const wstring& label2, const wstring& label3, const wstring& label4)
 {
 	// control type settings are already disabled whilst in-game
 	// this just serves as an additional check just incase the removal of the option doesnt work for some reason
@@ -2878,7 +2892,7 @@ void UIController::SetSelectedItem(unsigned int iPad, const wstring &name)
 	auto pHUD = m_groups[static_cast<int>(group)]->getHUD();
 	if(pHUD && pHUD->hasMovie())
 	{
-		pHUD->SetSelectedLabel(name);
+		pHUD->SetSelectedLabel(label1, label2, label3, label4);
 	}
 }
 
@@ -2891,7 +2905,9 @@ void UIController::HandleDLCMountingComplete()
 {
 	for(unsigned int i = 0; i < eUIGroup_COUNT; ++i)
 	{
+#ifndef _CONTENT_PACKAGE
 		app.DebugPrintf("UIController::HandleDLCMountingComplete - m_groups[%d]\n",i);
+#endif
 		m_groups[i]->HandleDLCMountingComplete();
 	}
 }
@@ -3174,7 +3190,11 @@ void UIController::ShowSavingMessage(unsigned int iPad, C4JStorage::ESavingMessa
 		show = true;
 		break;
 	}
-	if(m_groups[static_cast<int>(eUIGroup_Fullscreen)]->getPressStartToPlay()) m_groups[static_cast<int>(eUIGroup_Fullscreen)]->getPressStartToPlay()->showSaveIcon(show);
+	if(m_groups[static_cast<int>(eUIGroup_Fullscreen)]->getPressStartToPlay())
+	{
+		m_groups[static_cast<int>(eUIGroup_Fullscreen)]->getPressStartToPlay()->showSaveIcon(
+			show, eVal == C4JStorage::ESavingMessage_Short);
+	}
 }
 
 void UIController::ShowPlayerDisplayname(bool show)

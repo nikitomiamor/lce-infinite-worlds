@@ -23,4 +23,7 @@ public:
 	virtual int getTickDelay(Level *level);
 	static bool isFree(Level *level, int x, int y, int z);
 	virtual void onLand(Level *level, int xt, int yt, int zt, int data);
+
+	virtual void animateTick(Level *level, int x, int y, int z, Random *random);
+	virtual unsigned int getDustColor(int data);
 };

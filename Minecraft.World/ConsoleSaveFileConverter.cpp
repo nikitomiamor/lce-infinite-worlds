@@ -229,9 +229,9 @@ void ConsoleSaveFileConverter::ConvertSave(ConsoleSaveFile *sourceSave, ConsoleS
 	// End
 	{
 		app.DebugPrintf("Processing the end\n");
-		int halfXZSize = END_LEVEL_MAX_WIDTH / 2;
+		int halfXZSize = END_LEVEL_MIN_WIDTH / 2;
 
-		int progressTarget = (END_LEVEL_MAX_WIDTH) * (END_LEVEL_MAX_WIDTH);
+		int progressTarget = (END_LEVEL_MIN_WIDTH) * (END_LEVEL_MIN_WIDTH);
 		int currentProgress = 0;
 		if(progress) progress->progressStagePercentage((currentProgress*100)/progressTarget);
 

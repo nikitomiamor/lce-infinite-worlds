@@ -169,6 +169,11 @@ set(_MINECRAFT_CLIENT_COMMON_COMMON_NETWORK
 )
 source_group("Common/Network" FILES ${_MINECRAFT_CLIENT_COMMON_COMMON_NETWORK})
 
+set_source_files_properties(
+    ${_MINECRAFT_CLIENT_COMMON_COMMON_NETWORK}
+    PROPERTIES COMPILE_FLAGS "-fno-profile-instr-generate"
+)
+
 set(_MINECRAFT_CLIENT_COMMON_COMMON_TELEMETRY
   "${BASE_DIR}/Telemetry/TelemetryManager.cpp"
   "${BASE_DIR}/Telemetry/TelemetryManager.h"
@@ -277,7 +282,7 @@ source_group("Common/UI" FILES ${_MINECRAFT_CLIENT_COMMON_COMMON_UI})
 
 set(_MINECRAFT_CLIENT_COMMON_COMMON_UI_ALL_PLATFORMS
   "${CMAKE_CURRENT_SOURCE_DIR}/ArchiveFile.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/ArchiveFile.h" 
+  "${CMAKE_CURRENT_SOURCE_DIR}/ArchiveFile.h"
   "${BASE_DIR}/UI/IUIController.h"
   "${BASE_DIR}/UI/IUIScene_AbstractContainerMenu.cpp"
   "${BASE_DIR}/UI/IUIScene_AbstractContainerMenu.h"
@@ -320,8 +325,8 @@ set(_MINECRAFT_CLIENT_COMMON_COMMON_UI_ALL_PLATFORMS
   "${BASE_DIR}/UI/IUIScene_WritingBookMenu.cpp"
   "${BASE_DIR}/UI/IUIScene_WritingBookMenu.h"
   "${BASE_DIR}/UI/UIScene_AchievementsMenu.cpp"
-  "${BASE_DIR}/UI/UIScene_AchievementsMenu.h" 
-  "${BASE_DIR}/UI/UIControl_AchievementsList.cpp" 
+  "${BASE_DIR}/UI/UIScene_AchievementsMenu.h"
+  "${BASE_DIR}/UI/UIControl_AchievementsList.cpp"
   "${BASE_DIR}/UI/UIControl_AchievementsList.h"
   "${BASE_DIR}/UI/UIEnums.h"
   "${BASE_DIR}/UI/UIStructs.h"
@@ -418,8 +423,6 @@ source_group("Windows64/Iggy/gdraw" FILES ${_MINECRAFT_CLIENT_COMMON_WINDOWS64_I
 set(_MINECRAFT_CLIENT_COMMON_WINDOWS64_NETWORK
   "${CMAKE_CURRENT_SOURCE_DIR}/Windows64/Network/WinsockNetLayer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Windows64/Network/WinsockNetLayer.h"
-  "${CMAKE_CURRENT_SOURCE_DIR}/../Minecraft.Server/Security/StreamCipher.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/../Minecraft.Server/Security/StreamCipher.h"
 )
 source_group("Windows64/Network" FILES ${_MINECRAFT_CLIENT_COMMON_WINDOWS64_NETWORK})
 
@@ -451,8 +454,8 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT
   "${CMAKE_CURRENT_SOURCE_DIR}/KeyMapping.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Lighting.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Lighting.h"
-  "${CMAKE_CURRENT_SOURCE_DIR}/Logger.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/Logger.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Windows64/CrashHandler.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Windows64/CrashHandler.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/MemoryTracker.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/MemoryTracker.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Minecraft.cpp"
@@ -594,6 +597,8 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_MODEL
   "${CMAKE_CURRENT_SOURCE_DIR}/SignModel.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/SilverfishModel.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/SilverfishModel.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/DragonHeadModel.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/DragonHeadModel.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/SkeletonHeadModel.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/SkeletonHeadModel.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/SkeletonModel.cpp"
@@ -681,6 +686,12 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_MULTIPLAYER
 )
 source_group("net/minecraft/client/multiplayer" FILES ${_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_MULTIPLAYER})
 
+
+set_source_files_properties(
+    ${_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_MULTIPLAYER}
+    PROPERTIES COMPILE_FLAGS "-fno-profile-instr-generate"
+)
+
 set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_PARTICLE
   "${CMAKE_CURRENT_SOURCE_DIR}/BarrierParticle.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/BarrierParticle.h"
@@ -694,6 +705,10 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_PARTICLE
   "${CMAKE_CURRENT_SOURCE_DIR}/CritParticle2.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/DragonBreathParticle.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/DragonBreathParticle.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/EndRodParticle.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/FallingDustParticle.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/FallingDustParticle.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/EndRodParticle.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/DripParticle.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/DripParticle.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/EchantmentTableParticle.cpp"
@@ -933,6 +948,12 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_RENDERER_ENTITY
   "${CMAKE_CURRENT_SOURCE_DIR}/ArmorStandRenderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/EndermiteRenderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/EndermiteRenderer.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerModel.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerModel.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerRenderer.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerRenderer.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerBulletRenderer.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/ShulkerBulletRenderer.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/GuardianRenderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/GuardianRenderer.h"
 )
@@ -991,6 +1012,8 @@ set(_MINECRAFT_CLIENT_COMMON_NET_MINECRAFT_CLIENT_RENDERER_TILEENTITY
   "${CMAKE_CURRENT_SOURCE_DIR}/SignRenderer.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/SkullTileRenderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/SkullTileRenderer.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/TheEndGatewayRenderer.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/TheEndGatewayRenderer.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/TheEndPortalRenderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/TheEndPortalRenderer.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/TileEntityRenderDispatcher.cpp"

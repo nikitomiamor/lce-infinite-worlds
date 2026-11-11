@@ -10,6 +10,8 @@ private:
 	static ResourceLocation ZOMBIE_PIGMAN_LOCATION;
     static ResourceLocation ZOMBIE_LOCATION;
     static ResourceLocation ZOMBIE_VILLAGER_LOCATION;
+    static ResourceLocation HUSK_LOCATION;
+    static ResourceLocation ZOMBIE_VILLAGER_PROFESSION_LOCATIONS[5];
 
 	HumanoidModel *defaultModel;
 	VillagerZombieModel *villagerModel;
@@ -42,4 +44,5 @@ private:
 
 protected:
 	virtual void setupRotations(shared_ptr<LivingEntity> _mob, float bob, float bodyRot, float a);
+	virtual void scale(shared_ptr<LivingEntity> mob, float a);
 };

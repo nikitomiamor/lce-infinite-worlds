@@ -144,6 +144,7 @@ do_install() {
     info "Installing to $INSTALL_DIR..."
     mkdir -p "$INSTALL_DIR"/{client,server,fourkit}
     cp "$BUILD_DIR/Minecraft.Client/Minecraft.Client.exe" "$INSTALL_DIR/client/"
+    cp "$BUILD_DIR/Minecraft.Client/Minecraft.Client.pdb" "$INSTALL_DIR/client/"
     cp "$BUILD_DIR/Minecraft.Server/$BUILD_TYPE/Minecraft.Server.exe" "$INSTALL_DIR/server/"
     cp "$BUILD_DIR/Minecraft.Server.FourKit/$BUILD_TYPE/Minecraft.Server.exe" "$INSTALL_DIR/fourkit/"
     for asset in iggy_w64.dll Common music Windows64 Windows64Media; do

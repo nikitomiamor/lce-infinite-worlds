@@ -85,6 +85,7 @@ void VillagerGolem::registerAttributes()
 
 	getAttribute(SharedMonsterAttributes::MAX_HEALTH)->setBaseValue(100);
 	getAttribute(SharedMonsterAttributes::MOVEMENT_SPEED)->setBaseValue(0.25f);
+	getAttribute(SharedMonsterAttributes::KNOCKBACK_RESISTANCE)->setBaseValue(1.0);
 }
 
 int VillagerGolem::decreaseAirSupply(int currentSupply)

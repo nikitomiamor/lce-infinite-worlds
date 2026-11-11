@@ -248,8 +248,7 @@ bool UILayer::NavigateToScene(int iPad, EUIScene scene, void *initData)
 	case eUIScene_FurnaceMenu:
 		newScene = new UIScene_FurnaceMenu(iPad, initData, this);
 		break;
-	case eUIScene_Crafting2x2Menu:
-	case eUIScene_Crafting3x3Menu:
+	case eUIScene_CraftingMenu:
 		newScene = new UIScene_CraftingMenu(iPad, initData, this);
 		break;
 	case eUIScene_ClassicCraftingMenu:
@@ -296,6 +295,9 @@ bool UILayer::NavigateToScene(int iPad, EUIScene scene, void *initData)
 		break;
 	case eUIScene_SettingsGraphicsMenu:
 		newScene = new UIScene_SettingsGraphicsMenu(iPad, initData, this);
+		break;
+	case eUIScene_SettingsPostProcessingMenu:
+		newScene = new UIScene_SettingsPostProcessingMenu(iPad, initData, this);
 		break;
 	case eUIScene_SettingsUIMenu:
 		newScene = new UIScene_SettingsUIMenu(iPad, initData, this);
@@ -752,8 +754,7 @@ bool UILayer::updateFocusState(bool allowedFocus /* = false */)
 		case eUIScene_PauseMenu:
 			m_bPauseMenuDisplayed = true;
 			break;
-		case eUIScene_Crafting2x2Menu:
-		case eUIScene_Crafting3x3Menu:
+		case eUIScene_CraftingMenu:
 		case eUIScene_FurnaceMenu:
 		case eUIScene_ContainerMenu:
 		case eUIScene_LargeContainerMenu:
@@ -843,7 +844,9 @@ void UILayer::HandleDLCMountingComplete()
     for (auto it = m_sceneStack.rbegin(); it != m_sceneStack.rend(); ++it)
     {
 		UIScene *topScene = *it;
+#ifndef _CONTENT_PACKAGE
 		app.DebugPrintf("UILayer::HandleDLCMountingComplete - topScene\n");
+#endif
 		topScene->HandleDLCMountingComplete();
 	}
 }

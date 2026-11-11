@@ -13,6 +13,7 @@
 #include "../Minecraft.World/SoundTypes.h"
 
 #include "../Minecraft.World/net.minecraft.network.packet.h"
+#include "../Minecraft.World/LevelEvent.h"
 #include "../Minecraft.World/net.minecraft.world.damagesource.h"
 #include "../Minecraft.World/net.minecraft.world.inventory.h"
 #include "../Minecraft.World/net.minecraft.world.level.h"
@@ -89,6 +90,8 @@ static std::wstring FormatDeathMessage(const shared_ptr<ChatPacket>& packet)
 		message = app.GetString(IDS_DEATH_FALLING_ANVIL); replacePlayer = true; break;
 	case ChatPacket::e_ChatDeathFallingBlock:
 		message = app.GetString(IDS_DEATH_FALLING_TILE); replacePlayer = true; break;
+	case ChatPacket::e_ChatDeathFlyIntoWall:
+		message = app.GetString(IDS_DEATH_FLY_INTO_WALL); replacePlayer = true; break;
 	case ChatPacket::e_ChatDeathFellAccidentLadder:
 		message = app.GetString(IDS_DEATH_FELL_ACCIDENT_LADDER); replacePlayer = true; break;
 	case ChatPacket::e_ChatDeathFellAccidentVines:
@@ -1108,14 +1111,8 @@ void ServerPlayer::changeDimension(int i)
 			// 4J: Removed on the advice of the mighty King of Achievments (JV)
 			// awardStat(GenericStats::portal(), GenericStats::param_portal());
 		}
-		// play the travel whoosh right before the actual dimension swap
-		Minecraft *mc = Minecraft::GetInstance();
-		if (mc != nullptr && mc->soundEngine != nullptr)
-		{
-			mc->soundEngine->playUI(eSoundType_PORTAL_TRAVEL, 1, 1.0f);
-		}
-
 		server->getPlayers()->toggleDimension( dynamic_pointer_cast<ServerPlayer>(shared_from_this()), i);
+		connection->send(std::make_shared<LevelEventPacket>(LevelEvent::SOUND_PORTAL_TRAVEL, 0, 0, 0, 0, false));
 #if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
 		if (portalDestModified)
 		{
@@ -1495,6 +1492,7 @@ bool ServerPlayer::openBrewingStand(shared_ptr<BrewingStandTileEntity> brewing_s
 #endif
 		connection->send(std::make_shared<ContainerOpenPacket>(containerCounter, ContainerOpenPacket::BREWING_STAND, brewing_stand->getCustomName(), brewing_stand->getContainerSize(), brewing_stand->hasCustomName()));
 		refreshContainer(containerMenu);
+		containerMenu->broadcastChanges();
 	}
 	else
 	{
@@ -1987,8 +1985,11 @@ void ServerPlayer::restoreFrom(shared_ptr<Player> oldPlayer, bool restoreAll)
 
 void ServerPlayer::onEffectAdded(MobEffectInstance *effect)
 {
-	Player::onEffectAdded(effect);
-	connection->send(std::make_shared<UpdateMobEffectPacket>(entityId, effect));
+    if (this->connection != nullptr)
+    {
+       	Player::onEffectAdded(effect);
+        connection->send(std::make_shared<UpdateMobEffectPacket>(entityId, effect));
+    }
 }
 
 
@@ -2001,8 +2002,11 @@ void ServerPlayer::onEffectUpdated(MobEffectInstance *effect, bool doRefreshAttr
 
 void ServerPlayer::onEffectRemoved(MobEffectInstance *effect)
 {
-	Player::onEffectRemoved(effect);
-	connection->send(std::make_shared<RemoveMobEffectPacket>(entityId, effect));
+    if (this->connection != nullptr)
+    {
+        Player::onEffectRemoved(effect);
+        this->connection->send(std::make_shared<RemoveMobEffectPacket>(this->entityId, effect));
+    }
 }
 
 void ServerPlayer::teleportTo(double x, double y, double z)

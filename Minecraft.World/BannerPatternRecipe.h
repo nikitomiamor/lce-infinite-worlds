@@ -1,5 +1,7 @@
 #pragma once
 #include "Recipy.h"
+#include "DyePowderItem.h"
+#include "BannerItem.h"
 
 class BannerPatternRecipe : public Recipy
 {
@@ -13,11 +15,13 @@ public:
     void reqs(INGREDIENTS_REQUIRED* pIngReq) override;
     void writeToStream(DataOutputStream* dos) override;
 
-private:
+    static void addBannerPattern(shared_ptr<ItemInstance>& banner, const wchar_t* patternId, char dyeColor);
+    static shared_ptr<ItemInstance> createBannerWithPattern(const wchar_t* patternId, char dyeColor, char bannerColor = BannerItem::eBannerColor_White);
+
     struct PatternInfo
     {
         const wchar_t* id;
-        const char*    rows[3];
+        const char* rows[3];
         int            specialItemId;
         int            specialItemAux;
     };
@@ -26,5 +30,10 @@ private:
     static const int         PATTERN_COUNT;
 
     static int          getBannerPatternCount(shared_ptr<ItemInstance> banner);
+    static vector<const wchar_t*> getBannerPatternIds(shared_ptr<ItemInstance> banner);
+    static vector<char> getBannerPatternIndexs(shared_ptr<ItemInstance> banner);
+    static vector<char> getBannerColorIndexs(shared_ptr<ItemInstance> banner);
+
+private:
     const wchar_t*      matchPattern(shared_ptr<CraftingContainer> craftSlots, int& outDyeColor);
 };

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Minecraft.World/MoveVehiclePacket.h"
 #include "PlayerConnection.h"
 #include "ServerPlayer.h"
 #include "ServerLevel.h"
@@ -20,6 +21,8 @@
 #include "../Minecraft.World/net.minecraft.world.entity.animal.h"
 #include "../Minecraft.World/net.minecraft.network.h"
 #include "../Minecraft.World/net.minecraft.world.food.h"
+#include "../net.minecraft.world.entity.h"
+#include "../net.minecraft.world.entity.npc.h"
 #include "../Minecraft.World/AABB.h"
 #include "../Minecraft.World/Pos.h"
 #include "../Minecraft.World/SharedConstants.h"
@@ -31,10 +34,12 @@
 #include "../Minecraft.World/LevelData.h"
 #include "../Minecraft.World/Pos.h"
 #include "../Minecraft.World/Achievements.h"
+#include "../Minecraft.World/Player.h"
 #include "EntityTracker.h"
 #include "ServerConnection.h"
 #include "../Minecraft.World/GenericStats.h"
 #include "../Minecraft.World/JavaMath.h"
+#include "../Minecraft.World/Enchantment.h"
 
 #include "../Minecraft.World/ListTag.h"
 // 4J Added
@@ -54,9 +59,6 @@
 #if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
 #include "../Minecraft.Server/ServerLogManager.h"
 #include "../Minecraft.Server/Access/Access.h"
-#include "../Minecraft.Server/Security/IdentityTokenManager.h"
-#include "../Minecraft.Server/Security/SecurityConfig.h"
-#include "../Minecraft.Server/Security/ConnectionCipher.h"
 #include "../Minecraft.Server/FourKitBridge.h"
 extern bool g_Win64DedicatedServer;
 #endif
@@ -114,9 +116,6 @@ PlayerConnection::PlayerConnection(MinecraftServer *server, Connection *connecti
 	m_onlineXUID = INVALID_XUID;
 	m_bHasClientTickedOnce = false;
 	m_logSmallId = 0;
-	m_identityVerified = false;
-	m_identityChallengeTick = -1;
-	m_securityGateOpen = true; // default open; closed when cipher is required
 
 	// Cache the first valid transport smallId because disconnect teardown can clear it before the server logger runs.
 	if (this->connection != NULL && this->connection->getSocket() != NULL)
@@ -242,6 +241,24 @@ void PlayerConnection::handlePlayerInput(shared_ptr<PlayerInputPacket> packet)
 	player->setPlayerInput(packet->getXxa(), packet->getYya(), packet->isJumping(), packet->isSneaking());
 }
 
+void PlayerConnection::handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet)
+{
+	shared_ptr<Entity> vehicle = player->riding;
+	if (vehicle == nullptr || !vehicle->instanceof(eTYPE_BOAT) || vehicle->rider.lock() != player) return;
+
+	double dx = packet->x - vehicle->x;
+	double dy = packet->y - vehicle->y;
+	double dz = packet->z - vehicle->z;
+	if (dx * dx + dy * dy + dz * dz - (vehicle->xd * vehicle->xd + vehicle->yd * vehicle->yd + vehicle->zd * vehicle->zd) > 100.0)
+	{
+		send(std::make_shared<MoveVehiclePacket>(vehicle->x, vehicle->y, vehicle->z, vehicle->yRot, vehicle->xRot));
+		return;
+	}
+
+	vehicle->absMoveTo(packet->x, packet->y, packet->z, packet->yRot, packet->xRot);
+	vehicle->positionRider(player);
+}
+
 void PlayerConnection::handleMovePlayer(shared_ptr<MovePlayerPacket> packet)
 {
 	ServerLevel *level = server->getLevel(player->dimension);
@@ -267,7 +284,7 @@ void PlayerConnection::handleMovePlayer(shared_ptr<MovePlayerPacket> packet)
 
 			float yRotT = player->yRot;
 			float xRotT = player->xRot;
-			player->riding->positionRider();
+			player->riding->positionRider(player);
 			double xt = player->x;
 			double yt = player->y;
 			double zt = player->z;
@@ -283,7 +300,7 @@ void PlayerConnection::handleMovePlayer(shared_ptr<MovePlayerPacket> packet)
 			player->doTick(false);
 			player->ySlideOffset = 0;
 			player->absMoveTo(xt, yt, zt, yRotT, xRotT);
-			if (player->riding != nullptr) player->riding->positionRider();
+			if (player->riding != nullptr) player->riding->positionRider(player);
 			server->getPlayers()->move(player);
 
 			// player may have been kicked off the mount during the tick, so
@@ -959,22 +976,6 @@ void PlayerConnection::onDisconnect(DisconnectPacket::eDisconnectReason reason, 
 		L"", getWasKicked(), fourKitHandledQuit);
 }
 
-void PlayerConnection::openSecurityGate()
-{
-	if (m_securityGateOpen)
-		return;
-
-	m_securityGateOpen = true;
-
-	// Flush all buffered packets now that the cipher is active
-	for (auto &buffered : m_securityBuffer)
-	{
-		send(buffered);
-	}
-	m_securityBuffer.clear();
-	m_securityBuffer.shrink_to_fit();
-}
-
 void PlayerConnection::onUnhandledPacket(shared_ptr<Packet> packet)
 {
 	//    logger.warning(getClass() + " wasn't prepared to deal with a " + packet.getClass());
@@ -983,41 +984,8 @@ void PlayerConnection::onUnhandledPacket(shared_ptr<Packet> packet)
 
 void PlayerConnection::send(shared_ptr<Packet> packet)
 {
-	if( connection->getSocket() != nullptr )
+    if( connection->getSocket() != nullptr )
 	{
-#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
-		// Security gate: when require-secure-client is enabled, buffer ALL outgoing
-		// packets until the cipher handshake completes. Only the cipher handshake
-		// CustomPayloadPacket (MC|CKey) is sent immediately. Once the cipher activates,
-		// openSecurityGate() flushes the buffer. This prevents unsecured/old clients
-		// from receiving any game data (PlayerInfoPackets, XUIDs, etc.) before being kicked.
-		if (!m_securityGateOpen)
-		{
-			// Allow cipher handshake packets through immediately
-			if (packet->getId() == 250)
-			{
-				auto cpp = dynamic_pointer_cast<CustomPayloadPacket>(packet);
-				if (cpp != nullptr &&
-					(cpp->identifier == CustomPayloadPacket::CIPHER_KEY_CHANNEL ||
-					 cpp->identifier == CustomPayloadPacket::CIPHER_ACK_CHANNEL ||
-					 cpp->identifier == CustomPayloadPacket::CIPHER_ON_CHANNEL))
-				{
-					// Fall through to send
-				}
-				else
-				{
-					m_securityBuffer.push_back(packet);
-					return;
-				}
-			}
-			else
-			{
-				m_securityBuffer.push_back(packet);
-				return;
-			}
-		}
-#endif
-
 		if( !server->getPlayers()->canReceiveAllPackets( player ) )
 		{
 			// Check if we are allowed to send this packet type
@@ -1108,6 +1076,9 @@ void PlayerConnection::handleCommand(const wstring& message)
 	wstringstream ss(message.substr(1));
 	wstring cmd;
 	ss >> cmd;
+
+	ServerLevel *level = server->getLevel(player->dimension);
+
 if (cmd == L"tp" || cmd == L"teleport")
 {
 
@@ -1363,12 +1334,12 @@ if (cmd == L"tp" || cmd == L"teleport")
 
 		if (targetName.empty())
 		{
-        
+
 			server->getCommandDispatcher()->performCommand(player, eGameCommand_Kill, byteArray());
 		}
 		else
 		{
-        
+
 			ByteArrayOutputStream baos;
 			DataOutputStream dos(&baos);
 			dos.writeUTF(targetName);
@@ -1419,6 +1390,8 @@ if (cmd == L"tp" || cmd == L"teleport")
         	mode = 1;
     	else if (modeStr == L"2" || modeStr == L"a" || modeStr == L"adventure")
         	mode = 2;
+        else if (modeStr == L"3" || modeStr == L"spectator")
+            mode = 3;
     	else {
         	warn(L"Unknown game mode: " + modeStr);
         	return;
@@ -1450,6 +1423,7 @@ if (cmd == L"tp" || cmd == L"teleport")
 			warn(L"You do not have permission to use this command.");
 			return;
 		}
+
     	wstring targetName, itemStr, amountStr, auxStr;
     	ss >> targetName >> itemStr >> amountStr >> auxStr;
     	if (targetName.empty() || itemStr.empty()) {
@@ -1475,34 +1449,850 @@ if (cmd == L"tp" || cmd == L"teleport")
 
     	shared_ptr<GameCommandPacket> packet = GiveItemCommand::preparePacket(target, item, amount, aux);
     	server->getCommandDispatcher()->performCommand(player, eGameCommand_Give, packet->data);
-	}
-#ifdef _DEBUG
-	else if (cmd == L"spectator")
-	{
-		player->m_spectatorMode = !player->m_spectatorMode;
-		if (player->m_spectatorMode)
-		{
-			player->abilities.mayfly = true;
-			player->abilities.flying = true;
-			player->abilities.invulnerable = true;
-			player->abilities.spectatorMode = true;
-			player->abilities.setFlyingSpeed(0.1f);
-			player->noPhysics = true;
-			player->addEffect(new MobEffectInstance(MobEffect::nightVision->id, 0x7fffffff, 0, true));
-			info(L"Spectator mode enabled.");
-		}
-		else
-		{
-			player->gameMode->getGameModeForPlayer()->updatePlayerAbilities(&player->abilities);
-			player->abilities.spectatorMode = false;
-			player->abilities.setFlyingSpeed(0.05f);
-			player->noPhysics = false;
-			player->removeEffect(MobEffect::nightVision->id);
-			info(L"Spectator mode disabled.");
-		}
-		player->onUpdateAbilities();
-	}
-#endif
+	} else if (cmd == L"setblock") {
+	    if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring strX, strY, strZ, tileStr;
+        ss >> strX >> strY >> strZ >> tileStr;
+
+        auto parseCoord = [](const std::wstring& str, double playerPos) -> int {
+            if (str.empty()) return 0;
+
+            if (str[0] == L'~')
+            {
+                int base = static_cast<int>(floor(playerPos));
+                if (str.length() > 1)
+                {
+                    base += std::wcstol(str.substr(1).c_str(), nullptr, 10);
+                }
+                return base;
+            }
+
+            return static_cast<int>(std::wcstol(str.c_str(), nullptr, 10));
+        };
+
+        int blockX = parseCoord(strX, player->x);
+        int blockY = parseCoord(strY, player->y);
+        int blockZ = parseCoord(strZ, player->z);
+
+        if (blockY >= 0 && blockY < 256)
+        {
+            int tile = 0;
+            try
+            {
+                tile = tileStr.find(L"minecraft:") == 0 ? GetItemIdByName(tileStr.substr(10)) : std::stoi(tileStr);
+
+                if (!(tile >= 0 && tile < 256 && Tile::tiles[tile] != nullptr))
+                    throw "You can't setblock an item... Try with a tile";
+            }
+            catch (...)
+            {
+                warn(L"Invalid block ID/Name or amount");
+                return;
+            }
+
+            level->setTileAndUpdate(blockX, blockY, blockZ, tile);
+            info(L"Successfully placed block.");
+        }
+	} else if (cmd == L"fill") {
+	    // this is pretty much a copy of setblock but instead of pasting a block alone we normalize each points and place the blocks one by one in
+		// the world using the imbricated for loop at the bottom
+		if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring posX1, posY1, posZ1, posX2, posY2, posZ2, tileStr;
+        ss >> posX1 >> posY1 >> posZ1 >> posX2 >> posY2 >> posZ2 >> tileStr;
+
+        auto parseCoord = [](const std::wstring& str, double playerPos) -> int {
+            if (str.empty()) return 0;
+
+            if (str[0] == L'~')
+            {
+                int base = static_cast<int>(floor(playerPos));
+                if (str.length() > 1)
+                {
+                    base += std::wcstol(str.substr(1).c_str(), nullptr, 10);
+                }
+                return base;
+            }
+
+            return static_cast<int>(std::wcstol(str.c_str(), nullptr, 10));
+        };
+
+        int blockX1 = parseCoord(posX1, player->x);
+        int blockY1 = parseCoord(posY1, player->y);
+        int blockZ1 = parseCoord(posZ1, player->z);
+
+        int blockX2 = parseCoord(posX2, player->x);
+        int blockY2 = parseCoord(posY2, player->y);
+        int blockZ2 = parseCoord(posZ2, player->z);
+
+        int minX = min(blockX1, blockX2);
+        int maxX = max(blockX1, blockX2);
+        int minY = max(0, min(blockY1, blockY2));
+        int maxY = min(255, max(blockY1, blockY2));
+        int minZ = min(blockZ1, blockZ2);
+        int maxZ = max(blockZ1, blockZ2);
+
+        // Limit fill to 32k because if you try to do too many you could certainly break the game, and its on par with java
+        int volume = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > 32768)
+        {
+            warn(L"Too many blocks in specified area (max 32768)");
+            return;
+        }
+
+        int tile = 0;
+        try
+        {
+            if (tileStr.find(L"minecraft:") == 0)
+            {
+                tile = GetItemIdByName(tileStr.substr(10));
+            }
+            else
+            {
+                tile = static_cast<int>(std::wcstol(tileStr.c_str(), nullptr, 10));
+            }
+
+            if (!(tile >= 0 && tile < 256 && Tile::tiles[tile] != nullptr))
+            {
+                warn(L"Invalid Tile name or ID.");
+                return;
+            }
+        }
+        catch (...)
+        {
+            warn(L"Invalid Tile name or ID.");
+            return;
+        }
+
+        for (int x = minX; x <= maxX; ++x)
+        {
+            for (int y = minY; y <= maxY; ++y)
+            {
+                for (int z = minZ; z <= maxZ; ++z)
+                {
+                    level->setTileAndUpdate(x, y, z, tile);
+                }
+            }
+        }
+        wstring successMessage = L"Successfully filled " + to_wstring(volume) + L" blocks.";
+        info(successMessage);
+	} else if (cmd == L"summon") {
+	    if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring entityName, strX, strY, strZ;
+        ss >> entityName;
+
+        if (entityName.empty())
+        {
+            warn(L"Usage: /summon <entityName> [x] [y] [z]");
+            return;
+        }
+
+        ss >> strX >> strY >> strZ;
+
+        auto parseCoord = [](const std::wstring& str, double playerPos) -> double {
+            if (str.empty()) return playerPos;
+
+            if (str[0] == L'~')
+            {
+                double base = playerPos;
+                if (str.length() > 1)
+                {
+                    base += std::wcstod(str.substr(1).c_str(), nullptr);
+                }
+                return base;
+            }
+
+            return std::wcstod(str.c_str(), nullptr);
+        };
+
+        double spawnX = parseCoord(strX, player->x);
+        double spawnY = parseCoord(strY, player->y);
+        double spawnZ = parseCoord(strZ, player->z);
+
+        if (entityName.find(L"minecraft:") == 0)
+        {
+            entityName = entityName.substr(10);
+        }
+
+        shared_ptr<Entity> newEntity = EntityIO::newEntity(entityName, level);
+
+        if (newEntity != nullptr)
+        {
+            newEntity->moveTo(spawnX, spawnY, spawnZ, Mth::wrapDegrees(level->random->nextFloat() * 360.0f), 0.0f);
+
+            if (newEntity->instanceof(eTYPE_MOB))
+            {
+                shared_ptr<Mob> mob = dynamic_pointer_cast<Mob>(newEntity);
+                newEntity->setDespawnProtected();
+                mob->yHeadRot = mob->yRot;
+                mob->yBodyRot = mob->yRot;
+
+                mob->finalizeMobSpawn(nullptr, 0);
+            }
+
+            level->addEntity(newEntity);
+            info(L"Summoned " + entityName + L".");
+        }
+        else
+        {
+            warn(L"Unknown entity or failed to summon.");
+        }
+    } else if (cmd == L"seed") {
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        info(L"Current seed: " + to_wstring(level->getLevelData()->getSeed()) + L".");
+    } else if (cmd == L"setworldspawn") {
+
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        int dim = level->dimension->id;
+
+        if (dim != 0)
+        {
+            warn(L"You can't set the world spawn outside of the overworld!");
+        }
+        else
+        {
+            std::wstring posX, posY, posZ;
+            ss >> posX >> posY >> posZ;
+
+            auto parseCoord = [](const std::wstring &str, double playerPos) -> double {
+                if (str.empty())
+                {
+                    return playerPos;
+                }
+
+                if (str[0] == L'~')
+                {
+                    double base = playerPos;
+                    if (str.length() > 1)
+                    {
+                        base += std::wcstod(str.substr(1).c_str(), nullptr);
+                    }
+                    return base;
+                }
+
+                return std::wcstod(str.c_str(), nullptr);
+            };
+
+            double spawnX = parseCoord(posX, player->x);
+            double spawnY = parseCoord(posY, player->y);
+            double spawnZ = parseCoord(posZ, player->z);
+
+            level->getLevelData()->setSpawn(spawnX, spawnY, spawnZ);
+
+            info(L"World spawn has been set to X: " + to_wstring(spawnX) + L" Y: " + to_wstring(spawnY) + L" Z: " + to_wstring(spawnZ));
+        }
+    } else if (cmd == L"spawnpoint") {
+        std::wstring targetName, posX, posY, posZ;
+        ss >> targetName >> posX >> posY >> posZ;
+
+       	shared_ptr<ServerPlayer> targetPlayer;
+       	if (targetName.empty()) {
+           	targetPlayer = player;
+       	} else {
+           	targetPlayer = server->getPlayers()->getPlayer(targetName);
+           	if (!targetPlayer) {
+               	warn(L"Player not found: " + targetName);
+               	return;
+           	}
+       	}
+
+        auto parseCoord = [](const std::wstring &str, double playerPos) -> double {
+            if (str.empty())
+            {
+                return playerPos;
+            }
+
+            if (str[0] == L'~')
+            {
+                double base = playerPos;
+                if (str.length() > 1)
+                {
+                    base += std::wcstod(str.substr(1).c_str(), nullptr);
+                }
+                return base;
+            }
+
+            return std::wcstod(str.c_str(), nullptr);
+        };
+
+        double spawnX = parseCoord(posX, player->x);
+        double spawnY = parseCoord(posY, player->y);
+        double spawnZ = parseCoord(posZ, player->z);
+
+        Pos *newSpawn = new Pos(spawnX, spawnY, spawnZ);
+
+        targetPlayer->setRespawnPosition(newSpawn, true);
+
+        info(L"Set " + targetPlayer->getName() + L"'s spawn point to " + to_wstring(spawnX) + L", " + to_wstring(spawnY) + L", " + to_wstring(spawnZ));
+    }
+    else if (cmd == L"xp")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring arg1, arg2, arg3, arg4;
+        ss >> arg1 >> arg2 >> arg3 >> arg4;
+
+        if (arg1.empty())
+        {
+            warn(L"Usage: /xp <amount[L]> [player]");
+            warn(L"OR: /xp [player] <add|set> <amount> <levels|points>");
+            return;
+        }
+
+        shared_ptr<ServerPlayer> targetPlayer = player;
+        bool isLevel = false;
+        int amount = 0;
+        bool isSet = false;
+
+        if (arg2 == L"add" || arg2 == L"set")
+        {
+            targetPlayer = server->getPlayers()->getPlayer(arg1);
+            if (!targetPlayer)
+            {
+                warn(L"Player not found: " + arg1);
+                return;
+            }
+
+            isSet = (arg2 == L"set");
+            amount = static_cast<int>(std::wcstol(arg3.c_str(), nullptr, 10));
+            isLevel = (arg4 == L"levels" || arg4 == L"l" || arg4 == L"L");
+        }
+
+        // Old java syntax for convenience
+        else
+        {
+            std::wstring amountStr = arg1;
+
+            if (!amountStr.empty() && (amountStr.back() == L'L' || amountStr.back() == L'l'))
+            {
+                isLevel = true;
+                amountStr.pop_back();
+            }
+
+            amount = static_cast<int>(std::wcstol(amountStr.c_str(), nullptr, 10));
+
+            if (!arg2.empty())
+            {
+                targetPlayer = server->getPlayers()->getPlayer(arg2);
+                if (!targetPlayer)
+                {
+                    warn(L"Player not found: " + arg2 + L".");
+                    return;
+                }
+            }
+        }
+
+        if (isLevel)
+        {
+            if (isSet)
+            {
+                targetPlayer->experienceLevel = amount;
+                targetPlayer->experienceProgress = 0.0f;
+                targetPlayer->giveExperienceLevels(0);
+            }
+            else
+            {
+                targetPlayer->giveExperienceLevels(amount);
+            }
+        }
+        else
+        {
+            if (isSet)
+            {
+                targetPlayer->totalExperience = amount;
+                targetPlayer->experienceLevel = 0;
+                targetPlayer->experienceProgress = 0.0f;
+                targetPlayer->giveExperienceLevels(0);
+            }
+            else
+            {
+                targetPlayer->totalExperience += amount;
+                targetPlayer->giveExperienceLevels(0);
+            }
+        }
+
+        info(L"Gave XP to " + targetPlayer->getName());
+    }
+    else if (cmd == L"difficulty")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        auto difficultyString = [](int difficulty) -> std::wstring
+        {
+            switch (difficulty)
+            {
+            case 0:
+                return L"Peaceful";
+            case 1:
+                return L"Easy";
+            case 2:
+                return L"Normal";
+            case 3:
+                return L"Hard";
+            default:
+                return L"Unknown";
+            }
+        };
+
+        std::wstring newDifficulty;
+
+        ss >> newDifficulty;
+
+        if (newDifficulty.empty())
+        {
+            info(L"Current difficulty is " + difficultyString(level->difficulty) + L".");
+            return;
+        }
+
+        int diffValue = -1;
+
+        if (newDifficulty == L"peaceful" || newDifficulty == L"0")
+        {
+            diffValue = 0;
+        }
+        else if (newDifficulty == L"easy" || newDifficulty == L"1")
+        {
+            diffValue = 1;
+        }
+        else if (newDifficulty == L"normal" || newDifficulty == L"2")
+        {
+            diffValue = 2;
+        }
+        else if (newDifficulty == L"hard"  || newDifficulty == L"3")
+        {
+            diffValue = 3;
+        }
+        else
+        {
+            warn(L"This difficulty type: " + newDifficulty + L" Does not exist.");
+            warn(L"Supported difficulties are: peaceful, easy, normal, hard.");
+            return;
+        }
+
+        app.SetGameHostOption(eGameHostOption_Difficulty, diffValue);
+
+        /*
+        if (level->getLevelData() != nullptr)
+        {
+            level->getLevelData()->setDifficulty(diffValue);
+        }
+        */
+
+        level->difficulty = diffValue;
+
+        info(L"Level difficulty updated to " + newDifficulty);
+    }
+    else if (cmd == L"effect")
+    {
+        // Note: Most of the logic is stolen from EffectCommand.cpp, everything was commented but seems like its working at least... Thanks 4J i guess ?
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring action, targetOrEffect, effectStr, durationStr, ampStr;
+        ss >> action;
+
+        if (action.empty())
+        {
+            warn(L"Usage: /effect <give|clear> [player] <effectId|name> <seconds> <amplifier>");
+            return;
+        }
+
+        shared_ptr<ServerPlayer> targetPlayer = player;
+
+        if (action == L"clear")
+        {
+            if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+            {
+                warn(L"Cheats are not enabled on this server.");
+                return;
+            }
+
+            if (!player->hasPermission(eGameCommand_Give))
+            {
+                warn(L"You do not have permission to use this command.");
+                return;
+            }
+
+            std::wstring possiblePlayer;
+            ss >> possiblePlayer;
+
+            if (!possiblePlayer.empty())
+            {
+                targetPlayer = server->getPlayers()->getPlayer(possiblePlayer);
+                if (!targetPlayer)
+                {
+                    warn(L"Player not found: " + possiblePlayer);
+                    return;
+                }
+            }
+
+            targetPlayer->removeAllEffects();
+            info(L"Cleared all effects from " + targetPlayer->getName() + L".");
+            return;
+        }
+
+        if (action == L"give")
+        {
+            ss >> targetOrEffect;
+
+            if (targetOrEffect.empty())
+            {
+                warn(L"Usage: /effect give <player> <effectId|name> <seconds> <amplifier>");
+                return;
+            }
+
+            shared_ptr<ServerPlayer> foundPlayer = server->getPlayers()->getPlayer(targetOrEffect);
+            if (foundPlayer != nullptr)
+            {
+                targetPlayer = foundPlayer;
+                ss >> effectStr >> durationStr >> ampStr;
+            }
+            else
+            {
+                effectStr = targetOrEffect;
+                ss >> durationStr >> ampStr;
+            }
+
+            if (effectStr.empty())
+            {
+                warn(L"Please specify an effect ID or name.");
+                return;
+            }
+
+            if (effectStr.find(L"minecraft:") == 0)
+            {
+                effectStr = effectStr.substr(10);
+            }
+
+            int effectId = static_cast<int>(std::wcstol(effectStr.c_str(), nullptr, 10));
+
+            if (effectId == 0)
+            {
+                effectId = MobEffect::getEffectIdByCanonicalName(effectStr);
+            }
+
+            int seconds = durationStr.empty() ? 30 : static_cast<int>(std::wcstol(durationStr.c_str(), nullptr, 10));
+            int amplifier = ampStr.empty() ? 0 : static_cast<int>(std::wcstol(ampStr.c_str(), nullptr, 10));
+
+            int durationTicks = seconds * 20;
+
+            if (effectId > 0 && effectId < MobEffect::NUM_EFFECTS && MobEffect::effects[effectId] != nullptr)
+            {
+                if (seconds == 0)
+                {
+                    targetPlayer->removeEffect(effectId);
+                    info(L"Removed effect from " + targetPlayer->getName() + L".");
+                }
+                else
+                {
+                    targetPlayer->addEffect(new MobEffectInstance(effectId, durationTicks, amplifier));
+                    info(L"Applied effect " + effectStr + L" (ID " + to_wstring(effectId) + L") to " + targetPlayer->getName() + L".");
+                }
+            }
+            else
+            {
+                warn(L"Invalid or unknown effect: " + effectStr);
+            }
+        }
+        else
+        {
+            warn(L"Unknown action. Use give or clear.");
+        }
+    }
+    else if (cmd == L"kick")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring targetPlayer, confirmationSelfKick;
+
+        ss >> targetPlayer;
+
+        if (targetPlayer.empty())
+        {
+            warn(L"Usage: /kick <player>");
+            return;
+        }
+
+        ss >> confirmationSelfKick;
+
+        bool imSureGoAhead = (confirmationSelfKick == L"im100%sure");
+
+        shared_ptr<ServerPlayer> foundPlayer = server->getPlayers()->getPlayer(targetPlayer);
+
+        // Note: I added this because in some specific case kicking yourself can be helpful
+        // Maybe the message could be tweaked a bit.. Idk, edit it if you have a better idea than me
+
+        if (player == foundPlayer && !imSureGoAhead)
+        {
+            info(L"I don't think trying to kick yourself is a great idea honestly...");
+            info(L"(pass im100%sure as a 2nd argument if you are a 100% sure)");
+            return;
+        }
+
+        foundPlayer->connection->setWasKicked();
+
+        foundPlayer->connection->send(
+            std::make_shared<DisconnectPacket>(DisconnectPacket::eDisconnect_Kicked));
+
+        server->getPlayers()->kickPlayerByShortId(foundPlayer->connection->getNetworkPlayer()->GetSmallId());
+
+        shared_ptr<ChatPacket> kickMessage(
+            std::make_shared<ChatPacket>(
+                L"Player " + foundPlayer->getName() + L" was kicked."));
+        server->getPlayers()->broadcastAll(kickMessage);
+    }
+    else if (cmd == L"enchant")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring idStr, levelStr;
+        ss >> idStr >> levelStr;
+
+        if (idStr.empty())
+        {
+            warn(L"Usage: /enchant <enchantment> [level]");
+            return;
+        }
+
+        wchar_t *endPtr = nullptr;
+        int enchantmentId = static_cast<int>(std::wcstol(idStr.c_str(), &endPtr, 10));
+
+        if (endPtr == idStr.c_str())
+        {
+            enchantmentId = Enchantment::getEnchantmentIdByCanonicalName(idStr);
+        }
+
+        int enchantmentLevel = levelStr.empty() ? 1 : static_cast<int>(std::wcstol(levelStr.c_str(), nullptr, 10));
+
+        shared_ptr<ItemInstance> selectedItem = player->getSelectedItem();
+
+        if (selectedItem == nullptr)
+        {
+            warn(L"You have to hold an item! (Why would you want to enchant nothing ?)");
+            return;
+        }
+
+        if (enchantmentId < 0 || enchantmentId >= 256 || Enchantment::enchantments[enchantmentId] == nullptr)
+        {
+            warn(L"Enchantment not found: " + idStr);
+            return;
+        }
+
+        Enchantment *e = Enchantment::enchantments[enchantmentId];
+        if (!e->canEnchant(selectedItem))
+        {
+            warn(L"This item cannot be enchanted with " + Enchantment::getEnchantmentName(e, enchantmentLevel) + L".");
+            return;
+        }
+
+        if (selectedItem->hasTag())
+        {
+            ListTag<CompoundTag> *enchantmentTags = selectedItem->getEnchantmentTags();
+            if (enchantmentTags != nullptr)
+            {
+                for (int i = 0; i < enchantmentTags->size(); i++)
+                {
+                    int type = enchantmentTags->get(i)->getShort((wchar_t *)ItemInstance::TAG_ENCH_ID);
+
+                    if (type >= 0 && type < 256 && Enchantment::enchantments[type] != nullptr)
+                    {
+                        Enchantment *existing = Enchantment::enchantments[type];
+                        if (!existing->isCompatibleWith(e))
+                        {
+                            warn(L"Enchantment incompatibility!" + Enchantment::getEnchantmentName(e, enchantmentLevel) + L" cannot be combined with existing enchantment.");
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        selectedItem->enchant(e, enchantmentLevel);
+
+        info(L"Enchantment applied: " + Enchantment::getEnchantmentName(e, enchantmentLevel) + L".");
+    }
+    else if (cmd == L"op")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring targetName;
+        ss >> targetName;
+
+        if (targetName.empty())
+        {
+            warn(L"Usage: /op [player]");
+            return;
+        }
+
+       	shared_ptr<ServerPlayer> targetPlayer;
+        targetPlayer = server->getPlayers()->getPlayer(targetName);
+        if (!targetPlayer)
+        {
+            warn(L"Player not found: " + targetName);
+            return;
+        }
+
+        if (targetPlayer->isModerator() == 1)
+        {
+            warn(targetName + L" is already an operator !");
+            return;
+        }
+
+        info(targetName + L" is now an operator.");
+
+        targetPlayer->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_Op, 1);
+    }
+    else if (cmd == L"deop")
+    {
+        if (!app.GetGameHostOption(eGameHostOption_CheatsEnabled))
+        {
+            warn(L"Cheats are not enabled on this server.");
+            return;
+        }
+
+        if (!player->hasPermission(eGameCommand_Give))
+        {
+            warn(L"You do not have permission to use this command.");
+            return;
+        }
+
+        std::wstring targetName;
+        ss >> targetName;
+
+        if (targetName.empty())
+        {
+            warn(L"Usage: /deop [player]");
+            return;
+        }
+
+       	shared_ptr<ServerPlayer> targetPlayer;
+        targetPlayer = server->getPlayers()->getPlayer(targetName);
+        if (!targetPlayer)
+        {
+            warn(L"Player not found: " + targetName);
+            return;
+        }
+
+        if (targetPlayer->isModerator() != 1)
+        {
+            warn(targetName + L" is not an operator !");
+            return;
+        }
+
+        info(targetName + L" has been deopped.");
+        targetPlayer->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_Op, 0);
+    }
+    else
+    {
+        warn(L"The command '" + cmd + L"' is not recognized. Check the syntax and try again.");
+    }
 }
 
 void PlayerConnection::handleAnimate(shared_ptr<AnimatePacket> packet)
@@ -2026,7 +2816,7 @@ void PlayerConnection::handleGameCommand(shared_ptr<GameCommandPacket> packet)
 		player->getName().c_str(), player->isModerator() ? 1 : 0, isHost ? 1 : 0,
 		static_cast<int>(packet->command));
 #endif
-	
+
 
 	MinecraftServer::getInstance()->getCommandDispatcher()->performCommand(player, packet->command, packet->data);
 }
@@ -2344,7 +3134,7 @@ void PlayerConnection::handleSignUpdate(shared_ptr<SignUpdatePacket> packet)
 
 void PlayerConnection::handleKeepAlive(shared_ptr<KeepAlivePacket> packet)
 {
-	if (packet->id == lastKeepAliveId)
+	if (packet->id == lastKeepAliveId && lastKeepAliveTime != 0)
 	{
 		int time = static_cast<int>(System::nanoTime() / 1000000 - lastKeepAliveTime);
 		player->latency = (player->latency * 3 + time) / 4;
@@ -2500,44 +3290,6 @@ void PlayerConnection::handlePlayerAbilities(shared_ptr<PlayerAbilitiesPacket> p
 
 void PlayerConnection::handleCustomPayload(shared_ptr<CustomPayloadPacket> customPayloadPacket)
 {
-#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
-	// Identity token response from client
-	if (CustomPayloadPacket::IDENTITY_TOKEN_RESPONSE.compare(customPayloadPacket->identifier) == 0)
-	{
-		PlayerUID xuid = m_offlineXUID;
-		if (xuid == INVALID_XUID) xuid = m_onlineXUID;
-
-		bool tokenValid = false;
-		if (customPayloadPacket->length == ServerRuntime::Security::IdentityTokenManager::TOKEN_SIZE &&
-			customPayloadPacket->data.length == ServerRuntime::Security::IdentityTokenManager::TOKEN_SIZE &&
-			customPayloadPacket->data.data != nullptr)
-		{
-			tokenValid = ServerRuntime::Security::GetIdentityTokenManager().VerifyToken(xuid, customPayloadPacket->data.data);
-		}
-
-		if (tokenValid)
-		{
-			m_identityVerified = true;
-			app.DebugPrintf("SECURITY: Identity token verified for player %ls\n", player->getName().c_str());
-			INetworkPlayer *npLog = getNetworkPlayer();
-			if (npLog != nullptr)
-				ServerRuntime::ServerLogManager::OnIdentityTokenVerified(npLog->GetSmallId());
-		}
-		else
-		{
-			app.DebugPrintf("SECURITY: Identity token MISMATCH for player %ls - will disconnect\n", player->getName().c_str());
-			app.DebugPrintf("SECURITY: If this player lost their token, use: revoketoken %ls\n", player->getName().c_str());
-			INetworkPlayer *npLog = getNetworkPlayer();
-			if (npLog != nullptr)
-				ServerRuntime::ServerLogManager::OnIdentityTokenMismatch(npLog->GetSmallId(), player->getName());
-			// Defer disconnect to avoid re-entrancy issues during packet dispatch
-			setWasKicked();
-			closeOnTick();
-		}
-		return;
-	}
-#endif
-
 	if (CustomPayloadPacket::CUSTOM_BOOK_PACKET.compare(customPayloadPacket->identifier) == 0)
 	{
 		ByteArrayInputStream bais(customPayloadPacket->data);
@@ -2723,137 +3475,261 @@ void PlayerConnection::handleDebugOptions(shared_ptr<DebugOptionsPacket> packet)
 #endif
 }
 
+
+
 void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
 {
-	int iRecipe = packet->recipe;
-
-	if(iRecipe == -1)
-		return;
-
-	int recipeCount = (int)Recipes::getInstance()->getRecipies()->size();
-	if(iRecipe < 0 || iRecipe >= recipeCount)
-		return;
-
-	Recipy::INGREDIENTS_REQUIRED *pRecipeIngredientsRequired=Recipes::getInstance()->getRecipeIngredientsArray();
-	shared_ptr<ItemInstance> pTempItemInst=pRecipeIngredientsRequired[iRecipe].pRecipy->assemble(nullptr);
-
-	if(app.DebugSettingsOn() && (player->GetDebugOptions()&(1L<<eDebugSetting_CraftAnything)))
-	{
-		pTempItemInst->onCraftedBy(player->level, dynamic_pointer_cast<Player>( player->shared_from_this() ), pTempItemInst->count );
-		if(player->inventory->add(pTempItemInst)==false )
-		{
-			// no room in inventory, so throw it down
-			player->drop(pTempItemInst);
-		}
-	}
-	else if (pTempItemInst->id == Item::firework_charge_Id || pTempItemInst->id == Item::fireworks_Id)
-	{
-		CraftingMenu *menu = static_cast<CraftingMenu *>(player->containerMenu);
-		player->openFireworks(menu->getX(), menu->getY(), menu->getZ() );
-	}
-	else
-	{
-
-
-		Recipy::INGREDIENTS_REQUIRED &req = pRecipeIngredientsRequired[iRecipe];
-		if (req.iType == RECIPE_TYPE_3x3 && dynamic_cast<CraftingMenu *>(player->containerMenu) == nullptr)
-		{
-			server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 recipe without a crafting bench");
+	if (packet->isBanner) {
+		if (dynamic_cast<CraftingMenu*>(player->containerMenu) == nullptr) {
+			server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 banner recipe without a crafting bench");
 			return;
 		}
-		for (int i = 0; i < req.iIngC; i++){
-			int need = req.iIngValA[i];
-			int have = player->inventory->countResource(req.iIngIDA[i], req.iIngAuxValA[i]);
-			if (have < need){
-				server->warn(L"Player " + player->getName() + L" just tried to craft item " + to_wstring(pTempItemInst->id) + L" with insufficient ingredients");
-				return;
+
+		if (packet->patternColors.size() != packet->patternIndexs.size() || packet->patternIndexs.empty() || packet->patternIndexs.size() > 6) return;
+
+		shared_ptr<ItemInstance> foundBannerItem = nullptr;
+		for (int i = 0; i < player->inventory->items.length && foundBannerItem == nullptr; i++) {
+			shared_ptr<ItemInstance>& item = player->inventory->items[i];
+			if (item == nullptr || item->id != Tile::standing_banner_Id) continue;
+			if (item->getAuxValue() != packet->findBannerAux) continue;
+
+			std::vector<char> bannerPatternIndexs = BannerPatternRecipe::getBannerPatternIndexs(item);
+			if (bannerPatternIndexs.size() != packet->findPatternIndexs.size()) continue;
+
+			bool failedPatternMatches = false;
+			for (int j = 0; j < bannerPatternIndexs.size(); j++) {
+				if (packet->findPatternIndexs[j] != bannerPatternIndexs[j]) {
+					failedPatternMatches = true;
+					break;
+				}
+			}
+			if (failedPatternMatches) continue;
+
+			std::vector<char> bannerPatternColors = BannerPatternRecipe::getBannerColorIndexs(item);
+			if (bannerPatternColors.size() != packet->findPatternColors.size()) continue;
+
+			for (int j = 0; j < bannerPatternColors.size(); j++) {
+				if (packet->findPatternColors[j] != bannerPatternColors[j]) {
+					failedPatternMatches = true;
+					break;
+				}
+			}
+			if (failedPatternMatches) continue;
+
+			foundBannerItem = item;
+		}
+
+		if (foundBannerItem == nullptr) return;
+
+		bool craftAnything = app.DebugSettingsOn() && (player->GetDebugOptions() & (1L << eDebugSetting_CraftAnything));
+		bool canCraft = true;
+
+		//forward wrappers from IUIScene_CraftingMenu
+		auto hasItem = [&](int id, int requiredCount = 1, int aux = -1) {
+			int count = 0;
+			for (int i = 0; i < player->inventory->items.length; i++) {
+				const shared_ptr<ItemInstance>& item = player->inventory->items[i];
+				if (item == nullptr || item->id != id) continue;
+				if (aux != -1 && item->getAuxValue() != aux) continue;
+				count += item->count;
+				if (count >= requiredCount) return true;
+			}
+			return false;
+		};
+
+		auto hasItemCounts = [&](int id, int aux = -1) {
+			int count = 0;
+			for (int i = 0; i < player->inventory->items.length; i++) {
+				const shared_ptr<ItemInstance>& item = player->inventory->items[i];
+				if (item == nullptr || item->id != id) continue;
+				if (aux != -1 && item->getAuxValue() != aux) continue;
+				count += item->count;
+			}
+			return count;
+		};
+
+		if (canCraft && !craftAnything) {
+			int requiredDyes[16] = {};
+			for (int i = 0; i < packet->patternIndexs.size(); i++) {
+				const BannerPatternRecipe::PatternInfo& pattern = BannerPatternRecipe::PATTERNS[static_cast<unsigned char>(packet->patternIndexs[i])];
+				if (pattern.specialItemId != 0) continue;
+
+				int color = static_cast<unsigned char>(packet->patternColors[i]) & 15;
+				for (int row = 0; row < 3; row++)
+					for (int col = 0; col < 3; col++)
+						if (pattern.rows[row][col] != ' ') ++requiredDyes[color];
+			}
+
+			for (int color = 0; color < 16; color++) {
+				if (hasItemCounts(Item::dye_Id, color) < requiredDyes[color]) {
+					canCraft = false;
+					break;
+				}
 			}
 		}
 
-		pTempItemInst->onCraftedBy(player->level, dynamic_pointer_cast<Player>( player->shared_from_this() ), pTempItemInst->count );
+		if (!canCraft) return;
 
-		// and remove those resources from your inventory
-		for(int i=0;i<pRecipeIngredientsRequired[iRecipe].iIngC;i++)
+		shared_ptr<ItemInstance> newBanner = ItemInstance::clone(foundBannerItem);
+		for (int i = 0; i < packet->patternIndexs.size(); i++) {
+			int patternIndex = static_cast<unsigned char>(packet->patternIndexs[i]);
+			BannerPatternRecipe::addBannerPattern(newBanner, BannerPatternRecipe::PATTERNS[patternIndex].id, packet->patternColors[i]);
+		}
+
+		if (!craftAnything) {
+			for (int i = 0; i < packet->patternIndexs.size(); i++) {
+				int patternIndex = static_cast<unsigned char>(packet->patternIndexs[i]);
+				const BannerPatternRecipe::PatternInfo& pattern = BannerPatternRecipe::PATTERNS[patternIndex];
+
+				if (pattern.specialItemId != 0) {
+					player->inventory->removeResource(pattern.specialItemId, pattern.specialItemAux);
+				} else {
+					int color = static_cast<unsigned char>(packet->patternColors[i]) & 15;
+					int dyeCount = 0;
+					for (int row = 0; row < 3; row++)
+						for (int col = 0; col < 3; col++)
+							if (pattern.rows[row][col] != ' ') ++dyeCount;
+
+					for (int j = 0; j < dyeCount; j++)
+						player->inventory->removeResource(Item::dye_Id, color);
+				}
+			}
+
+			player->inventory->removeResources(foundBannerItem);
+		}
+
+		if (!player->inventory->add(newBanner)) player->drop(newBanner);
+	} else {
+		int iRecipe = packet->recipe;
+
+		if (iRecipe == -1)
+			return;
+
+		int recipeCount = (int)Recipes::getInstance()->getRecipies()->size();
+		if (iRecipe < 0 || iRecipe >= recipeCount)
+			return;
+
+		Recipy::INGREDIENTS_REQUIRED* pRecipeIngredientsRequired = Recipes::getInstance()->getRecipeIngredientsArray();
+		shared_ptr<ItemInstance> pTempItemInst = pRecipeIngredientsRequired[iRecipe].pRecipy->assemble(nullptr);
+
+		if (app.DebugSettingsOn() && (player->GetDebugOptions() & (1L << eDebugSetting_CraftAnything)))
 		{
-			for(int j=0;j<pRecipeIngredientsRequired[iRecipe].iIngValA[i];j++)
+			pTempItemInst->onCraftedBy(player->level, dynamic_pointer_cast<Player>(player->shared_from_this()), pTempItemInst->count);
+			if (player->inventory->add(pTempItemInst) == false)
 			{
-				shared_ptr<ItemInstance> ingItemInst = nullptr;
-				// do we need to remove a specific aux value?
-				if(pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i]!=Recipes::ANY_AUX_VALUE)
-				{
-					ingItemInst = player->inventory->getResourceItem( pRecipeIngredientsRequired[iRecipe].iIngIDA[i],pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i] );
-					player->inventory->removeResource(pRecipeIngredientsRequired[iRecipe].iIngIDA[i],pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i]);
-				}
-				else
-				{
-					ingItemInst = player->inventory->getResourceItem( pRecipeIngredientsRequired[iRecipe].iIngIDA[i] );
-					player->inventory->removeResource(pRecipeIngredientsRequired[iRecipe].iIngIDA[i]);
-				}
-
-				// 4J Stu - Fix for #13097 - Bug: Milk Buckets are removed when crafting Cake
-				if (ingItemInst != nullptr)
-				{
-					if (ingItemInst->getItem()->hasCraftingRemainingItem())
-					{
-						// replace item with remaining result
-						player->inventory->add(std::make_shared<ItemInstance>(ingItemInst->getItem()->getCraftingRemainingItem()));
-					}
-
-				}
+				// no room in inventory, so throw it down
+				player->drop(pTempItemInst);
 			}
 		}
-
-		// 4J Stu - Fix for #13119 - We should add the item after we remove the ingredients
-		if(player->inventory->add(pTempItemInst)==false )
+		else if (pTempItemInst->id == Item::firework_charge_Id || pTempItemInst->id == Item::fireworks_Id)
 		{
-			// no room in inventory, so throw it down
-			player->drop(pTempItemInst);
-		}
-
-		if( pTempItemInst->id == Item::map_Id )
-		{
-			// 4J Stu - Maps need to have their aux value update, so the client should always be assumed to be wrong
-			// This is how the Java works, as the client also incorrectly predicts the auxvalue of the mapItem
-			vector<shared_ptr<ItemInstance> > items;
-			for (unsigned int i = 0; i < player->containerMenu->slots.size(); i++)
-			{
-				items.push_back(player->containerMenu->slots.at(i)->getItem());
-			}
-			player->refreshContainer(player->containerMenu, &items);
+			CraftingMenu* menu = static_cast<CraftingMenu*>(player->containerMenu);
+			player->openFireworks(menu->getX(), menu->getY(), menu->getZ());
 		}
 		else
 		{
-			// Do same hack as PlayerConnection::handleContainerClick does - do our broadcast of changes just now, but with a hack so it just thinks it has sent
-			// things but hasn't really. This will stop the client getting a message back confirming the current inventory items, which might then arrive
-			// after another local change has been made on the client and be stale.
-			player->ignoreSlotUpdateHack = true;
-			player->containerMenu->broadcastChanges();
-			player->broadcastCarriedItem();
-			player->ignoreSlotUpdateHack = false;
-		}
-	}
 
-	// handle achievements
-	switch(pTempItemInst->id)
-	{
-	case Tile::crafting_table_Id:		player->awardStat(GenericStats::buildWorkbench(),		GenericStats::param_buildWorkbench());		break;
-	case Item::wooden_pickaxe_Id:		player->awardStat(GenericStats::buildPickaxe(),			GenericStats::param_buildPickaxe());		break;
-	case Tile::furnace_Id:			player->awardStat(GenericStats::buildFurnace(),			GenericStats::param_buildFurnace());		break;
-	//case Item::wooden_hoe_Id:			player->awardStat(GenericStats::buildHoe(),				GenericStats::param_buildHoe());			break;
-	case Item::bread_Id:			player->awardStat(GenericStats::makeBread(),			GenericStats::param_makeBread());			break;
-	case Item::cake_Id:				player->awardStat(GenericStats::bakeCake(),				GenericStats::param_bakeCake());			break;
-	case Item::stone_pickaxe_Id:	player->awardStat(GenericStats::buildBetterPickaxe(),	GenericStats::param_buildBetterPickaxe());	break;
-	//case Item::wooden_sword_Id:		player->awardStat(GenericStats::buildSword(),			GenericStats::param_buildSword());			break;
-	case Tile::dispenser_Id:		player->awardStat(GenericStats::dispenseWithThis(),		GenericStats::param_dispenseWithThis());	break;
-	case Tile::enchanting_table_Id:		player->awardStat(GenericStats::enchantments(),			GenericStats::param_enchantments());		break;
-	case Tile::bookshelf_Id:		player->awardStat(GenericStats::bookcase(),				GenericStats::param_bookcase());			break;
+
+			Recipy::INGREDIENTS_REQUIRED& req = pRecipeIngredientsRequired[iRecipe];
+			if (req.iType == RECIPE_TYPE_3x3 && dynamic_cast<CraftingMenu*>(player->containerMenu) == nullptr)
+			{
+				server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 recipe without a crafting bench");
+				return;
+			}
+			for (int i = 0; i < req.iIngC; i++) {
+				int need = req.iIngValA[i];
+				int have = player->inventory->countResource(req.iIngIDA[i], req.iIngAuxValA[i]);
+				if (have < need) {
+					server->warn(L"Player " + player->getName() + L" just tried to craft item " + to_wstring(pTempItemInst->id) + L" with insufficient ingredients");
+					return;
+				}
+			}
+
+			pTempItemInst->onCraftedBy(player->level, dynamic_pointer_cast<Player>(player->shared_from_this()), pTempItemInst->count);
+
+			// and remove those resources from your inventory
+			for (int i = 0; i < pRecipeIngredientsRequired[iRecipe].iIngC; i++)
+			{
+				for (int j = 0; j < pRecipeIngredientsRequired[iRecipe].iIngValA[i]; j++)
+				{
+					shared_ptr<ItemInstance> ingItemInst = nullptr;
+					// do we need to remove a specific aux value?
+					if (pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i] != Recipes::ANY_AUX_VALUE)
+					{
+						ingItemInst = player->inventory->getResourceItem(pRecipeIngredientsRequired[iRecipe].iIngIDA[i], pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i]);
+						player->inventory->removeResource(pRecipeIngredientsRequired[iRecipe].iIngIDA[i], pRecipeIngredientsRequired[iRecipe].iIngAuxValA[i]);
+					}
+					else
+					{
+						ingItemInst = player->inventory->getResourceItem(pRecipeIngredientsRequired[iRecipe].iIngIDA[i]);
+						player->inventory->removeResource(pRecipeIngredientsRequired[iRecipe].iIngIDA[i]);
+					}
+
+					// 4J Stu - Fix for #13097 - Bug: Milk Buckets are removed when crafting Cake
+					if (ingItemInst != nullptr)
+					{
+						if (ingItemInst->getItem()->hasCraftingRemainingItem())
+						{
+							// replace item with remaining result
+							player->inventory->add(std::make_shared<ItemInstance>(ingItemInst->getItem()->getCraftingRemainingItem()));
+						}
+
+					}
+				}
+			}
+
+			// 4J Stu - Fix for #13119 - We should add the item after we remove the ingredients
+			if (player->inventory->add(pTempItemInst) == false)
+			{
+				// no room in inventory, so throw it down
+				player->drop(pTempItemInst);
+			}
+
+			if (pTempItemInst->id == Item::map_Id)
+			{
+				// 4J Stu - Maps need to have their aux value update, so the client should always be assumed to be wrong
+				// This is how the Java works, as the client also incorrectly predicts the auxvalue of the mapItem
+				vector<shared_ptr<ItemInstance> > items;
+				for (unsigned int i = 0; i < player->containerMenu->slots.size(); i++)
+				{
+					items.push_back(player->containerMenu->slots.at(i)->getItem());
+				}
+				player->refreshContainer(player->containerMenu, &items);
+			}
+			else
+			{
+				// Do same hack as PlayerConnection::handleContainerClick does - do our broadcast of changes just now, but with a hack so it just thinks it has sent
+				// things but hasn't really. This will stop the client getting a message back confirming the current inventory items, which might then arrive
+				// after another local change has been made on the client and be stale.
+				player->ignoreSlotUpdateHack = true;
+				player->containerMenu->broadcastChanges();
+				player->broadcastCarriedItem();
+				player->ignoreSlotUpdateHack = false;
+			}
+		}
+
+		// handle achievements
+		switch (pTempItemInst->id)
+		{
+		case Tile::crafting_table_Id:		player->awardStat(GenericStats::buildWorkbench(), GenericStats::param_buildWorkbench());		break;
+		case Item::wooden_pickaxe_Id:		player->awardStat(GenericStats::buildPickaxe(), GenericStats::param_buildPickaxe());		break;
+		case Tile::furnace_Id:			player->awardStat(GenericStats::buildFurnace(), GenericStats::param_buildFurnace());		break;
+			//case Item::wooden_hoe_Id:			player->awardStat(GenericStats::buildHoe(),				GenericStats::param_buildHoe());			break;
+		case Item::bread_Id:			player->awardStat(GenericStats::makeBread(), GenericStats::param_makeBread());			break;
+		case Item::cake_Id:				player->awardStat(GenericStats::bakeCake(), GenericStats::param_bakeCake());			break;
+		case Item::stone_pickaxe_Id:	player->awardStat(GenericStats::buildBetterPickaxe(), GenericStats::param_buildBetterPickaxe());	break;
+			//case Item::wooden_sword_Id:		player->awardStat(GenericStats::buildSword(),			GenericStats::param_buildSword());			break;
+		case Tile::dispenser_Id:		player->awardStat(GenericStats::dispenseWithThis(), GenericStats::param_dispenseWithThis());	break;
+		case Tile::enchanting_table_Id:		player->awardStat(GenericStats::enchantments(), GenericStats::param_enchantments());		break;
+		case Tile::bookshelf_Id:		player->awardStat(GenericStats::bookcase(), GenericStats::param_bookcase());			break;
+		}
+		switch (pTempItemInst->getItem()->getBaseItemType()) {
+		case Item::eBaseItemType_hoe:		player->awardStat(GenericStats::buildHoe(), GenericStats::param_buildHoe());			break;
+		case Item::eBaseItemType_sword:		player->awardStat(GenericStats::buildSword(), GenericStats::param_buildSword());		break;
+		}
+		//}
+		// ELSE The server thinks the client was wrong...
 	}
-	switch (pTempItemInst->getItem()->getBaseItemType()) {
-	case Item::eBaseItemType_hoe:		player->awardStat(GenericStats::buildHoe(), GenericStats::param_buildHoe());			break;
-	case Item::eBaseItemType_sword:		player->awardStat(GenericStats::buildSword(), GenericStats::param_buildSword());		break;
-	}
-	//}
-	// ELSE The server thinks the client was wrong...
 }
 
 

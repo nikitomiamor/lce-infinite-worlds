@@ -50,6 +50,10 @@ class BeetrootTile;
 class MagmaTile;
 class BoneBlockTile;
 class BannerTile;
+class EndRodTile;
+class EndGatewayTile;
+class ChorusPlantTile;
+class ChorusFlowerTile;
 
 class ChunkRebuildData;
 
@@ -207,8 +211,11 @@ public:
 	static const int SHAPE_QUARTZ = 39;
 	static const int SHAPE_THIN_PANE = 40;
 	static const int SHAPE_SLIME = 41;
+	static const int SHAPE_END_ROD = 42;
+	static const int SHAPE_CHORUS_PLANT = 43;
+	static const int SHAPE_CHORUS_FLOWER = 44;
 
-	static const int SHAPE_COUNT = 42;
+	static const int SHAPE_COUNT = 45;
 
 	static  Tile **tiles;
 
@@ -438,18 +445,18 @@ public:
 	static const int jungle_door_Id = 195;
 	static const int acacia_door_Id = 196;
 	static const int dark_oak_door_Id = 197;
-	//end_rod 			198
-	//chorus_plant 		199
-	//chorus_flower 	200
-	//purpur_block      201
-	//purpur_pillar		202
-	//purpur_stairs     203
-	//purpur_double_slab 204
-	//purpur_slab		205
+	static const int end_rod_Id = 198;
+	static const int chorus_plant_Id = 199;
+	static const int chorus_flower_Id = 200;
+	static const int purpur_block_Id = 201;
+	static const int purpur_pillar_Id = 202;
+	static const int purpur_stairs_Id = 203;
+	static const int purpur_double_slab_Id = 204;
+	static const int purpur_slab_Id = 205;
 	static const int end_bricks_Id = 206;
 	static const int beetroots_Id = 207;
 	static const int grass_path_Id = 208;
-	//end_gateway		209
+	static const int end_gateway_Id = 209;
 	static const int frosted_ice_Id = 212;
 	static const int magma_block_Id = 213;
 	static const int nether_wart_block_Id = 214;
@@ -676,6 +683,15 @@ public:
 	static Tile* nether_wart_block;
 	static Tile* red_nether_brick;
 	static BoneBlockTile* bone_block;
+	static EndRodTile* end_rod;
+	static EndGatewayTile* end_gateway;
+	static ChorusPlantTile* chorus_plant;
+	static ChorusFlowerTile* chorus_flower;
+	static Tile* purpur_block;
+	static Tile* purpur_pillar;
+	static Tile* purpur_stairs;
+	static HalfSlabTile* purpurSlab;
+	static HalfSlabTile* purpurSlabHalf;
 	static Tile* seaLantern;
 	static Tile* prismarine;
 
@@ -845,6 +861,7 @@ public:
 	virtual int getPistonPushReaction();
 	virtual float getShadeBrightness(LevelSource *level, int x, int y, int z);	// 4J - brought forward from 1.8.2
 	virtual void fallOn(Level *level, int x, int y, int z, shared_ptr<Entity> entity, float fallDistance);
+	virtual float getFallDamageMultiplier() { return 1.0f; }
 	virtual int cloneTileId(Level *level, int x, int y, int z);
 	virtual int cloneTileData(Level *level, int x, int y, int z);
 	virtual void playerWillDestroy(Level *level, int x, int y, int z, int data, shared_ptr<Player> player);

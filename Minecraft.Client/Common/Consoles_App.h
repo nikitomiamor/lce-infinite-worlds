@@ -111,6 +111,7 @@ public:
 	void			DebugPrintf(const char *szFormat, ...);
 	void			DebugPrintfVerbose(bool bVerbose, const char *szFormat, ...);	// Conditional printf
 	void			DebugPrintf(int user, const char *szFormat, ...);
+	void			DebugPrintIggyf(int user, const char *szFormat, ...);
 
 	static const int USER_NONE = 0;  // disables printf
 	static const int USER_GENERAL = 1;
@@ -578,6 +579,10 @@ public:
 	wstring GetVKReplacement(unsigned int uiVKey, bool override = false);
 	wstring GetIconReplacement(unsigned int uiIcon);
 
+	wchar_t* GetCodeFromColor(eMinecraftColour col);
+	eMinecraftColour GetColorFromCode(wchar_t _char);
+
+
 	float getAppTime() { return m_Time.fAppTime; }
 	void UpdateTrialPausedTimer() { mfTrialPausedTime+= m_Time.fElapsedTime;}
 
@@ -742,6 +747,8 @@ public:
 
 	void			SetResetNether(bool bResetNether) {m_bResetNether=bResetNether;}
 	bool			GetResetNether() {return m_bResetNether;}
+	void			SetResetEnd(bool bResetEnd) {m_bResetEnd=bResetEnd;}
+	bool			GetResetEnd() {return m_bResetEnd;}
 	bool			CanRecordStatsAndAchievements();
 
 	// World seed from png image
@@ -910,6 +917,7 @@ private:
 
 
 	bool m_bResetNether;
+	bool m_bResetEnd;
 	DWORD m_dwRequiredTexturePackID;
 #ifdef _XBOX_ONE
 	vector <PBYTE> m_vTMSPPData;

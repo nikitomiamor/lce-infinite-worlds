@@ -90,3 +90,19 @@ bool HeavyTile::isFree(Level *level, int x, int y, int z)
 void HeavyTile::onLand(Level *level, int xt, int yt, int zt, int data)
 {
 }
+void HeavyTile::animateTick(Level *level, int x, int y, int z, Random *random)
+{
+	if (random->nextInt(16) != 0) return;
+	if (!isFree(level, x, y - 1, z)) return;
+
+	unsigned int colour = getDustColor(level->getData(x, y, z));
+	float r = ((colour >> 16) & 0xff) / 255.0f;
+	float g = ((colour >> 8) & 0xff) / 255.0f;
+	float b = (colour & 0xff) / 255.0f;
+	level->addParticle(eParticleType_fallingDust, x + random->nextFloat(), y - 0.05, z + random->nextFloat(), r, g, b);
+}
+
+unsigned int HeavyTile::getDustColor(int data)
+{
+	return 0xff000000;
+}

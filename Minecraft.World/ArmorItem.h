@@ -89,6 +89,7 @@ public:
 
 	virtual shared_ptr<ItemInstance> use(shared_ptr<ItemInstance> instance, Level* level, shared_ptr<Player> player);
 	virtual int getUseDuration(shared_ptr<ItemInstance> itemInstance);
+	virtual attrAttrModMap *getDefaultAttributeModifiers();
 
 	static Icon *getEmptyIcon(int slot);
 };

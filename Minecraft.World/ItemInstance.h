@@ -137,6 +137,7 @@ public:
 	void setHoverName(const wstring &name);
 	void resetHoverName();
 	bool hasCustomHoverName();
+	vector<wstring> getHUDText();
 	vector<HtmlString> *getHoverText(shared_ptr<Player> player, bool advanced);
 	vector<HtmlString> *getHoverTextOnly(shared_ptr<Player> player, bool advanced); // 4J Added
 	bool isFoil();
@@ -156,6 +157,5 @@ public:
 	// 4J Added
 	void set4JData(int data);
 	int get4JData();
-	bool hasPotionStrengthBar();
 	int GetPotionStrength();
 };

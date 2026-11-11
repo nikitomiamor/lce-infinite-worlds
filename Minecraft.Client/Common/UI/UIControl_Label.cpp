@@ -53,10 +53,14 @@ void UIControl_Label::init(UIString label, int id)
 	value[1].type = IGGY_DATATYPE_number;
 	value[1].number = id;
 
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf(("Initialised with id" + std::to_string(id)).c_str());
+#endif
 	IggyResult out = IggyPlayerCallMethodRS ( m_parentScene->getMovie() , &result, getIggyValuePath() , m_initFunc , 2 , value );
 
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf(("Initialised with result " + std::to_string(out)).c_str());
+#endif
 }
 
 void UIControl_Label::ReInit()
@@ -148,7 +152,9 @@ UIControl_Label::EDirectEditResult UIControl_Label::tickDirectEdit()
     while (g_KBMInput.ConsumeChar(ch))
     {
         iRealWidth = height();
+#ifndef _CONTENT_PACKAGE
         app.DebugPrintf(std::to_string(iRealWidth).c_str());
+#endif
 
         if (ch == 0x08) // Backspace
         {

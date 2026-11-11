@@ -36,7 +36,7 @@ function(configure_compiler_target target)
       $<$<COMPILE_LANGUAGE:CXX>:/GR>
       $<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:/Z7>
       $<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:/Od>
-      $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/O2 /Oi /GT /GF>
+      $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/O2 /Ob2 /Oi /GT /GF>
     )
     target_link_options(${target} PRIVATE
       $<$<CONFIG:Debug>:/DEBUG:FULL /INCREMENTAL:NO>
@@ -53,15 +53,35 @@ function(configure_compiler_target target)
     )
   endif()
 
+  # PGO config
+  set(PGO_MODE "USE" CACHE STRING "PGO mode selection : OFF, GENERATE or USE")
+  set_property(CACHE PGO_MODE PROPERTY STRINGS "OFF" "GENERATE" "USE")
+
   # Clang
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    set(PGO_COMPILE_FLAGS "")
+    set(PGO_LINK_FLAGS "")
+
+    if(PGO_MODE STREQUAL "GENERATE")
+      set(PGO_COMPILE_FLAGS "-fprofile-instr-generate")
+      set(PGO_LINK_FLAGS "-fprofile-instr-generate")
+    elseif(PGO_MODE STREQUAL "USE")
+      set(PGO_COMPILE_FLAGS "-fprofile-instr-use=${CMAKE_SOURCE_DIR}/profiles/minecraft.profdata")
+      set(PGO_LINK_FLAGS "-fprofile-instr-use=${CMAKE_SOURCE_DIR}/profiles/minecraft.profdata")
+    endif()
+
     target_compile_options(${target} PRIVATE
       $<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:-O0 -Wall>
-      $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-O2 -w -flto>
+      $<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:-O3 -w -flto=thin ${PGO_COMPILE_FLAGS}>
     )
     target_link_options(${target} PRIVATE
-      $<$<CONFIG:Release>:-flto>
+      $<$<CONFIG:Release>:-flto=thin ${PGO_LINK_FLAGS}>
     )
+
+    if(PGO_MODE STREQUAL "GENERATE")
+      target_link_libraries(${target} PRIVATE "${CMAKE_SOURCE_DIR}/linux-includes/clang_rt.profile.lib")
+    endif()
+
   endif()
 endfunction()
 
@@ -73,6 +93,7 @@ set(MINECRAFT_SHARED_DEFINES
   _LARGE_WORLDS
   _DEBUG_MENUS_ENABLED
   $<$<CONFIG:Debug>:_DEBUG>
+  $<$<CONFIG:Release>:_CONTENT_PACKAGE>
   _CRT_NON_CONFORMING_SWPRINTFS
   _CRT_SECURE_NO_WARNINGS
   _HAS_STD_BYTE=0

@@ -38,6 +38,7 @@ public:
 		eCreativeInventory_Potions_Level2,
 		eCreativeInventory_Potions_Extended,
 		eCreativeInventory_Potions_Level2_Extended,
+		eCreativeInventory_Potions_TU46,
 		eCreativeInventory_Misc,
 		eCreativeInventory_ArtToolsDecorations,
 		eCreativeInventory_ArtToolsMisc,

@@ -85,7 +85,7 @@ try {
         Get-ChildItem -Path $basePath -Recurse -File | ForEach-Object {
             $fullPath = $_.FullName
 
-            if ($_.Extension -ieq ".pch" -or $_.Extension -ieq ".zip") {
+            if ($_.Extension -in @(".pch", ".zip", ".exp", ".iobj", ".ipdb", ".lib")) {
                 return
             }
 

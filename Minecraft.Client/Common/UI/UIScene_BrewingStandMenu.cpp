@@ -11,6 +11,7 @@ UIScene_BrewingStandMenu::UIScene_BrewingStandMenu(int iPad, void *_initData, UI
 	// Setup all the Iggy references we need for this scene
 	initialiseMovie();
 
+	m_progressBrewingPlateBar.init(L"", 0, 0, BREWING_STAND_MAX_FUEL, 0);
 	m_progressBrewingArrow.init(L"",0,0,PotionBrewing::BREWING_TIME_SECONDS * SharedConstants::TICKS_PER_SECOND,0);
 	m_progressBrewingBubbles.init(L"",0,0,30,0);
 
@@ -32,6 +33,7 @@ UIScene_BrewingStandMenu::UIScene_BrewingStandMenu(int iPad, void *_initData, UI
 	Initialize( initData->iPad, menu, true, BrewingStandMenu::INV_SLOT_START, eSectionBrewingUsing, eSectionBrewingMax );
 
 	m_slotListIngredient.addSlots(BrewingStandMenu::INGREDIENT_SLOT, 1);
+	m_slotBrewingPlate.addSlots(BrewingStandMenu::FUEL_SLOT, 1);
 
 	for(unsigned int i = 0; i < 3; ++i)
 	{
@@ -60,6 +62,7 @@ void UIScene_BrewingStandMenu::handleReload()
 	Initialize( m_iPad, m_menu, true, BrewingStandMenu::INV_SLOT_START, eSectionBrewingUsing, eSectionBrewingMax  );
 
 	m_slotListIngredient.addSlots(BrewingStandMenu::INGREDIENT_SLOT, 1);
+	m_slotBrewingPlate.addSlots(BrewingStandMenu::FUEL_SLOT, 1);
 
 	for(unsigned int i = 0; i < 3; ++i)
 	{
@@ -70,6 +73,8 @@ void UIScene_BrewingStandMenu::handleReload()
 void UIScene_BrewingStandMenu::tick()
 {
 	m_progressBrewingArrow.setProgress( m_brewingStand->getBrewTime() );
+	m_progressBrewingPlateBar.setProgress( m_brewingStand->getBrewFuel() );
+	m_progressBrewingPlateBar.showBar(true);
 
 	int value = 0;
 	int bubbleStep = (m_brewingStand->getBrewTime() / 2) % 7;
@@ -118,6 +123,9 @@ int UIScene_BrewingStandMenu::getSectionColumns(ESceneSection eSection)
 	case eSectionBrewingIngredient:
 		cols = 1;
 		break;
+	case eSectionBrewingPlate:
+		cols = 1;
+		break;
 	case eSectionBrewingInventory:
 		cols = 9;
 		break;
@@ -146,6 +154,9 @@ int UIScene_BrewingStandMenu::getSectionRows(ESceneSection eSection)
 		rows = 1;
 		break;
 	case eSectionBrewingIngredient:
+		rows = 1;
+		break;
+	case eSectionBrewingPlate:
 		rows = 1;
 		break;
 	case eSectionBrewingInventory:
@@ -180,6 +191,10 @@ void UIScene_BrewingStandMenu::GetPositionOfSection( ESceneSection eSection, UIV
 	case eSectionBrewingIngredient:
 		pPosition->x = m_slotListIngredient.getXPos();
 		pPosition->y = m_slotListIngredient.getYPos();
+		break;
+	case eSectionBrewingPlate:
+		pPosition->x = m_slotBrewingPlate.getXPos();
+		pPosition->y = m_slotBrewingPlate.getYPos();
 		break;
 	case eSectionBrewingInventory:
 		pPosition->x = m_slotListInventory.getXPos();
@@ -216,6 +231,10 @@ void UIScene_BrewingStandMenu::GetItemScreenData( ESceneSection eSection, int iI
 	case eSectionBrewingIngredient:
 		sectionSize.x = m_slotListIngredient.getWidth();
 		sectionSize.y = m_slotListIngredient.getHeight();
+		break;
+	case eSectionBrewingPlate:
+		sectionSize.x = m_slotBrewingPlate.getWidth();
+		sectionSize.y = m_slotBrewingPlate.getHeight();
 		break;
 	case eSectionBrewingInventory:
 		sectionSize.x = m_slotListInventory.getWidth();
@@ -264,6 +283,9 @@ void UIScene_BrewingStandMenu::setSectionSelectedSlot(ESceneSection eSection, in
 	case eSectionBrewingIngredient:
 		slotList = &m_slotListIngredient;
 		break;
+	case eSectionBrewingPlate:
+		slotList = &m_slotBrewingPlate;
+		break;
 	case eSectionBrewingInventory:
 		slotList = &m_slotListInventory;
 		break;
@@ -294,6 +316,9 @@ UIControl *UIScene_BrewingStandMenu::getSection(ESceneSection eSection)
 		break;
 	case eSectionBrewingIngredient:
 		control = &m_slotListIngredient;
+		break;
+	case eSectionBrewingPlate:
+		control = &m_slotBrewingPlate;
 		break;
 	case eSectionBrewingInventory:
 		control = &m_slotListInventory;

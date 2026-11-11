@@ -1844,7 +1844,9 @@ void UIScene_SkinSelectMenu::HandleDLCMountingComplete()
 #ifdef __PSVITA__
 	EnterCriticalSection(&m_DLCInstallCS);	// to prevent a race condition between the install and the mounted callback
 #endif
+#ifndef _CONTENT_PACKAGE
 	app.DebugPrintf(4,"UIScene_SkinSelectMenu::HandleDLCMountingComplete\n");
+#endif
 	m_controlTimer.setVisible( false );
 	m_controlIggyCharacters.setVisible( true );
 	//m_controlSkinNamePlate.setVisible( true );

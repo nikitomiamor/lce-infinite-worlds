@@ -84,6 +84,7 @@
 #include "UIScene_SettingsOptionsMenu.h"
 #include "UIScene_SettingsAudioMenu.h"
 #include "UIScene_SettingsGraphicsMenu.h"
+#include "UIScene_SettingsPostProcessingMenu.h"
 #include "UIScene_SettingsUIMenu.h"
 #include "UIScene_SkinSelectMenu.h"
 #include "UIScene_HowToPlayMenu.h"

@@ -9,9 +9,21 @@ public:
 	eINSTANCEOF GetType() { return eTYPE_SNOWMAN; }
 	static Entity *create(Level *level) { return new SnowMan(level); }
 
+	static const int DATA_PUMPKIN_ID = 16;
+
 public:
 	SnowMan(Level *level);
 	virtual bool useNewAi();
+	bool hasPumpkin();
+	void setPumpkin(bool pumpkin);
+	virtual bool mobInteract(shared_ptr<Player> player);
+	virtual void addAdditonalSaveData(CompoundTag *tag);
+	virtual void readAdditionalSaveData(CompoundTag *tag);
+
+protected:
+	virtual void defineSynchedData();
+
+public:
 
 protected:
 	virtual void registerAttributes();

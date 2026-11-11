@@ -13,6 +13,7 @@ UIScene_SettingsMenu::UIScene_SettingsMenu(int iPad, void *initData, UILayer *pa
 	m_buttons[BUTTON_ALL_OPTIONS].init(IDS_OPTIONS,BUTTON_ALL_OPTIONS);
 	m_buttons[BUTTON_ALL_AUDIO].init(IDS_AUDIO,BUTTON_ALL_AUDIO);
 	m_buttons[BUTTON_ALL_GRAPHICS].init(IDS_GRAPHICS,BUTTON_ALL_GRAPHICS);
+	m_buttons[BUTTON_ALL_POSTPROCESSING].init(IDS_POSTPROCESSING,BUTTON_ALL_POSTPROCESSING);
 	m_buttons[BUTTON_ALL_UI].init(IDS_USER_INTERFACE,BUTTON_ALL_UI);
 	m_buttons[BUTTON_ALL_RESETTODEFAULTS].init(IDS_RESET_TO_DEFAULTS,BUTTON_ALL_RESETTODEFAULTS);
 
@@ -20,6 +21,7 @@ UIScene_SettingsMenu::UIScene_SettingsMenu(int iPad, void *initData, UILayer *pa
 	{
 		removeControl( &m_buttons[BUTTON_ALL_AUDIO], bNotInGame);
 		removeControl( &m_buttons[BUTTON_ALL_GRAPHICS], bNotInGame);
+		removeControl( &m_buttons[BUTTON_ALL_POSTPROCESSING], bNotInGame);
 	}
 
 	doHorizontalResizeCheck();
@@ -55,6 +57,7 @@ void UIScene_SettingsMenu::handleReload()
 	{
 		removeControl( &m_buttons[BUTTON_ALL_AUDIO], bNotInGame);
 		removeControl( &m_buttons[BUTTON_ALL_GRAPHICS], bNotInGame);
+		removeControl( &m_buttons[BUTTON_ALL_POSTPROCESSING], bNotInGame);
 	}
 
 	doHorizontalResizeCheck();
@@ -128,6 +131,9 @@ void UIScene_SettingsMenu::handlePress(F64 controlId, F64 childId)
 		break;
 	case BUTTON_ALL_GRAPHICS:
 		ui.NavigateToScene(m_iPad, eUIScene_SettingsGraphicsMenu);
+		break;
+	case BUTTON_ALL_POSTPROCESSING:
+		ui.NavigateToScene(m_iPad, eUIScene_SettingsPostProcessingMenu);
 		break;
 	case BUTTON_ALL_UI:
 		ui.NavigateToScene(m_iPad, eUIScene_SettingsUIMenu);

@@ -112,6 +112,15 @@ set(ASSET_FOLDER_PAIRS
 )
 setup_asset_folder_copy(Minecraft.Client "${ASSET_FOLDER_PAIRS}")
 
+set(SDL3_RUNTIME_DLL "${CMAKE_CURRENT_SOURCE_DIR}/${PLATFORM_NAME}/4JLibs/sdl/lib/x64/SDL3.dll")
+if(EXISTS "${SDL3_RUNTIME_DLL}")
+  add_custom_command(TARGET Minecraft.Client POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SDL3_RUNTIME_DLL}" "$<TARGET_FILE_DIR:Minecraft.Client>"
+    COMMENT "Copying SDL3.dll into build folder..."
+    VERBATIM
+  )
+endif()
+
 if(PLATFORM_NAME STREQUAL "Windows64")
   file(GLOB_RECURSE PANORAMA_XML_ASSETS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/${PLATFORM_NAME}Media/**/panorama.xml"

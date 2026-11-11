@@ -197,6 +197,25 @@ const wchar_t *Textures::preLoaded[TN_COUNT] =
 	L"mob/bear/polarbear",
 	L"mob/banner/banner_base",
 
+	L"item/spectral_arrow",
+	L"item/tipped_arrow",
+	L"item/boat/boat_oak",
+	L"item/boat/boat_spruce",
+	L"item/boat/boat_birch",
+	L"item/boat/boat_jungle",
+	L"item/boat/boat_acacia",
+	L"item/boat/boat_darkoak",
+	L"mob/skeleton/stray",
+	L"mob/skeleton/stray_overlay",
+	L"mob/zombie/husk",
+	L"mob/shulker/endergolem",
+	L"mob/shulker/spark",
+	L"mob/zombie_villager/zombie_farmer",
+	L"mob/zombie_villager/zombie_librarian",
+	L"mob/zombie_villager/zombie_priest",
+	L"mob/zombie_villager/zombie_smith",
+	L"mob/zombie_villager/zombie_butcher",
+
 #ifdef _LARGE_WORLDS
 	L"misc/additionalmapicons",
 #endif

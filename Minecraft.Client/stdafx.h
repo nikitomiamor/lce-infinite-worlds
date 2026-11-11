@@ -351,14 +351,15 @@ typedef XUID GameSessionUID;
 
 
 
-#include "Logger.h"
+#include "Windows64/CrashHandler.h"
+
 #ifndef _FINAL_BUILD
 #undef OutputDebugString
 #undef OutputDebugStringA
 #undef OutputDebugStringW
-#define OutputDebugStringA(s) Logger::interceptA(s)
-#define OutputDebugStringW(s) Logger::interceptW(s)
-#define OutputDebugString(s)  Logger::interceptW(s)
+#define OutputDebugStringA(s) CrashHandler::interceptA(s)
+#define OutputDebugStringW(s) CrashHandler::interceptW(s)
+#define OutputDebugString(s)  CrashHandler::interceptW(s)
 #endif
 
 #ifdef _FINAL_BUILD

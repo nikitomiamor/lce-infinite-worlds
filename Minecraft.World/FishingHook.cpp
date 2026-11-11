@@ -8,6 +8,7 @@
 #include "net.minecraft.world.entity.item.h"
 #include "net.minecraft.world.entity.h"
 #include "net.minecraft.world.damagesource.h"
+#include "net.minecraft.world.effect.h"
 #include "com.mojang.nbt.h"
 #include "FishingHook.h"
 #include "SoundTypes.h"
@@ -117,8 +118,10 @@ FishingHook::FishingHook(Level *level,  std::shared_ptr<Player> mob) : Entity( l
 void FishingHook::getEnchantLevels() {
 	if (this->owner == nullptr) return;
 	std::shared_ptr<ItemInstance> fishing_rod = owner->getSelectedItem();
-	// TODO; Account for luck effect once implemented.
 	this->luckLevel = EnchantmentHelper::getEnchantmentLevel(65, fishing_rod); // Luck of the sea
+	if (MobEffectInstance *luck = owner->getEffect(MobEffect::luck)) this->luckLevel += luck->getAmplifier() + 1;
+	if (MobEffectInstance *unluck = owner->getEffect(MobEffect::unluck)) this->luckLevel -= unluck->getAmplifier() + 1;
+	if (this->luckLevel < 0) this->luckLevel = 0;
 	this->lureLevel = EnchantmentHelper::getEnchantmentLevel(64, fishing_rod); // Lure
 }
 
@@ -280,7 +283,7 @@ void FishingHook::tick()
 	for (auto it = objects->begin(); it != objects->end(); it++)
 	{
 		std::shared_ptr<Entity> e = *it; // objects->at(i);
-		if (!e->isPickable() || (e == owner && flightTime < 5)) continue;
+		if ((!e->isPickable() && !e->instanceof(eTYPE_ITEMENTITY)) || (e == owner && flightTime < 5)) continue;
 
 		float rr = 0.3f;
 		AABB *bb = e->bb->grow(rr, rr, rr);
@@ -310,10 +313,8 @@ void FishingHook::tick()
 			// 4J Stu Move fix for : fix for #48587 - CRASH: Code: Gameplay: Hitting another player with the fishing bobber crashes the game. [Fishing pole, line]
 			// Incorrect dynamic_pointer_cast used around the shared_from_this()
 			DamageSource *damageSource = DamageSource::thrown(shared_from_this(), owner);
-			if (res->entity->hurt(damageSource, 0))
-			{
-				hookedIn = res->entity;
-			}
+			res->entity->hurt(damageSource, 0);
+			hookedIn = res->entity;
 			delete damageSource;
 		}
 		else
@@ -611,12 +612,12 @@ int FishingHook::retrieve()
 		double ya = owner->y - y;
 		double za = owner->z - z;
 
-		double dist = sqrt(xa * xa + ya * ya + za * za);
 		double speed = 0.1;
 		hookedIn->xd += xa * speed;
-		hookedIn->yd += ya * speed + sqrt(dist) * 0.08;
+		hookedIn->yd += ya * speed;
 		hookedIn->zd += za * speed;
-		dmg = 3;
+		hookedIn->hurtMarked = true;
+		dmg = hookedIn->instanceof(eTYPE_ITEMENTITY) ? 3 : 5;
 	}
 	else if (nibble > 0)
 	{

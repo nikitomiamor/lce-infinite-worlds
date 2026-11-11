@@ -80,6 +80,7 @@ protected:
 		eSectionBrewingBottle2,
 		eSectionBrewingBottle3,
 		eSectionBrewingIngredient,
+		eSectionBrewingPlate,
 		eSectionBrewingMax,
 
 		eSectionAnvilUsing,

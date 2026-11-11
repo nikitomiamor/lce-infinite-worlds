@@ -26,7 +26,7 @@ bool ElytraItem::TestUse(shared_ptr<ItemInstance> instance, Level* level, shared
 shared_ptr<ItemInstance> ElytraItem::use(shared_ptr<ItemInstance> instance, Level* level, shared_ptr<Player> player)
 {
     // Play cloth armor equip sound (range 194–199)
-    player->playSound(194, 0.5f, 1.0f);
+    player->playSound(eSoundType_ITEM_ARMOR_equipLeather1 + random->nextInt(6), 1.0f, 1.0f);
 
     return instance;
 }

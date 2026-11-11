@@ -15,6 +15,7 @@ enum eATTRIBUTE_ID
 
 	// 1.8+
 	// New attributes go here
+	eAttributeId_GENERIC_ARMOR,
 
 	eAttributeId_COUNT
 };

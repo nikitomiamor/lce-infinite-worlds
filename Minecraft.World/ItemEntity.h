@@ -33,6 +33,7 @@ public:
 	
 	ItemEntity(Level *level, double x, double y, double z);
 	ItemEntity(Level *level, double x, double y, double z, shared_ptr<ItemInstance> item);
+	virtual ~ItemEntity();
 
 protected:
 	virtual bool makeStepSound();

@@ -582,6 +582,19 @@ void PreStitchedTextureMap::loadUVs()
 		ADD_ICON(13,	 13, L"prismarineShard");
 		ADD_ICON(0, 15, L"elytra");
 		ADD_ICON(1, 15, L"broken_elytra");
+		ADD_ICON(2, 15, L"chorus_fruit");
+		ADD_ICON(3, 15, L"chorus_fruit_popped");
+		ADD_ICON(2, 6, L"end_crystal");
+		ADD_ICON(9, 1, L"spectral_arrow");
+		ADD_ICON(10, 1, L"tipped_arrow_base");
+		ADD_ICON(10, 2, L"dragon_breath");
+		ADD_ICON(11, 1, L"tipped_arrow_head");
+		ADD_ICON(11, 2, L"potion_bottle_lingering");
+		ADD_ICON(13, 8, L"acacia_boat");
+		ADD_ICON(13, 9, L"birch_boat");
+		ADD_ICON(13, 10, L"dark_oak_boat");
+		ADD_ICON(13, 11, L"jungle_boat");
+		ADD_ICON(13, 12, L"spruce_boat");
 
 		ADD_ICON_WITH_NAME(14,	7,	L"compassP0", L"compass") // 4J Added
 		ADD_ICON_WITH_NAME(14,	8,	L"compassP1", L"compass") // 4J Added
@@ -1084,6 +1097,14 @@ void PreStitchedTextureMap::loadUVs()
 		ADD_ICON(23, 8,  L"end_bricks");
 		ADD_ICON(26, 1,  L"bone_block_top");
 		ADD_ICON(26, 0,  L"bone_block_side");
+
+		ADD_ICON(24, 5, L"purpur_block");
+		ADD_ICON(24, 6, L"purpur_pillar");
+		ADD_ICON(24, 7, L"purpur_pillar_top");
+		ADD_ICON(24, 8, L"end_rod");
+		ADD_ICON(23, 5, L"chorus_flower");
+		ADD_ICON(23, 6, L"chorus_flower_dead");
+		ADD_ICON(23, 7, L"chorus_flower_plant");
 
 		ADD_ICON(25, 0,  L"beetroots_stage_0");
 		ADD_ICON(25, 1,  L"beetroots_stage_1");

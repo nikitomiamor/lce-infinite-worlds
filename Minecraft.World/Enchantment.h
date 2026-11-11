@@ -91,8 +91,12 @@ public:
 	virtual HtmlString getFullname(int level);
 	virtual bool canEnchant(shared_ptr<ItemInstance> item);
 	// 4J Added
-	wstring getLevelString(int level);
+	std::wstring integerToRoman(int n);
+	std::wstring getLevelString(int level);
+
+	static std::wstring getEnchantmentName(Enchantment *e, int level);
+	static int getEnchantmentIdByCanonicalName(const std::wstring &name);
 
 private:
-	
+
 };

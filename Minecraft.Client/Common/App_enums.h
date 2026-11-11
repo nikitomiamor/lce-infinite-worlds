@@ -80,6 +80,7 @@ enum eXuiAction
 	eAppAction_OptionsSaveNoSpace,
 #endif
 	eAppAction_DebugText,
+	eAppAction_AutosaveComplete,
 
 };
 
@@ -196,6 +197,14 @@ enum eGameSetting
 
 	// custom
 	eGameSetting_PassiveChunkLoading,
+
+	eGameSetting_Bloom_Toggle,
+	eGameSetting_DynamicLighting_Toggle,
+
+	eGameSetting_FXAA_Toggle,
+	eGameSetting_FXAA_Strength,
+	eGameSetting_MipMap_Toggle,
+	eGameSetting_MipMap_Strength,
 };
 
 
@@ -413,6 +422,10 @@ enum eMinecraftColour
 	eMinecraftColour_Effect_HealthBoost,
 	eMinecraftColour_Effect_Absoprtion,
 	eMinecraftColour_Effect_Saturation,
+	eMinecraftColour_Effect_Glowing,
+	eMinecraftColour_Effect_Levitation,
+	eMinecraftColour_Effect_Luck,
+	eMinecraftColour_Effect_BadLuck,
 
 	eMinecraftColour_Potion_BaseColour,
 
@@ -572,6 +585,15 @@ enum eMinecraftColour
 
 	eMinecraftColour_Mob_PolarBear_Colour1,
 	eMinecraftColour_Mob_PolarBear_Colour2,
+	eMinecraftColour_Mob_SkeletonHorse_Colour1,
+	eMinecraftColour_Mob_SkeletonHorse_Colour2,
+	eMinecraftColour_Mob_Stray_Colour1,
+	eMinecraftColour_Mob_Stray_Colour2,
+	eMinecraftColour_Mob_Husk_Colour1,
+	eMinecraftColour_Mob_Husk_Colour2,
+	eMinecraftColour_Mob_Shulker_Colour1,
+	eMinecraftColour_Mob_Shulker_Colour2,
+	eMinecraftColour_Mob_Shulker_Shell,
 
 	eMinecraftColour_COUNT,
 };

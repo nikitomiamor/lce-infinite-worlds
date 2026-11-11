@@ -104,12 +104,6 @@ namespace ServerRuntime
 		int rateLimitWindowSeconds;
 		/** `max-pending-connections` — max simultaneous pending (pre-login) connections */
 		int maxPendingConnections;
-		/** `require-challenge-token` — reserved for future protocol extension (not yet enforced) */
-		bool requireChallengeToken;
-		/** `enable-stream-cipher` — enable XOR stream cipher for traffic obfuscation */
-		bool enableStreamCipher;
-		/** `require-secure-client` — kick clients that do not complete the cipher handshake */
-		bool requireSecureClient;
 		/** `proxy-protocol` — parse PROXY protocol v1 headers from TCP tunnel (e.g. playit.gg) */
 		bool proxyProtocol;
 

@@ -14,6 +14,7 @@ public:
 	virtual int convertBlockStateToLegacyData(BlockState *state) override;
 	virtual Tile::BlockState getBlockState(LevelSource *level, int x, int y, int z) override;
 	virtual Tile::BlockState getBlockState(int data);
+	virtual float getFallDamageMultiplier() { return 0.2f; }
 
 protected:
 	Icon *getTypeTexture(int type);

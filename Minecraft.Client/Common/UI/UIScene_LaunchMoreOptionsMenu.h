@@ -20,6 +20,7 @@ private:
 		eLaunchCheckbox_TNT,
 		eLaunchCheckbox_HostPrivileges,
 		eLaunchCheckbox_ResetNether,
+		eLaunchCheckbox_ResetEnd,
 		eLaunchCheckbox_Structures,
 		eLaunchCheckbox_FlatWorld,
 		eLaunchCheckbox_BonusChest,
@@ -105,6 +106,7 @@ private:
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_FlatWorld], "CheckboxFlatWorld")
 
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_ResetNether], "CheckboxResetNether")
+			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_ResetEnd], "CheckboxResetEnd")
 
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_DisableSaving], "CheckboxDisableSaving")
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_TrustSystem], "CheckboxTrustSystem")

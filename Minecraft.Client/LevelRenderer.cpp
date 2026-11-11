@@ -5,6 +5,7 @@
 #include "Tesselator.h"
 #include "Chunk.h"
 #include "EntityRenderDispatcher.h"
+#include "BoatRenderer.h"
 #include "TileEntityRenderDispatcher.h"
 #include "DistanceChunkSorter.h"
 #include "DirtyChunkSorter.h"
@@ -40,6 +41,8 @@
 #include "DripParticle.h"
 #include "EchantmentTableParticle.h"
 #include "DragonBreathParticle.h"
+#include "EndRodParticle.h"
+#include "FallingDustParticle.h"
 #include "FireworksParticles.h"
 #include "Lighting.h"
 #include "Options.h"
@@ -65,7 +68,7 @@
 #include "../Minecraft.World/SoundTypes.h"
 #include "FrustumCuller.h"
 #include "../Minecraft.World/BasicTypeContainers.h"
-#include "Common/UI/UIScene_SettingsGraphicsMenu.h"	
+#include "Common/UI/UIScene_SettingsGraphicsMenu.h"
 #include "ParticleUtils.h"
 #include <unordered_set>
 
@@ -583,6 +586,8 @@ void LevelRenderer::renderEntities(Vec3 *cam, Culler *culler, float a)
 	mc->gameRenderer->turnOnLightLayer(a);		// 4J - brought forward from 1.8.2
 
 	vector<shared_ptr<Entity> > entities = level[playerIndex]->getAllEntities();
+	vector<shared_ptr<Entity> > glowingEntities;
+	vector<shared_ptr<Entity> > secondPassBoats;
 	totalEntities = static_cast<int>(entities.size());
 
 	for (auto& entity : level[playerIndex]->globalEntities)
@@ -621,7 +626,51 @@ void LevelRenderer::renderEntities(Vec3 *cam, Culler *culler, float a)
 			}
 			renderedEntities++;
 			EntityRenderDispatcher::instance->render(entity, a);
+			if (entity->isGlowing()) glowingEntities.push_back(entity);
+			if (entity->instanceof(eTYPE_BOAT)) secondPassBoats.push_back(entity);
 		}
+	}
+
+	if (!secondPassBoats.empty())
+	{
+		BoatRenderer::s_secondPass = true;
+		for (auto& boat : secondPassBoats) EntityRenderDispatcher::instance->render(boat, a);
+		BoatRenderer::s_secondPass = false;
+	}
+
+	if (!glowingEntities.empty())
+	{
+		const float rimScale = 1.08f;
+
+		EntityRenderer::solidColourPass = true;
+		glDisable(GL_DEPTH_TEST);
+		glDepthMask(false);
+		glDisable(GL_LIGHTING);
+		for (auto& entity : glowingEntities)
+		{
+			float cx = static_cast<float>(entity->xOld + (entity->x - entity->xOld) * a - EntityRenderDispatcher::xOff);
+			float cy = static_cast<float>(entity->yOld + (entity->y - entity->yOld) * a - EntityRenderDispatcher::yOff) + entity->bbHeight * 0.5f;
+			float cz = static_cast<float>(entity->zOld + (entity->z - entity->zOld) * a - EntityRenderDispatcher::zOff);
+			glPushMatrix();
+			glTranslatef(cx, cy, cz);
+			glScalef(rimScale, rimScale, rimScale);
+			glTranslatef(-cx, -cy, -cz);
+			glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+			EntityRenderDispatcher::instance->render(entity, a);
+			glPopMatrix();
+		}
+		EntityRenderer::solidColourPass = false;
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(true);
+		glDepthFunc(GL_LEQUAL);
+		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+
+		EntityRenderer::skipPostRender = true;
+		for (auto& entity : glowingEntities)
+		{
+			EntityRenderDispatcher::instance->render(entity, a);
+		}
+		EntityRenderer::skipPostRender = false;
 	}
 
 	Lighting::turnOn();
@@ -2584,23 +2633,35 @@ void LevelRenderer::setTilesDirty(int x0, int y0, int z0, int x1, int y1, int z1
 	setDirty(x0 - 1, y0 - 1, z0 - 1, x1 + 1, y1 + 1, z1 + 1, level);
 }
 
-bool inline clip(float *bb, float *frustum)
+static const unsigned char K_CORNER_LUT[8][3] = {
+    {0, 1, 2},
+    {3, 1, 2},
+    {0, 4, 2},
+    {3, 4, 2},
+    {0, 1, 5},
+    {3, 1, 5},
+    {0, 4, 5},
+    {3, 4, 5}
+};
+
+bool inline clip(const float * __restrict bb, const float * __restrict planes, const unsigned char * __restrict masks)
 {
-	for (int i = 0; i < 6; ++i, frustum += 4)
-	{
-		if (frustum[0] * (bb[0]) + frustum[1] * (bb[1]) + frustum[2] * (bb[2]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[3]) + frustum[1] * (bb[1]) + frustum[2] * (bb[2]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[0]) + frustum[1] * (bb[4]) + frustum[2] * (bb[2]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[3]) + frustum[1] * (bb[4]) + frustum[2] * (bb[2]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[0]) + frustum[1] * (bb[1]) + frustum[2] * (bb[5]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[3]) + frustum[1] * (bb[1]) + frustum[2] * (bb[5]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[0]) + frustum[1] * (bb[4]) + frustum[2] * (bb[5]) + frustum[3] > 0) continue;
-		if (frustum[0] * (bb[3]) + frustum[1] * (bb[4]) + frustum[2] * (bb[5]) + frustum[3] > 0) continue;
+    // bb[0]=x0, bb[1]=y0, bb[2]=z0
+    // bb[3]=x1, bb[4]=y1, bb[5]=z1
+    for (int i = 0; i < 6; i++, planes += 4)
+    {
+        float A = planes[0];
+        float B = planes[1];
+        float C = planes[2];
+        float D = planes[3];
 
-		return false;
-	}
+        const unsigned char* idx = K_CORNER_LUT[masks[i]];
 
-	return true;
+        if (A * bb[idx[0]] + B * bb[idx[1]] + C * bb[idx[2]] + D <= 0.0f)
+            return false;
+    }
+
+    return true;
 }
 
 #ifdef __PS3__
@@ -2680,103 +2741,118 @@ void LevelRenderer::waitForCull_SPU()
 }
 #endif // __PS3__
 
+/* Anaël: Rewriting the culler for better performance:
+ * Note before starting: I chose to use a translator since English isn't my native language and I still lack the technical terminology (even in my own language, actually);
+ * If I've made any mistakes in the comments, feel free to correct them, I won't be offended :)
+ *
+ * The most interesting optimizations are found in the "clip" function.
+ * The original implementation tests the AABB's 8 vertices against each of the 6 frustum planes.
+ *
+ * My implementation uses the sign of each plane's normal to directly select the AABB vertex that maximizes the plane equation.
+ * Only this vertex needs to be tested; if it lies outside the plane, then the entire AABB is outside.
+ * This reduces the worst-case scenario to 6 plane equation evaluations—one equation per plane.
+ *
+ * As a bonus, I use a lookup table (K_CORNER_LUT) to avoid conditional branching when selecting the vertex, nothing much really.
+ */
+
 void LevelRenderer::cull(Culler *culler, float a)
 {
-	int playerIndex = mc->player->GetXboxPad();	// 4J added
+    int playerIndex = mc->player->GetXboxPad();
 
 #if defined __PS3__ && !defined DISABLE_SPU_CODE
-	cull_SPU(playerIndex, culler, a);
-	return;
-#endif // __PS3__
+    cull_SPU(playerIndex, culler, a);
+    return;
+#endif
 
+    FrustumCuller *fc = static_cast<FrustumCuller *>(culler);
+    FrustumData *fd = fc->frustum;
 
-	FrustumCuller *fc = static_cast<FrustumCuller *>(culler);
-	FrustumData *fd = fc->frustum;
-	float fdraw[6 * 4];
-	for( int i = 0; i < 6; i++ )
-	{
-		double fx = fd->m_Frustum[i][0];
-		double fy = fd->m_Frustum[i][1];
-		double fz = fd->m_Frustum[i][2];
-		fdraw[i * 4 + 0] = static_cast<float>(fx);
-		fdraw[i * 4 + 1] = static_cast<float>(fy);
-		fdraw[i * 4 + 2] = static_cast<float>(fz);
-		fdraw[i * 4 + 3] = static_cast<float>(fd->m_Frustum[i][3] + (fx * -fc->xOff) + (fy * -fc->yOff) + (fz * -fc->zOff));
-	}
+    float fdraw[6 * 4];
+    unsigned char planeMasks[6];
 
-	int vis = 0;
-	int total = 0;
-	int numWrong = 0;
+    for( int i = 0; i < 6; i++ )
+    {
+        double fx = fd->m_Frustum[i][0];
+        double fy = fd->m_Frustum[i][1];
+        double fz = fd->m_Frustum[i][2];
 
-	// Reset visible chunk lists for this frame
-	visibleCount_layer0 = 0;
-	visibleCount_layer1 = 0;
-	visibleCount_layer2 = 0;
-	visibleCount_layer3 = 0;
+        fdraw[i * 4 + 0] = (float)fx;
+        fdraw[i * 4 + 1] = (float)fy;
+        fdraw[i * 4 + 2] = (float)fz;
+        fdraw[i * 4 + 3] = (float)(fd->m_Frustum[i][3] + ( fx * -fc->xOff ) + ( fy * - fc->yOff ) + ( fz * -fc->zOff ));
 
-	// Column-level frustum culling: test one AABB per XZ column before testing individual Y chunks.
-	// At dist 64 this reduces ~278K clip() calls to ~17K column tests + per-chunk tests only for visible columns.
-	for (int x = 0; x < xChunks; x++)
-	{
-		for (int z = 0; z < zChunks; z++)
-		{
-			// Build column AABB from bottom and top chunks in this column
-			ClipChunk *bottomChunk = &chunks[playerIndex][(z * yChunks + 0) * xChunks + x];
-			ClipChunk *topChunk = &chunks[playerIndex][(z * yChunks + (yChunks - 1)) * xChunks + x];
-			float columnAABB[6] = {
-				bottomChunk->aabb[0], bottomChunk->aabb[1], bottomChunk->aabb[2],  // minX, minY, minZ
-				bottomChunk->aabb[3], topChunk->aabb[4],    bottomChunk->aabb[5]   // maxX, maxY(top), maxZ
-			};
+        // pre-calculate sign masks for K_CORNER_LUT
+        planeMasks[i] = ((fx >= 0.0) ? 1 : 0) |
+                        ((fy >= 0.0) ? 2 : 0) |
+                        ((fz >= 0.0) ? 4 : 0);
+    }
 
-			// Test entire column against frustum
-			if (!clip(columnAABB, fdraw))
-			{
-				// Entire column outside frustum — mark all Y chunks invisible
-				for (int y = 0; y < yChunks; y++)
-				{
-					ClipChunk *pClipChunk = &chunks[playerIndex][(z * yChunks + y) * xChunks + x];
-					pClipChunk->visible = false;
-				}
-				continue;
-			}
+    int vis = 0;
+    int total = 0;
 
-			// Column is (partially) in frustum — test individual chunks
-			for (int y = 0; y < yChunks; y++)
-			{
-				ClipChunk *pClipChunk = &chunks[playerIndex][(z * yChunks + y) * xChunks + x];
-				unsigned char flags = pClipChunk->globalIdx == -1 ? 0 : globalChunkFlags[ pClipChunk->globalIdx ];
+    visibleCount_layer0 = 0;
+    visibleCount_layer1 = 0;
+    visibleCount_layer2 = 0;
+    visibleCount_layer3 = 0;
 
-				bool clipres = clip(pClipChunk->aabb, fdraw);
+    for (int x = 0; x < xChunks; x++)
+    {
+        for (int z = 0; z < zChunks; z++)
+        {
+            ClipChunk *bottomChunk = &chunks[playerIndex][(z * yChunks + 0) * xChunks + x];
+            ClipChunk *topChunk = &chunks[playerIndex][(z * yChunks + (yChunks - 1)) * xChunks + x];
 
-				if ( (flags & CHUNK_FLAG_COMPILED ) && ( ( flags & CHUNK_FLAG_EMPTYBOTH ) != CHUNK_FLAG_EMPTYBOTH ) )
-				{
-					pClipChunk->visible = clipres;
-					if( pClipChunk->visible ) vis++;
-					total++;
-				}
-				else if (clipres)
-				{
-					pClipChunk->visible = true;
-				}
-				else
-				{
-					pClipChunk->visible = false;
-				}
+            float columnAABB[6] = {
+                bottomChunk->aabb[0], bottomChunk->aabb[1], bottomChunk->aabb[2],
+                bottomChunk->aabb[3], topChunk->aabb[4],    bottomChunk->aabb[5]
+            };
 
-				// Build compact visible chunk lists for renderChunks()
-				if (pClipChunk->visible && pClipChunk->globalIdx != -1 && visibleLists_layer0 != nullptr)
-				{
-					int list = pClipChunk->globalIdx * CHUNK_RENDER_LAYERS + chunkLists;
-					if (!((flags & CHUNK_FLAG_EMPTY0) == CHUNK_FLAG_EMPTY0))
-						visibleLists_layer0[visibleCount_layer0++] = list;
-					if (!((flags & CHUNK_FLAG_EMPTY1) == CHUNK_FLAG_EMPTY1))
-						visibleLists_layer1[visibleCount_layer1++] = list + 1;
-					visibleLists_layer2[visibleCount_layer2++] = list + 2;
-					visibleLists_layer3[visibleCount_layer3++] = list + 3;
-				}
-			}
-		}
-	}
+            if (!clip(columnAABB, fdraw, planeMasks))
+            {
+                for (int y = 0; y < yChunks; y++)
+                {
+                    ClipChunk *pClipChunk = &chunks[playerIndex][(z * yChunks + y) * xChunks + x];
+                    pClipChunk->visible = false;
+                }
+                continue;
+            }
+
+            // the column is in frustum, check chunk by chunk then
+            for (int y = 0; y < yChunks; y++)
+            {
+                ClipChunk *pClipChunk = &chunks[playerIndex][(z * yChunks + y) * xChunks + x];
+                unsigned char flags = pClipChunk->globalIdx == -1 ? 0 : globalChunkFlags[ pClipChunk->globalIdx ];
+
+                bool clipres = clip(pClipChunk->aabb, fdraw, planeMasks);
+
+                if ( (flags & CHUNK_FLAG_COMPILED ) && ( ( flags & CHUNK_FLAG_EMPTYBOTH ) != CHUNK_FLAG_EMPTYBOTH ) )
+                {
+                    pClipChunk->visible = clipres;
+                    if( pClipChunk->visible ) vis++;
+                    total++;
+                }
+                else if (clipres)
+                {
+                    pClipChunk->visible = true;
+                }
+                else
+                {
+                    pClipChunk->visible = false;
+                }
+
+                if (pClipChunk->visible && pClipChunk->globalIdx != -1 && visibleLists_layer0 != nullptr)
+                {
+                    int list = pClipChunk->globalIdx * CHUNK_RENDER_LAYERS + chunkLists;
+                    if (!((flags & CHUNK_FLAG_EMPTY0) == CHUNK_FLAG_EMPTY0))
+                        visibleLists_layer0[visibleCount_layer0++] = list;
+                    if (!((flags & CHUNK_FLAG_EMPTY1) == CHUNK_FLAG_EMPTY1))
+                        visibleLists_layer1[visibleCount_layer1++] = list + 1;
+                    visibleLists_layer2[visibleCount_layer2++] = list + 2;
+                    visibleLists_layer3[visibleCount_layer3++] = list + 3;
+                }
+            }
+        }
+    }
 }
 
 
@@ -2858,12 +2934,12 @@ else if (name== L"heart") mc->particleEngine->add(shared_ptr<HeartParticle>( new
 }
 */
 
-void LevelRenderer::addParticle(ePARTICLE_TYPE eParticleType, double x, double y, double z, double xa, double ya, double za)
+void LevelRenderer::addParticle(Level* sourceLevel, ePARTICLE_TYPE eParticleType, double x, double y, double z, double xa, double ya, double za)
 {
-	addParticleInternal( eParticleType, x, y, z, xa, ya, za );
+	addParticleInternal( eParticleType, x, y, z, xa, ya, za, sourceLevel );
 }
 
-shared_ptr<Particle> LevelRenderer::addParticleInternal(ePARTICLE_TYPE eParticleType, double x, double y, double z, double xa, double ya, double za)
+shared_ptr<Particle> LevelRenderer::addParticleInternal(ePARTICLE_TYPE eParticleType, double x, double y, double z, double xa, double ya, double za, Level* sourceLevel)
 {
 	if (mc == nullptr || mc->cameraTargetPlayer == nullptr || mc->particleEngine == nullptr || mc->options == nullptr)
 	{
@@ -2881,15 +2957,15 @@ shared_ptr<Particle> LevelRenderer::addParticleInternal(ePARTICLE_TYPE eParticle
 
 	int particleLevel = mc->options->particles;
 
-	Level *lev = nullptr;
+	Level *lev = sourceLevel;
 	int playerIndex = -1;
 
-	shared_ptr<LocalPlayer> sourcePlayer = mc->player;
+	shared_ptr<LocalPlayer> sourcePlayer = sourceLevel == nullptr ? mc->player : nullptr;
 	if (sourcePlayer == nullptr && mc->cameraTargetPlayer != nullptr)
 	{
 		sourcePlayer = dynamic_pointer_cast<LocalPlayer>(mc->cameraTargetPlayer);
 	}
-	if (sourcePlayer != nullptr)
+	if (lev == nullptr && sourcePlayer != nullptr)
 	{
 		playerIndex = sourcePlayer->GetXboxPad();
 		if (playerIndex >= 0 && playerIndex < XUSER_MAX_COUNT && isReasonableLevelPointer(level[playerIndex]) && level[playerIndex]->dimension != nullptr)
@@ -2933,7 +3009,7 @@ shared_ptr<Particle> LevelRenderer::addParticleInternal(ePARTICLE_TYPE eParticle
 	// rather than try to work it out from the current player. This is because in this state we are calling from a loop that is trying
 	// to amalgamate particle creation between all players for a particular level. Also don't do distance clipping as it isn't for a particular
 	// player, and distance is already taken into account before we get here anyway by the code in Level::animateTickDoWork
-	if( mc->animateTickLevel == nullptr )
+	if( mc->animateTickLevel == nullptr || (sourceLevel != nullptr && sourceLevel != mc->animateTickLevel))
 	{
 		double particleDistanceSquared = 16 * 16;
 		double xd = 0.0f;
@@ -3171,6 +3247,12 @@ shared_ptr<Particle> LevelRenderer::addParticleInternal(ePARTICLE_TYPE eParticle
 		break;
 	case eParticleType_dragonbreath:
 		particle = std::make_shared<DragonBreathParticle>(lev, x, y, z, xa, ya, za);
+		break;
+	case eParticleType_endRod:
+		particle = std::make_shared<EndRodParticle>(lev, x, y, z, xa, ya, za);
+		break;
+	case eParticleType_fallingDust:
+		particle = std::make_shared<FallingDustParticle>(lev, x, y, z, static_cast<float>(xa), static_cast<float>(ya), static_cast<float>(za));
 		break;
 	case eParticleType_barrier:
 		particle = std::make_shared<BarrierParticle>(lev, x, y, z, xa, ya, za);
@@ -3433,7 +3515,7 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 				double xsa = xd * pow + random->nextGaussian() * 0.01;
 				double ysa = -0.03 + random->nextGaussian() * 0.01;
 				double zsa = zd * pow + random->nextGaussian() * 0.01;
-				addParticle(eParticleType_smoke, xs, ys, zs, xsa, ysa, zsa);
+				addParticle(level[playerIndex], eParticleType_smoke, xs, ys, zs, xsa, ysa, zsa);
 			}
 			break;
 		}
@@ -3446,12 +3528,12 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 			ePARTICLE_TYPE particle = PARTICLE_ICONCRACK(Item::eye_of_ender->id,0);
 			for (int i = 0; i < 8; i++)
 			{
-				addParticle(particle, xp, yp, zp, random->nextGaussian() * 0.15, random->nextDouble() * 0.2, random->nextGaussian() * .15);
+				addParticle(level[playerIndex], particle, xp, yp, zp, random->nextGaussian() * 0.15, random->nextDouble() * 0.2, random->nextGaussian() * .15);
 			}
 			for (double a = 0; a < PI * 2.0; a += PI * 0.05)
 			{
-				addParticle(eParticleType_ender, xp + cos(a) * 5, yp - .4, zp + sin(a) * 5, cos(a) * -5, 0, sin(a) * -5);
-				addParticle(eParticleType_ender, xp + cos(a) * 5, yp - .4, zp + sin(a) * 5, cos(a) * -7, 0, sin(a) * -7);
+				addParticle(level[playerIndex], eParticleType_ender, xp + cos(a) * 5, yp - .4, zp + sin(a) * 5, cos(a) * -5, 0, sin(a) * -5);
+				addParticle(level[playerIndex], eParticleType_ender, xp + cos(a) * 5, yp - .4, zp + sin(a) * 5, cos(a) * -7, 0, sin(a) * -7);
 			}
 
 		}
@@ -3465,7 +3547,7 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 			ePARTICLE_TYPE particle = PARTICLE_ICONCRACK(Item::potion->id, data);
 			for (int i = 0; i < 8; i++)
 			{
-				addParticle(particle, xp, yp, zp, random->nextGaussian() * 0.15, random->nextDouble() * 0.2, random->nextGaussian() * 0.15);
+				addParticle(level[playerIndex], particle, xp, yp, zp, random->nextGaussian() * 0.15, random->nextDouble() * 0.2, random->nextGaussian() * 0.15);
 			}
 
 
@@ -3489,7 +3571,7 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 				double ys = 0.01 + random->nextDouble() * 0.5;
 				double zs = sin(angle) * dist;
 
-				shared_ptr<Particle> spellParticle = addParticleInternal(particleName, xp + xs * 0.1, yp + 0.3, zp + zs * 0.1, xs, ys, zs);
+				shared_ptr<Particle> spellParticle = addParticleInternal(particleName, xp + xs * 0.1, yp + 0.3, zp + zs * 0.1, xs, ys, zs, level[playerIndex]);
 				if (spellParticle != nullptr)
 				{
 					float randBrightness = 0.75f + random->nextFloat() * 0.25f;
@@ -3499,6 +3581,37 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 			}
 			level[playerIndex]->playLocalSound(x + 0.5, y + 0.5, z + 0.5, eSoundType_RANDOM_GLASS, 1, level[playerIndex]->random->nextFloat() * 0.1f + 0.9f, false);
 		}
+		break;
+	case LevelEvent::SOUND_PORTAL_TRAVEL:
+		mc->soundEngine->playUI(eSoundType_PORTAL_TRAVEL, 1.0f, random->nextFloat() * 0.4f + 0.8f);
+		break;
+	case LevelEvent::SOUND_OPEN_WOODEN_DOOR:
+	case LevelEvent::SOUND_CLOSE_WOODEN_DOOR:
+	case LevelEvent::SOUND_OPEN_IRON_DOOR:
+	case LevelEvent::SOUND_CLOSE_IRON_DOOR:
+	case LevelEvent::SOUND_OPEN_WOODEN_TRAP_DOOR:
+	case LevelEvent::SOUND_CLOSE_WOODEN_TRAP_DOOR:
+	case LevelEvent::SOUND_OPEN_IRON_TRAP_DOOR:
+	case LevelEvent::SOUND_CLOSE_IRON_TRAP_DOOR:
+	case LevelEvent::SOUND_OPEN_FENCE_GATE:
+	case LevelEvent::SOUND_CLOSE_FENCE_GATE:
+		{
+			int sound = eSoundType_BLOCK_WOODEN_DOOR_OPEN + (type - LevelEvent::SOUND_OPEN_WOODEN_DOOR);
+			level[playerIndex]->playLocalSound(x + 0.5, y + 0.5, z + 0.5, sound, 1.0f, random->nextFloat() * 0.1f + 0.9f, false);
+		}
+		break;
+	case LevelEvent::SOUND_CHORUS_GROW:
+		level[playerIndex]->playLocalSound(x, y, z, eSoundType_BLOCK_CHORUS_FLOWER_GROW, 1.0f, 1.0f, false);
+		break;
+	case LevelEvent::SOUND_CHORUS_DEATH:
+		level[playerIndex]->playLocalSound(x, y, z, eSoundType_BLOCK_CHORUS_FLOWER_DEATH, 1.0f, 1.0f, false);
+		break;
+	case LevelEvent::ANIMATION_END_GATEWAY_SPAWN:
+		level[playerIndex]->addParticle(eParticleType_hugeexplosion, x + 0.5, y + 0.5, z + 0.5, 0, 0, 0);
+		level[playerIndex]->playLocalSound(x + 0.5, y + 0.5, z + 0.5, eSoundType_RANDOM_EXPLODE, 10.0f, ((random->nextFloat() - random->nextFloat()) * 0.2f + 1.0f) * 0.7f, false);
+		break;
+	case LevelEvent::ANIMATION_DRAGON_SUMMON_ROAR:
+		level[playerIndex]->playLocalSound(x + 0.5, y + 0.5, z + 0.5, eSoundType_MOB_ENDERDRAGON_GROWL, 64.0f, random->nextFloat() * 0.3f + 0.8f, false);
 		break;
 	case LevelEvent::ENDERDRAGON_FIREBALL_SPLASH:
 		{
@@ -3516,7 +3629,7 @@ void LevelRenderer::levelEvent(shared_ptr<Player> source, int type, int x, int y
 				double ys = 0.01 + random->nextDouble() * 0.5;
 				double zs = sin(angle) * dist;
 
-				shared_ptr<Particle> acidParticle = addParticleInternal(particleName, xp + xs * 0.1, yp + 0.3, zp + zs * 0.1, xs, ys, zs);
+				shared_ptr<Particle> acidParticle = addParticleInternal(particleName, xp + xs * 0.1, yp + 0.3, zp + zs * 0.1, xs, ys, zs, level[playerIndex]);
 				if (acidParticle != nullptr)
 				{
 					float randBrightness = 0.75f + random->nextFloat() * 0.25f;
@@ -4120,8 +4233,7 @@ int LevelRenderer::checkAllPresentChunks(bool *faultFound)
 				{
 					for( int cz = 4; cz <= 12; cz++ )
 					{
-						int t0 = levelChunk->getTile(cx, 0, cz);
-						if( ( t0 != Tile::bedrock_Id ) && (t0 != Tile::dirt_Id) )
+						if (levelChunk->getTile(cx, 0, cz) == 255)
 						{
 							*faultFound = true;
 						}
@@ -4132,4 +4244,3 @@ int LevelRenderer::checkAllPresentChunks(bool *faultFound)
 	}
 	return presentCount;
 }
-

@@ -53,6 +53,7 @@ public:
 	virtual bool TestUse();
 	virtual bool use(Level *level, int x, int y, int z, shared_ptr<Player> player, int clickedFace, float clickX, float clickY, float clickZ, bool soundOnly = false); // 4J added soundOnly param
 	void setOpen(Level *level, int x, int y, int z, bool shouldOpen);
+	int getToggleSound(bool open);
 	virtual void neighborChanged(Level *level, int x, int y, int z, int type);
 	virtual int getResource(int data, Random *random, int playerBonusLevel);
 	virtual HitResult *clip(Level *level, int xt, int yt, int zt, Vec3 *a, Vec3 *b);

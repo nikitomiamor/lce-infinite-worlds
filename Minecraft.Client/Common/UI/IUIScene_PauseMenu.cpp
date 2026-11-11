@@ -6,6 +6,7 @@
 #include "../../ProgressRenderer.h"
 #include "../../../Minecraft.World/net.minecraft.world.level.h"
 #include "../../../Minecraft.World/net.minecraft.world.phys.h"
+#include "../../../Minecraft.World/ConsoleSaveFileOriginal.h"
 #include "../../TexturePackRepository.h"
 #include "../../TexturePack.h"
 #include "../../DLCTexturePack.h"
@@ -31,14 +32,18 @@ int IUIScene_PauseMenu::ExitGameDialogReturned(void *pParam,int iPad,C4JStorage:
 		const bool consoleAutosave = (controlType == 0 || controlType == 1 || controlType == 4); // windows, xbox one and ps4
 		const bool autosaveEnabled = consoleAutosave && !StorageManager.GetSaveDisabled() && (app.GetGameHostOption(eGameHostOption_DisableSaving) == 0);
 
-		if(autosaveEnabled)
-		{
-			MinecraftServer::getInstance()->setSaveOnExit(true);
+		MinecraftServer* serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) {
+			if (autosaveEnabled)
+			{
+				serverInstance->setSaveOnExit(true);
+			}
+			else
+			{
+				serverInstance->setSaveOnExit(false);
+			}
 		}
-		else
-		{
-			MinecraftServer::getInstance()->setSaveOnExit(false);
-		}
+		
 
 		if(pScene) pScene->SetIgnoreInput(true);
 		app.SetAction(iPad,eAppAction_ExitWorld);
@@ -111,7 +116,8 @@ int IUIScene_PauseMenu::ExitGameSaveDialogReturned(void *pParam,int iPad,C4JStor
 #if defined(_XBOX_ONE) || defined(__ORBIS__)
 				StorageManager.SetSaveDisabled(false);
 #endif
-				MinecraftServer::getInstance()->setSaveOnExit( true );
+				auto serverInstance = MinecraftServer::getInstance();
+				if (serverInstance != nullptr) serverInstance->setSaveOnExit(true);
 			}
 		}
 		else
@@ -151,7 +157,8 @@ int IUIScene_PauseMenu::ExitGameAndSaveReturned(void *pParam,int iPad,C4JStorage
 		StorageManager.SetSaveDisabled(false);
 #endif
 		if(pScene) pScene->SetIgnoreInput(true);
-		MinecraftServer::getInstance()->setSaveOnExit( true );
+		auto serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) serverInstance->setSaveOnExit(true);
 		// flag a app action of exit game
 		app.SetAction(iPad,eAppAction_ExitWorld);
 	}
@@ -197,7 +204,8 @@ int IUIScene_PauseMenu::ExitGameDeclineSaveReturned(void *pParam,int iPad,C4JSto
 		//StorageManager.SetSaveDisabled(false);
 #endif
 		if(pScene) pScene->SetIgnoreInput(true);
-		MinecraftServer::getInstance()->setSaveOnExit( false );
+		auto serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) serverInstance->setSaveOnExit(false);
 		// flag a app action of exit game
 		app.SetAction(iPad,eAppAction_ExitWorld);
 	}
@@ -396,11 +404,24 @@ int IUIScene_PauseMenu::SaveWorldThreadProc( LPVOID lpParameter )
 			Sleep(10);
 		}
 
+#if !defined(MINECRAFT_SERVER_BUILD) && (defined(_WINDOWS64) || defined(_DURANGO) || defined(__ORBIS__))
+		while (ConsoleSaveFileOriginal::hasPendingBackgroundSave())
+		{
+			ConsoleSaveFileOriginal::flushPendingBackgroundSave();
+			Sleep(10);
+		}
+#endif
+
 		if(!bAutosave && !MinecraftServer::serverHalted() && !app.GetChangingSessionType() ) app.SetGameStarted(true);
 
 #if defined(_XBOX_ONE) || defined(__ORBIS__)
 		if(app.GetGameHostOption(eGameHostOption_DisableSaving)) StorageManager.SetSaveDisabled(true);
 #endif
+	}
+
+	if (bAutosave)
+	{
+		app.SetAction(ProfileManager.GetPrimaryPad(), eAppAction_AutosaveComplete);
 	}
 
 	HRESULT hr = S_OK;

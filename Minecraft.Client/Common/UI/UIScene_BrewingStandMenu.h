@@ -8,6 +8,7 @@ class InventoryMenu;
 class UIScene_BrewingStandMenu : public UIScene_AbstractContainerMenu, public IUIScene_BrewingMenu
 {
 private:
+    static const int BREWING_STAND_MAX_FUEL = 20;
 	shared_ptr<BrewingStandTileEntity> m_brewingStand;
 
 public:
@@ -16,20 +17,22 @@ public:
 	virtual EUIScene getSceneType() { return eUIScene_BrewingStandMenu;}
 
 protected:
-	UIControl_SlotList m_slotListBottles[3], m_slotListIngredient;
+	UIControl_SlotList m_slotListBottles[3], m_slotListIngredient, m_slotBrewingPlate;
 	UIControl_Label m_labelBrewingStand;
-	UIControl_Progress m_progressBrewingArrow, m_progressBrewingBubbles;
+	UIControl_Progress m_progressBrewingArrow, m_progressBrewingBubbles, m_progressBrewingPlateBar;
 
 	UI_BEGIN_MAP_ELEMENTS_AND_NAMES(UIScene_AbstractContainerMenu)
 		UI_BEGIN_MAP_CHILD_ELEMENTS( m_controlMainPanel )
 			UI_MAP_ELEMENT( m_slotListBottles[0], "Bottle1")
 			UI_MAP_ELEMENT( m_slotListBottles[1], "Bottle2")
 			UI_MAP_ELEMENT( m_slotListBottles[2], "Bottle3")
+			UI_MAP_ELEMENT( m_slotBrewingPlate, "BrewingPlate")
 			UI_MAP_ELEMENT( m_slotListIngredient, "Ingredient")
 			UI_MAP_ELEMENT( m_labelBrewingStand, "BrewingStandText")
 
 			UI_MAP_ELEMENT( m_progressBrewingArrow, "BrewingArrow")
 			UI_MAP_ELEMENT( m_progressBrewingBubbles, "BrewingBubbles")
+			UI_MAP_ELEMENT( m_progressBrewingPlateBar, "BrewingPlateBar")
 		UI_END_MAP_CHILD_ELEMENTS()
 	UI_END_MAP_ELEMENTS_AND_NAMES()
 

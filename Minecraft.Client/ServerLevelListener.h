@@ -16,7 +16,7 @@ private:
 public:
 	ServerLevelListener(MinecraftServer *server, ServerLevel *level);
 	// 4J removed - virtual void addParticle(const wstring& name, double x, double y, double z, double xa, double ya, double za);
-	virtual void addParticle(ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za); // 4J added
+	virtual void addParticle(Level* sourceLevel, ePARTICLE_TYPE name, double x, double y, double z, double xa, double ya, double za); // 4J added
     virtual void allChanged();
     virtual void entityAdded(shared_ptr<Entity> entity);
     virtual void entityRemoved(shared_ptr<Entity> entity);

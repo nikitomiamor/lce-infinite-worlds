@@ -7,6 +7,9 @@
 #include "EntityRenderDispatcher.h"
 #include "../Minecraft.World/Mth.h"
 #include "../Minecraft.World/JavaMath.h"
+#ifdef _WINDOWS64
+#include "DynamicLighting.h"
+#endif
 
 ResourceLocation ExperienceOrbRenderer::XP_ORB_LOCATION = ResourceLocation(TN_ITEM_EXPERIENCE_ORB);
 
@@ -38,6 +41,9 @@ void ExperienceOrbRenderer::render(shared_ptr<Entity> _orb, double x, double y, 
 	if (SharedConstants::TEXTURE_LIGHTING)
 	{
 		int col = orb->getLightColor(a);
+#ifdef _WINDOWS64
+		col = DynamicLighting::getLightmapWithDynamicLight(Mth::floor(orb->xOld + (orb->x - orb->xOld) * a), Mth::floor(orb->yOld + (orb->y - orb->yOld) * a), Mth::floor(orb->zOld + (orb->z - orb->zOld) * a), col);
+#endif
 		int u = col % 65536;
 		int v = col / 65536;
 		glMultiTexCoord2f(GL_TEXTURE1, u / 1.0f, v / 1.0f);
@@ -73,7 +79,7 @@ void ExperienceOrbRenderer::render(shared_ptr<Entity> _orb, double x, double y, 
 	glPopMatrix();
 }
 
-ResourceLocation *ExperienceOrbRenderer::getTextureLocation(shared_ptr<Entity> mob)
+ResourceLocation *ExperienceOrbRenderer::getTextureLocation(shared_ptr<Entity> orb)
 {
     return &XP_ORB_LOCATION;
 }

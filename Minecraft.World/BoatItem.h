@@ -9,7 +9,9 @@ class BoatItem : public Item
 {
 public:
 
-	BoatItem(int id);
+	BoatItem(int id, int boatType = 0);
+
+	int boatType;
 
 	virtual bool TestUse(shared_ptr<ItemInstance> itemInstance, Level *level, shared_ptr<Player> player);
 	virtual shared_ptr<ItemInstance> use(shared_ptr<ItemInstance> itemInstance, Level *level, shared_ptr<Player> player);

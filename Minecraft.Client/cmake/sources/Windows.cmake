@@ -204,6 +204,7 @@ set(_MINECRAFT_CLIENT_WINDOWS_COMMON_UI_SCENES_HELP__OPTIONS
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsAudioMenu.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsAudioMenu.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsGraphicsMenu.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsPostProcessingMenu.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsGraphicsMenu.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsMenu.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Common/UI/UIScene_SettingsMenu.h"
@@ -351,6 +352,7 @@ source_group("Source Files" FILES ${_MINECRAFT_CLIENT_WINDOWS_SOURCE_FILES})
 set(_MINECRAFT_CLIENT_WINDOWS_WINDOWS
   "${CMAKE_CURRENT_SOURCE_DIR}/Xbox/MinecraftWindows.rc"
   "${CMAKE_CURRENT_SOURCE_DIR}/Xbox/Resource.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/DynamicLighting.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/Xbox/targetver.h"
 )
 source_group("Windows" FILES ${_MINECRAFT_CLIENT_WINDOWS_WINDOWS})

@@ -14,6 +14,7 @@ enum EStructureStart
 	eStructureStart_StrongholdStart,
 	eStructureStart_ScatteredFeatureStart,
 	eStructureStart_Monument,
+	eStructureStart_EndCity,
 };
 
 enum EStructurePiece
@@ -84,6 +85,8 @@ enum EStructurePiece
 	eStructurePiece_DoubleFarmland,
 	eStructurePiece_LightPost,
 	eStructurePiece_VillageStartPiece,
+
+	eStructurePiece_EndCityPiece,
 };
 
 class StructureFeatureIO

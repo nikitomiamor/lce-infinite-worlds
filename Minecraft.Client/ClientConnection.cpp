@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Minecraft.World/MoveVehiclePacket.h"
 #include "ClientConnection.h"
 #include "MultiPlayerLevel.h"
 #include "MultiPlayerLocalPlayer.h"
@@ -381,7 +382,7 @@ void ClientConnection::handleLogin(shared_ptr<LoginPacket> packet)
 		Level *dimensionLevel = minecraft->getLevel( packet->dimension );
 		if( dimensionLevel == nullptr )
 		{
-			level = new MultiPlayerLevel(this, new LevelSettings(packet->seed, GameType::byId(packet->gameType), false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale), packet->dimension, packet->difficulty);
+			level = new MultiPlayerLevel(this, new LevelSettings(packet->seed, GameType::byId(packet->gameType), false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale, packet->m_modernEnd), packet->dimension, packet->difficulty);
 
 			// 4J Stu - We want to share the SavedDataStorage between levels
 			int otherDimensionId = packet->dimension == 0 ? -1 : 0;
@@ -451,7 +452,7 @@ void ClientConnection::handleLogin(shared_ptr<LoginPacket> packet)
 				activeLevel = minecraft->getLevel(otherDimensionId);
 			}
 
-			MultiPlayerLevel *dimensionLevel = new MultiPlayerLevel(this, new LevelSettings(packet->seed, GameType::byId(packet->gameType), false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale), packet->dimension, packet->difficulty);
+			MultiPlayerLevel *dimensionLevel = new MultiPlayerLevel(this, new LevelSettings(packet->seed, GameType::byId(packet->gameType), false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale, packet->m_modernEnd), packet->dimension, packet->difficulty);
 
 			dimensionLevel->savedDataStorage = activeLevel->savedDataStorage;
 
@@ -624,6 +625,13 @@ void ClientConnection::handleAddEntity(shared_ptr<AddEntityPacket> packet)
 		break;
 	case AddEntityPacket::BOAT:
 		e = std::make_shared<Boat>(level, x, y, z);
+		break;
+	case AddEntityPacket::AREA_EFFECT_CLOUD:
+		e = std::make_shared<AreaEffectCloud>(level, x, y, z);
+		break;
+	case AddEntityPacket::SHULKER_BULLET:
+		e = std::make_shared<ShulkerBullet>(level, x, y, z, packet->xa / 8000.0, packet->ya / 8000.0, packet->za / 8000.0);
+		packet->data = 0;
 		break;
 	case AddEntityPacket::PRIMED_TNT:
         e = std::make_shared<PrimedTnt>(level, x, y, z, std::shared_ptr<LivingEntity>());
@@ -1759,6 +1767,10 @@ void ClientConnection::handleChat(shared_ptr<ChatPacket> packet)
 		message=app.GetString(IDS_DEATH_FALLING_TILE);
 		replacePlayer = true;
 		break;
+	case ChatPacket::e_ChatDeathFlyIntoWall:
+		message=app.GetString(IDS_DEATH_FLY_INTO_WALL);
+		replacePlayer = true;
+		break;
 	case ChatPacket::e_ChatDeathDragonBreath:
 		message=app.GetString(IDS_DEATH_DRAGON_BREATH);
 		replacePlayer = true;
@@ -2055,6 +2067,8 @@ void ClientConnection::handleChat(shared_ptr<ChatPacket> packet)
 
 	// flag that a message is a death message
 	bool bIsDeathMessage = (packet->m_messageType>=ChatPacket::e_ChatDeathInFire) && (packet->m_messageType<=ChatPacket::e_ChatDeathIndirectMagicItem);
+
+	if( bIsDeathMessage ) minecraft->gui->setLastDeathMessage(m_userIndex, message);
 
 	if( displayOnGui ) minecraft->gui->addMessage(message, m_userIndex, bIsDeathMessage);
 
@@ -2669,6 +2683,17 @@ void ClientConnection::handleSetSpawn(shared_ptr<SetSpawnPositionPacket> packet)
 
 }
 
+void ClientConnection::handleMoveVehicle(shared_ptr<MoveVehiclePacket> packet)
+{
+	shared_ptr<MultiplayerLocalPlayer> player = Minecraft::GetInstance()->localplayers[m_userIndex];
+	if (player == nullptr || player->riding == nullptr || !player->riding->instanceof(eTYPE_BOAT)) return;
+	shared_ptr<Boat> boat = dynamic_pointer_cast<Boat>(player->riding);
+	if (boat == nullptr || !boat->isLocallyDriven()) return;
+	boat->absMoveTo(packet->x, packet->y, packet->z, packet->yRot, packet->xRot);
+	boat->xd = boat->yd = boat->zd = 0;
+	send(std::make_shared<MoveVehiclePacket>(boat->x, boat->y, boat->z, boat->yRot, boat->xRot));
+}
+
 void ClientConnection::handleEntityLinkPacket(shared_ptr<SetEntityLinkPacket> packet)
 {
 	shared_ptr<Entity> sourceEntity = getEntity(packet->sourceId);
@@ -2738,13 +2763,14 @@ void ClientConnection::handleEntityEvent(shared_ptr<EntityEventPacket> packet)
 
 shared_ptr<Entity> ClientConnection::getEntity(int entityId)
 {
-	//if (entityId == minecraft->player->entityId)
-	if(entityId == minecraft->localplayers[m_userIndex]->entityId)
+	if (minecraft == nullptr || m_userIndex < 0 || m_userIndex >= XUSER_MAX_COUNT) return nullptr;
+
+	shared_ptr<Player> localPlayer = minecraft->localplayers[m_userIndex];
+	if (localPlayer != nullptr && entityId == localPlayer->entityId)
 	{
-		//return minecraft->player;
-		return minecraft->localplayers[m_userIndex];
+		return localPlayer;
 	}
-	return level->getEntity(entityId);
+	return level != nullptr ? level->getEntity(entityId) : nullptr;
 }
 
 void ClientConnection::handleSetHealth(shared_ptr<SetHealthPacket> packet)
@@ -2992,7 +3018,7 @@ void ClientConnection::handleRespawn(shared_ptr<RespawnPacket> packet)
 		MultiPlayerLevel *dimensionLevel = (MultiPlayerLevel *)minecraft->getLevel( packet->dimension );
 		if( dimensionLevel == nullptr )
 		{
-			dimensionLevel = new MultiPlayerLevel(this, new LevelSettings(packet->mapSeed, packet->playerGameType, false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale), packet->dimension, packet->difficulty);
+			dimensionLevel = new MultiPlayerLevel(this, new LevelSettings(packet->mapSeed, packet->playerGameType, false, packet->m_isHardcore, packet->m_newSeaLevel, packet->m_pLevelType, packet->m_xzSize, packet->m_hellScale, packet->m_modernEnd), packet->dimension, packet->difficulty);
 
 			// 4J Stu - We want to shared the savedDataStorage between both levels
 			//if( dimensionLevel->savedDataStorage != nullptr )
@@ -3502,6 +3528,10 @@ void ClientConnection::handleTileEntityData(shared_ptr<TileEntityDataPacket> pac
 			{
 				dynamic_pointer_cast<FlowerPotTileEntity>(te)->load(packet->tag);
 			}
+			else if (packet->type == TileEntityDataPacket::TYPE_END_GATEWAY && dynamic_pointer_cast<TheEndGatewayTileEntity>(te) != nullptr)
+			{
+				dynamic_pointer_cast<TheEndGatewayTileEntity>(te)->load(packet->tag);
+			}
 		}
 	}
 }
@@ -3886,96 +3916,6 @@ void ClientConnection::handleCustomPayload(shared_ptr<CustomPayloadPacket> custo
 		return std::string(exePath) + filename;
 	};
 
-	// Identity token: server issued us a new token - store it locally
-	if (CustomPayloadPacket::IDENTITY_TOKEN_ISSUE.compare(customPayloadPacket->identifier) == 0)
-	{
-		if (customPayloadPacket->data.data != nullptr && customPayloadPacket->length == 32)
-		{
-			std::string tokenPath = buildIdentityTokenPath();
-			if (!tokenPath.empty())
-			{
-				FILE *f = nullptr;
-				fopen_s(&f, tokenPath.c_str(), "wb");
-				if (f != nullptr)
-				{
-					size_t written = fwrite(customPayloadPacket->data.data, 1, 32, f);
-					fclose(f);
-					if (written == 32)
-					{
-						app.DebugPrintf("Client: Stored identity token to %s\n", tokenPath.c_str());
-					}
-					else
-					{
-						app.DebugPrintf("Client: Failed to write full identity token (wrote %zu/32)\n", written);
-					}
-				}
-				else
-				{
-					app.DebugPrintf("Client: Failed to open %s for writing\n", tokenPath.c_str());
-				}
-			}
-		}
-		return;
-	}
-
-	// Identity token: server is challenging us to present our stored token
-	if (CustomPayloadPacket::IDENTITY_TOKEN_CHALLENGE.compare(customPayloadPacket->identifier) == 0)
-	{
-		std::string tokenPath = buildIdentityTokenPath();
-		FILE *f = nullptr;
-		if (!tokenPath.empty())
-			fopen_s(&f, tokenPath.c_str(), "rb");
-		if (f != nullptr)
-		{
-			uint8_t token[32] = {};
-			size_t bytesRead = fread(token, 1, 32, f);
-			fclose(f);
-			if (bytesRead == 32)
-			{
-				byteArray tokenData(32);
-				memcpy(tokenData.data, token, 32);
-				connection->send(std::make_shared<CustomPayloadPacket>(
-					CustomPayloadPacket::IDENTITY_TOKEN_RESPONSE, tokenData));
-				app.DebugPrintf("Client: Sent identity token response\n");
-			}
-			else
-			{
-				app.DebugPrintf("Client: identity-token.dat is invalid (%zu bytes)\n", bytesRead);
-				connection->send(std::make_shared<CustomPayloadPacket>(
-					CustomPayloadPacket::IDENTITY_TOKEN_RESPONSE, byteArray()));
-			}
-			SecureZeroMemory(token, sizeof(token));
-		}
-		else
-		{
-			app.DebugPrintf("Client: No identity-token.dat found, sending empty response\n");
-			connection->send(std::make_shared<CustomPayloadPacket>(
-				CustomPayloadPacket::IDENTITY_TOKEN_RESPONSE, byteArray()));
-		}
-		return;
-	}
-
-	// Stream cipher handshake: server sent us a key
-	if (CustomPayloadPacket::CIPHER_KEY_CHANNEL.compare(customPayloadPacket->identifier) == 0)
-	{
-		if (customPayloadPacket->length == ServerRuntime::Security::StreamCipher::KEY_SIZE &&
-			customPayloadPacket->data.data != nullptr)
-		{
-			app.DebugPrintf("Client: Received MC|CKey from server (%d bytes)\n", customPayloadPacket->length);
-			// Store key and send ack+activate atomically to prevent ResetClientCipher race
-			WinsockNetLayer::StoreClientCipherKey(customPayloadPacket->data.data);
-			if (!WinsockNetLayer::SendAckAndActivateClientSendCipher())
-			{
-				app.DebugPrintf("Client: Failed to send cipher ack, connection will be closed\n");
-			}
-		}
-		else
-		{
-			app.DebugPrintf("Client: Received malformed MC|CKey (length=%d)\n", customPayloadPacket->length);
-		}
-		return;
-	}
-
 	// Fork server identification: enables render-distance-independent player list
 	if (CustomPayloadPacket::FORK_HELLO_CHANNEL.compare(customPayloadPacket->identifier) == 0)
 	{
@@ -4177,7 +4117,8 @@ int ClientConnection::HostDisconnectReturned(void *pParam,int iPad,C4JStorage::E
 		if(!pDLCPack->hasPurchasedFile( DLCManager::e_DLCType_Texture, L"" ))
 		{
 			// no upsell, we're about to quit
-			MinecraftServer::getInstance()->setSaveOnExit( false );
+			auto serverInstance = MinecraftServer::getInstance();
+			if (serverInstance != nullptr) serverInstance->setSaveOnExit(false);
 			// flag a app action of exit game
 			app.SetAction(iPad,eAppAction_ExitWorld);
 		}
@@ -4205,7 +4146,8 @@ int ClientConnection::HostDisconnectReturned(void *pParam,int iPad,C4JStorage::E
 		{
 			StorageManager.SetSaveDisabled(false);
 		}
-		MinecraftServer::getInstance()->setSaveOnExit( true );
+		auto serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) serverInstance->setSaveOnExit(true);
 		// flag a app action of exit game
 		app.SetAction(iPad,eAppAction_ExitWorld);
 	}
@@ -4224,11 +4166,13 @@ int ClientConnection::ExitGameAndSaveReturned(void *pParam,int iPad,C4JStorage::
 #if defined(_XBOX_ONE) || defined(__ORBIS__)
 				StorageManager.SetSaveDisabled(false);
 #endif
-		MinecraftServer::getInstance()->setSaveOnExit( true );
+		auto serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) serverInstance->setSaveOnExit(true);
 	}
 	else
 	{
-		MinecraftServer::getInstance()->setSaveOnExit( false );
+		auto serverInstance = MinecraftServer::getInstance();
+		if (serverInstance != nullptr) serverInstance->setSaveOnExit(false);
 	}
 	// flag a app action of exit game
 	app.SetAction(iPad,eAppAction_ExitWorld);
@@ -4376,13 +4320,10 @@ void ClientConnection::handleUpdateAttributes(shared_ptr<UpdateAttributesPacket>
 	shared_ptr<Entity> entity = getEntity(packet->getEntityId());
 	if (entity == nullptr) return;
 
-	if ( !entity->instanceof(eTYPE_LIVINGENTITY) )
-	{
-		// Entity is not a living entity!
-		assert(0);
-	}
+	shared_ptr<LivingEntity> living = dynamic_pointer_cast<LivingEntity>(entity);
+	if (living == nullptr) return;
 
-	BaseAttributeMap *attributes = (dynamic_pointer_cast<LivingEntity>(entity))->getAttributes();
+	BaseAttributeMap *attributes = living->getAttributes();
 	unordered_set<UpdateAttributesPacket::AttributeSnapshot *> attributeSnapshots = packet->getValues();
 	for ( UpdateAttributesPacket::AttributeSnapshot *attribute : attributeSnapshots )
 	{
