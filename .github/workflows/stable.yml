@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-client-and-server:
     name: Build Client and Server
-    runs-on: windows-10
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
@@ -27,45 +27,49 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup Windows SDK environment
-        uses: ilammy/msvc-dev-cmd@v1
+      - name: Install dependencies
+        run: |
+          sudo dpkg --add-architecture i386
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23
+          sudo apt-get update -qq
+          sudo apt-get install -y wine
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build rsync zip util-linux \
+            clang-23 lld-23 llvm-23 clang-tools-23 jq
 
-      - name: Setup LLVM 23
-        uses: KyleMayes/install-llvm-action@v2
-        with:
-          version: '23.1.0'
+      - name: Install xwin
+        run: |
+          curl -L https://github.com/Jake-Shadle/xwin/releases/download/0.8.0/xwin-0.8.0-x86_64-unknown-linux-musl.tar.gz | tar xz
+          sudo mv xwin-*/xwin /usr/bin/
+          xwin --version
 
-      - name: Setup CMake
-        uses: lukka/get-cmake@latest
+      - name: Configure LLVM 23 tools
+        run: |
+          sudo ln -sf /usr/bin/clang-cl-23 /usr/bin/clang-cl
+          sudo ln -sf /usr/bin/llvm-ml-23 /usr/bin/llvm-ml
+          sudo ln -sf /usr/bin/lld-link-23 /usr/bin/lld-link
+          sudo ln -sf /usr/bin/clang-23 /usr/bin/clang
+          sudo ln -sf /usr/bin/llvm-rc-23 /usr/bin/llvm-rc
+          sudo ln -sf /usr/bin/llvm-lib-23 /usr/bin/llvm-lib
+          sudo ln -sf /usr/bin/llvm-mt-23 /usr/bin/llvm-mt
+          clang-cl --version
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
-      - name: Configure Clang and LLD
-        run: >-
-          cmake --preset windows64
-          -DCMAKE_C_COMPILER=clang-cl
-          -DCMAKE_CXX_COMPILER=clang-cl
-          -DCMAKE_LINKER=lld-link
-          -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld
-          -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
-          -DCMAKE_MODULE_LINKER_FLAGS=-fuse-ld=lld
-
-      - name: Build Client
-        run: cmake --build --preset windows64-release --target Minecraft.Client
-
-      - name: Build Server
-        run: >-
-          cmake --build --preset windows64-release
-          --target Minecraft.Server
-          --target Minecraft.Server.FourKit
+      - name: Build Windows client and servers
+        run: |
+          export INSTALL_PREFIX=$PWD/result
+          ./build-linux.sh . Release
 
       - name: Zip Build
         shell: pwsh
         run: |
-          $source = "./build/windows64/Minecraft.Client/Release"
+          $source = "./result/client"
           $zip = "neoLegacyWindows64.zip"
           $topLevel = "neoLegacyWindows64"
           
@@ -132,7 +136,7 @@ jobs:
       - name: Zip Build (vanilla)
         shell: pwsh
         run: |
-          $source = "./build/windows64/Minecraft.Server/Release"
+          $source = "./result/server"
           $zip = "neoLegacyServerWindows64.zip"
           $topLevel = "neoLegacyServerWindows64"
           $files = Get-ChildItem -Path $source -Recurse -File |
@@ -165,7 +169,7 @@ jobs:
       - name: Zip Build (FourKit)
         shell: pwsh
         run: |
-          $source = "./build/windows64/Minecraft.Server.FourKit/Release"
+          $source = "./result/fourkit"
           $zip = "neoLegacyServerWindows64-FourKit.zip"
           $topLevel = "neoLegacyServerWindows64-FourKit"
           $files = Get-ChildItem -Path $source -Recurse -File |
