@@ -27,44 +27,20 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install dependencies
-        run: |
-          sudo dpkg --add-architecture i386
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 23
-          sudo apt-get update -qq
-          sudo apt-get install -y wine
-          sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build rsync zip util-linux \
-            clang-23 lld-23 llvm-23 clang-tools-23 jq
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install xwin
-        run: |
-          curl -L https://github.com/Jake-Shadle/xwin/releases/download/0.8.0/xwin-0.8.0-x86_64-unknown-linux-musl.tar.gz | tar xz
-          sudo mv xwin-*/xwin /usr/bin/
-          xwin --version
+      - name: Setup CMake
+        uses: lukka/get-cmake@latest
 
-      - name: Configure LLVM 23 tools
-        run: |
-          sudo ln -sf /usr/bin/clang-cl-23 /usr/bin/clang-cl
-          sudo ln -sf /usr/bin/llvm-ml-23 /usr/bin/llvm-ml
-          sudo ln -sf /usr/bin/lld-link-23 /usr/bin/lld-link
-          sudo ln -sf /usr/bin/clang-23 /usr/bin/clang
-          sudo ln -sf /usr/bin/llvm-rc-23 /usr/bin/llvm-rc
-          sudo ln -sf /usr/bin/llvm-lib-23 /usr/bin/llvm-lib
-          sudo ln -sf /usr/bin/llvm-mt-23 /usr/bin/llvm-mt
-          clang-cl --version
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Build Client
+        uses: lukka/run-cmake@v10
+        env:
+          VCPKG_ROOT: ""
         with:
-          dotnet-version: '10.0.x'
-
-      - name: Build Windows client and servers
-        run: |
-          export INSTALL_PREFIX=$PWD/result
-          ./build-linux.sh . Release
+          configurePreset: windows64
+          buildPreset: windows64-release
+          buildPresetAdditionalArgs: "['--target', 'Minecraft.Client']"
 
       - name: Zip Build
         shell: pwsh
@@ -132,6 +108,15 @@ jobs:
         with:
           name: client-release
           path: upload/client.txt
+
+      - name: Build Server
+        uses: lukka/run-cmake@v10
+        env:
+          VCPKG_ROOT: ""
+        with:
+          configurePreset: windows64
+          buildPreset: windows64-release
+          buildPresetAdditionalArgs: "['--target', 'Minecraft.Server', '--target', 'Minecraft.Server.FourKit']"
 
       - name: Zip Build (vanilla)
         shell: pwsh
@@ -233,7 +218,7 @@ jobs:
   release-client-and-server:
     name: Release Downloads
     needs: build-client-and-server
-    runs-on: windows-10
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout
@@ -246,24 +231,26 @@ jobs:
         path: artifacts
 
     - name: Download release files
-      shell: pwsh
+      shell: bash
       run: |
-        foreach ($line in Get-Content artifacts/server.txt) {
-          $filename, $url = $line -split '=', 2
-          Write-Host "Downloading $filename..."
-          Invoke-WebRequest -Uri $url -OutFile "artifacts/$filename"
-        }
-        Remove-Item artifacts/server.txt
+        sed -i 's/\r$//' artifacts/server.txt
+        while IFS='=' read -r filename url; do
+          echo "Downloading $filename..."
+          curl -L "$url" -o "artifacts/$filename"
+        done < artifacts/server.txt
+        rm artifacts/server.txt
 
     - name: Fetch information
       id: vars
-      shell: pwsh
       run: |
-        $version = (Get-Content BUMP -Raw).Trim()
-        "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        "description<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        (Get-Content NOTES.md -Raw).TrimEnd() | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        VERSION="$(tr -d '\r\n' < BUMP)"
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+        {
+          echo "description<<EOF"
+          cat NOTES.md
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Publish stable server release
       uses: akkuman/gitea-release-action@v1
@@ -294,24 +281,26 @@ jobs:
         path: artifacts
  
     - name: Download release files
-      shell: pwsh
+      shell: bash
       run: |
-        foreach ($line in Get-Content artifacts/client.txt) {
-          $filename, $url = $line -split '=', 2
-          Write-Host "Downloading $filename..."
-          Invoke-WebRequest -Uri $url -OutFile "artifacts/$filename"
-        }
-        Remove-Item artifacts/client.txt
+        sed -i 's/\r$//' artifacts/client.txt
+        while IFS='=' read -r filename url; do
+          echo "Downloading $filename..."
+          curl -L "$url" -o "artifacts/$filename"
+        done < artifacts/client.txt
+        rm artifacts/client.txt
 
     - name: Fetch information
       id: vars
-      shell: pwsh
       run: |
-        $version = (Get-Content BUMP -Raw).Trim()
-        "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        "description<<EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        (Get-Content NOTES.md -Raw).TrimEnd() | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-        "EOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        VERSION="$(tr -d '\r\n' < BUMP)"
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+        {
+          echo "description<<EOF"
+          cat NOTES.md
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Publish stable client release
       uses: akkuman/gitea-release-action@v1
@@ -331,23 +320,20 @@ jobs:
   cleanup:
     needs: [release-client-and-server]
     if: always()
-    runs-on: windows-10
+    runs-on: ubuntu-latest
     steps:
       - name: Delete build artifacts
-        shell: pwsh
         env:
           FORGE_TOKEN: ${{ gitea.token }}
           REPO: ${{ gitea.repository }}
           API: ${{ gitea.server_url }}/api/v1
         run: |
-          $headers = @{ Authorization = "token $env:FORGE_TOKEN" }
-          $artifacts = Invoke-RestMethod `
-            -Uri "$env:API/repos/$env:REPO/actions/artifacts?name=build-windows64" `
-            -Headers $headers
-          foreach ($artifact in $artifacts.artifacts) {
-            if ($artifact.id) {
-              Invoke-RestMethod -Method Delete `
-                -Uri "$env:API/repos/$env:REPO/actions/artifacts/$($artifact.id)" `
-                -Headers $headers | Out-Null
-            }
-          }
+          AUTH="Authorization: token $FORGE_TOKEN"
+
+          ARTIFACTS=$(curl -s -H "$AUTH" \
+            "$API/repos/$REPO/actions/artifacts?name=build-windows64")
+
+          for ARTIFACT_ID in $(echo "$ARTIFACTS" | jq -r '.artifacts[].id // empty'); do
+            curl -s -X DELETE -H "$AUTH" \
+              "$API/repos/$REPO/actions/artifacts/$ARTIFACT_ID"
+          done
