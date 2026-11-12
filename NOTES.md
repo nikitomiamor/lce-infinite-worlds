@@ -1,4 +1,4 @@
-# neoLegacy v1.2.0b
+# neoLegacy v1.2.1b
 
 ### Additions
 - Added new blocks: Chorus Flower, Chorus Plant, Dragon Head, End Stone Bricks, Purpur Block, Purpur Pillar, Purpur Stairs, Purpur Slab and End Rod.
