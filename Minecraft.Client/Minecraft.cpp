@@ -1582,7 +1582,7 @@ void Minecraft::run_middle()
 
 											shared_ptr<ItemInstance> selectedItem = player->getSelectedItem();
 											if (selectedItem != nullptr) {
-												const auto& hudNames = selectedItem->getHUDText();
+												const vector<wstring>& hudNames = selectedItem->getHUDText();
 												itemName = hudNames[0];
 
 												for (int i = 1; i < hudNames.size(); i++) {
@@ -4196,7 +4196,7 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 			if(selectedItem != nullptr) iCount=selectedItem->GetCount();
 			if(selectedItem != nullptr && !( (player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_DROP)) && selectedItem->GetCount() == 1))
 			{
-                const auto& hudNames = selectedItem->getHUDText();
+                const vector<wstring>& hudNames = selectedItem->getHUDText();
 				itemName = hudNames[0];
 
 				for (int i = 1; i < hudNames.size(); i++) {
