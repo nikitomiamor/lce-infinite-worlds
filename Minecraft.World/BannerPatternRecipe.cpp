@@ -303,7 +303,7 @@ vector<const wchar_t*> BannerPatternRecipe::getBannerPatternIds(shared_ptr<ItemI
 }
 
 vector<char> BannerPatternRecipe::getBannerPatternIndexs(shared_ptr<ItemInstance> banner) {
-    const auto& bannerPatternIds = getBannerPatternIds(banner);
+    const vector<const wchar_t*>& bannerPatternIds = getBannerPatternIds(banner);
     vector<char> bannerPatternIndexs;
 
     for (const wchar_t* id : bannerPatternIds) {
