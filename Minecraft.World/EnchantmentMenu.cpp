@@ -258,6 +258,11 @@ bool EnchantmentMenu::clickMenuButton(shared_ptr<Player> player, int i)
 	{
 		bool enough = getLapisCount() >= i+1;
 		if (!enough && !player->abilities.instabuild) return false;
+		if (level->isClientSide)
+		{
+			if (player->enchantmentEntries[i].id < 0) return false;
+		}
+		else if (cachedEnchantments[i] == nullptr || cachedEnchantments[i]->empty()) return false;
 		if (!level->isClientSide)
 		{
 			bool isBook = item->id == Item::book_Id;

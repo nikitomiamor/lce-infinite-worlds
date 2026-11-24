@@ -120,13 +120,23 @@ void FallingTile::tick()
 			}
 		}
 
-		if (onGround)
+		bool landInWater = tile == Tile::concrete_powder_Id && time > 1 && level->getMaterial(xt, yt, zt) == Material::water;
+
+		if (onGround || landInWater)
 		{
 			xd *= 0.7f;
 			zd *= 0.7f;
 			yd *= -0.5f;
 
-			if (level->getTile(xt, yt, zt) != Tile::piston_extension_Id)
+			if (landInWater)
+			{
+				remove();
+				if (!cancelDrop)
+				{
+					level->setTileAndData(xt, yt, zt, Tile::concrete_Id, data, Tile::UPDATE_ALL);
+				}
+			}
+			else if (level->getTile(xt, yt, zt) != Tile::piston_extension_Id)
 			{
 				remove();
 				if (!cancelDrop && level->mayPlace(tile, xt, yt, zt, true, 1, nullptr, nullptr) && !HeavyTile::isFree(level, xt, yt - 1, zt) && level->setTileAndData(xt, yt, zt, tile, data, Tile::UPDATE_ALL))

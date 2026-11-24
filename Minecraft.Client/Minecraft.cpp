@@ -73,6 +73,7 @@
 #include "Common/UI/UIFontData.h"
 #include "Common/UI/UIComponent_PressStartToPlay.h"
 #include "DLCTexturePack.h"
+#include "../Minecraft.World/InventoryMenu.h"
 #ifdef _WINDOWS64
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "Windows64/stb_image_write.h"
@@ -1503,10 +1504,11 @@ void Minecraft::run_middle()
 					}
 					if(InputManager.ButtonPressed(i, MINECRAFT_ACTION_RENDER_THIRD_PERSON))		localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_RENDER_THIRD_PERSON;
 					if(InputManager.ButtonPressed(i, MINECRAFT_ACTION_GAME_INFO))				localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_GAME_INFO;
+					if(InputManager.ButtonPressed(i, MINECRAFT_ACTION_PICK_BLOCK))				localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_PICK_BLOCK;
 
 #ifdef _WINDOWS64
 					// Keyboard/mouse button presses for player 0
-					if (i == 0)
+					if (i == 0 && !g_KBMInput.IsBindCapture())
 					{
 						if (g_KBMInput.IsKBMActive())
 						{
@@ -1529,7 +1531,7 @@ void Minecraft::run_middle()
 								ui.IsSceneInStack(i, eUIScene_HorseMenu);
 							bool isEditing = ui.GetTopScene(i) && ui.GetTopScene(i)->isDirectEditBlocking();
 
-							if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_INVENTORY))
+							if(g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_INVENTORY))
 							{
 								if(isClosableByEitherKey && !isEditing)
 								{
@@ -1541,10 +1543,10 @@ void Minecraft::run_middle()
 								}
 							}
 
-							if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_DROP))
+							if(g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_DROP))
 								localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_DROP;
 
-							if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_CRAFTING) || g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_CRAFTING_ALT))
+							if(g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_CRAFTING) || g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_CRAFTING_ALT))
 							{
 								if ((ui.IsSceneInStack(i, eUIScene_CraftingMenu) || ui.IsSceneInStack(i, eUIScene_CreativeMenu) || ui.IsSceneInStack(i, eUIScene_ClassicCraftingMenu) || isClosableByEitherKey) && !isEditing)
 							{
@@ -1560,7 +1562,7 @@ void Minecraft::run_middle()
 							if (!ui.GetMenuDisplayed(0)) {
 								for (int slot = 0; slot < 9; slot++)
 								{
-									if (g_KBMInput.IsKeyPressed('1' + slot))
+									if (g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_HOTBAR_1 + slot))
 									{
 										if (localplayers[i]->inventory) {
 											localplayers[i]->inventory->selected = slot;
@@ -1610,7 +1612,7 @@ void Minecraft::run_middle()
 							}
 						}
 
-						if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_THIRD_PERSON))
+						if(g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_THIRD_PERSON))
 							localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_RENDER_THIRD_PERSON;
 
 						if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_DEBUG_MENU))
@@ -1618,11 +1620,11 @@ void Minecraft::run_middle()
 							localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_RENDER_DEBUG;
 						}
 
-						if(g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_SCREENSHOT))
+						if(g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_SCREENSHOT))
 							localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_SCREENSHOT;
 
 						// In flying mode, Shift held = sneak/descend
-						if(g_KBMInput.IsKBMActive() && g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_SNEAK))
+						if(g_KBMInput.IsKBMActive() && g_KBMInput.IsBindDown(KeyboardMouseInput::KB_SNEAK))
 						{
 							if (localplayers[i]->abilities.flying && !ui.GetMenuDisplayed(i))
 								localplayers[i]->ullButtonsPressed|=1LL<<MINECRAFT_ACTION_SNEAK_TOGGLE;
@@ -2475,94 +2477,37 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 		}
 #endif
 		// 4J-PB - add some tooltips if required
-		int iA=-1, iB=-1, iX, iY=IDS_CONTROLS_INVENTORY, iLT=-1, iRT=-1, iLB=-1, iRB=-1, iLS=-1, iRS=-1;
+		int iA=-1, iB=-1, iX=-1, iY=-1, iLT=-1, iRT=-1, iLB=-1, iRB=-1, iLS=-1, iRS=-1, iBack=-1;
+		int iUnmapped=-1;
+		const int iInventoryTip = IDS_CONTROLS_INVENTORY;
+		const int iCraftingTip = player->abilities.instabuild ? IDS_TOOLTIPS_CREATIVE : IDS_CONTROLS_CRAFTING;
+		const bool bKBMTooltips = (app.GetGameSettings(iPad, eGameSetting_ControlType) == 0);
+		const unsigned char ucTooltipMap = InputManager.GetJoypadMapVal(iPad);
 
-		if(player->abilities.instabuild)
+		auto tooltipSlotFor = [&](unsigned char action, int *defaultSlot) -> int*
 		{
-			iX=IDS_TOOLTIPS_CREATIVE;
-		}
-		else
-		{
-			iX=IDS_CONTROLS_CRAFTING;
-		}
-		// control scheme remapping can move the Action button, so we need to check this
-		int *piAction;
-		int *piJump;
-		int *piUse;
-		int *piAlt;
+			if (bKBMTooltips) return defaultSlot;
+			unsigned int button = InputManager.GetGameJoypadMapsRaw(ucTooltipMap, action);
+			if (button & _360_JOY_BUTTON_A) return &iA;
+			if (button & _360_JOY_BUTTON_B) return &iB;
+			if (button & _360_JOY_BUTTON_X) return &iX;
+			if (button & _360_JOY_BUTTON_Y) return &iY;
+			if (button & _360_JOY_BUTTON_LT) return &iLT;
+			if (button & _360_JOY_BUTTON_RT) return &iRT;
+			if (button & _360_JOY_BUTTON_LB) return &iLB;
+			if (button & _360_JOY_BUTTON_RB) return &iRB;
+			if (button & _360_JOY_BUTTON_LTHUMB) return &iLS;
+			if (button & _360_JOY_BUTTON_RTHUMB) return &iRS;
+			if (button & _360_JOY_BUTTON_BACK) return &iBack;
+			return &iUnmapped;
+		};
 
-		unsigned int uiAction = InputManager.GetGameJoypadMaps(InputManager.GetJoypadMapVal( iPad ) ,MINECRAFT_ACTION_ACTION );
-		unsigned int uiJump = InputManager.GetGameJoypadMaps(InputManager.GetJoypadMapVal( iPad ) ,MINECRAFT_ACTION_JUMP );
-		unsigned int uiUse = InputManager.GetGameJoypadMaps(InputManager.GetJoypadMapVal( iPad ) ,MINECRAFT_ACTION_USE );
-		unsigned int uiAlt = InputManager.GetGameJoypadMaps(InputManager.GetJoypadMapVal( iPad ) ,MINECRAFT_ACTION_SNEAK_TOGGLE );
-
-		// Also need to handle PS3 having swapped triggers/bumpers
-		switch(uiAction)
-		{
-		case _360_JOY_BUTTON_RT:
-			piAction=&iRT;
-			break;
-		case _360_JOY_BUTTON_LT:
-			piAction=&iLT;
-			break;
-		case _360_JOY_BUTTON_LB:
-			piAction=&iLB;
-			break;
-		case _360_JOY_BUTTON_RB:
-			piAction=&iRB;
-			break;
-		case _360_JOY_BUTTON_A:
-		default:
-			piAction=&iA;
-			break;
-		}
-
-		switch(uiJump)
-		{
-		case _360_JOY_BUTTON_LT:
-			piJump=&iLT;
-			break;
-		case _360_JOY_BUTTON_RT:
-			piJump=&iRT;
-			break;
-		case _360_JOY_BUTTON_LB:
-			piJump=&iLB;
-			break;
-		case _360_JOY_BUTTON_RB:
-			piJump=&iRB;
-			break;
-		case _360_JOY_BUTTON_A:
-		default:
-			piJump=&iA;
-			break;
-		}
-
-		switch(uiUse)
-		{
-		case _360_JOY_BUTTON_LB:
-			piUse=&iLB;
-			break;
-		case _360_JOY_BUTTON_RB:
-			piUse=&iRB;
-			break;
-		case _360_JOY_BUTTON_LT:
-			piUse=&iLT;
-			break;
-		case _360_JOY_BUTTON_RT:
-		default:
-			piUse=&iRT;
-			break;
-		}
-
-		switch(uiAlt)
-		{
-		default:
-		case _360_JOY_BUTTON_LSTICK_RIGHT:
-			piAlt=&iRS;
-			break;
-
-			//TODO
-		}
+		int *piAction = tooltipSlotFor(MINECRAFT_ACTION_ACTION, &iRT);
+		int *piJump = tooltipSlotFor(MINECRAFT_ACTION_JUMP, &iA);
+		int *piUse = tooltipSlotFor(MINECRAFT_ACTION_USE, &iLT);
+		int *piAlt = tooltipSlotFor(MINECRAFT_ACTION_SNEAK_TOGGLE, &iRS);
+		int *piInventory = tooltipSlotFor(MINECRAFT_ACTION_INVENTORY, &iY);
+		int *piCrafting = tooltipSlotFor(MINECRAFT_ACTION_CRAFTING, &iX);
 
 		if (player->isUnderLiquid(Material::water))
 		{
@@ -3664,16 +3609,27 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 		}
 
 		// 4J-JEV: Don't set tooltips when we're reloading the skin, it'll crash.
+		if (*piInventory == -1) *piInventory = iInventoryTip;
+		if (*piCrafting == -1) *piCrafting = iCraftingTip;
+
 		if (!ui.IsReloadingSkin())
 		{
-			int uiControlType = app.GetGameSettings(iPad, eGameSetting_ControlType);
-			if (uiControlType == 0)
+			int keyVk[eToolTipNumButtons];
+			for (int i = 0; i < eToolTipNumButtons; ++i) keyVk[i] = 0;
+
+			if (bKBMTooltips)
 			{
-				ui.SetTooltips(iPad, iA, iB, iX, iY, iRT, iLT, iLB, iRB, iLS, iRS); // flip left and right triggers on kbm 
+#ifdef _WINDOWS64
+				keyVk[eToolTipButtonA] = g_KBMInput.GetBind(KeyboardMouseInput::KB_JUMP);
+				keyVk[eToolTipButtonRS] = g_KBMInput.GetBind(KeyboardMouseInput::KB_SNEAK);
+				keyVk[eToolTipButtonY] = g_KBMInput.GetBind(KeyboardMouseInput::KB_INVENTORY);
+				keyVk[eToolTipButtonX] = g_KBMInput.GetBind(KeyboardMouseInput::KB_CRAFTING);
+#endif
+				ui.SetGameplayTooltips(iPad, iA, iB, iX, iY, iRT, iLT, iLB, iRB, iLS, iRS, iBack, keyVk);
 			}
 			else
 			{
-				ui.SetTooltips(iPad, iA, iB, iX, iY, iLT, iRT, iLB, iRB, iLS, iRS);
+				ui.SetGameplayTooltips(iPad, iA, iB, iX, iY, iLT, iRT, iLB, iRB, iLS, iRS, iBack, keyVk);
 			}
 		}
 
@@ -3717,11 +3673,11 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 
 #ifdef _WINDOWS64
 		static bool wasMiddleMouseDown = false;
-		const bool middleMouseDown = (iPad == 0 && g_KBMInput.IsKBMActive() && g_KBMInput.IsMouseGrabbed() && g_KBMInput.IsMouseButtonDown(KeyboardMouseInput::MOUSE_MIDDLE));
-		const bool pickBlockPressed = middleMouseDown && !wasMiddleMouseDown;
+		const bool middleMouseDown = (iPad == 0 && g_KBMInput.IsKBMActive() && g_KBMInput.IsMouseGrabbed() && g_KBMInput.IsBindDown(KeyboardMouseInput::KB_PICK_BLOCK));
+		const bool pickBlockPressed = ((middleMouseDown && !wasMiddleMouseDown) || (player->ullButtonsPressed&(1LL<<MINECRAFT_ACTION_PICK_BLOCK))) && gameMode->isInputAllowed(MINECRAFT_ACTION_PICK_BLOCK);
 		wasMiddleMouseDown = middleMouseDown;
 
-		if (pickBlockPressed && gameMode->hasInfiniteItems() && hitResult != nullptr)
+		if (pickBlockPressed && hitResult != nullptr)
 		{
 			int pickedId = -1;
 			int pickedData = 0;
@@ -3811,15 +3767,36 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 			if (pickedId >= 0 && pickedId < Item::items.length && Item::items[pickedId] != nullptr)
 			{
 				shared_ptr<Inventory> playerInventory = player->inventory;
+				const int hotbarSize = Inventory::getSelectionSize();
 				const int previousSelected = playerInventory->selected;
-				const int fallbackSelected = (previousSelected >= 0 && previousSelected < Inventory::getSelectionSize()) ? previousSelected : 0;
+				const int currentSelected = (previousSelected >= 0 && previousSelected < hotbarSize) ? previousSelected : 0;
 				int targetSlot = -1;
 
-				for (int slot = 0; slot < Inventory::getSelectionSize(); ++slot)
+				auto matchesPick = [&](const shared_ptr<ItemInstance> &item)
 				{
-					shared_ptr<ItemInstance> hotbarItem = playerInventory->items[slot];
-					if (hotbarItem != nullptr && hotbarItem->id == pickedId &&
-						(!hotbarItem->isStackedByData() || hotbarItem->getAuxValue() == pickedData))
+					return item != nullptr && item->id == pickedId && (!item->isStackedByData() || item->getAuxValue() == pickedData);
+				};
+
+				auto suitableHotbarSlot = [&]()
+				{
+					for (int offset = 0; offset < hotbarSize; ++offset)
+					{
+						const int slot = (currentSelected + offset) % hotbarSize;
+						if (playerInventory->items[slot] == nullptr)
+							return slot;
+					}
+					for (int offset = 0; offset < hotbarSize; ++offset)
+					{
+						const int slot = (currentSelected + offset) % hotbarSize;
+						if (!playerInventory->items[slot]->isEnchanted())
+							return slot;
+					}
+					return currentSelected;
+				};
+
+				for (int slot = 0; slot < hotbarSize; ++slot)
+				{
+					if (matchesPick(playerInventory->items[slot]))
 					{
 						targetSlot = slot;
 						break;
@@ -3828,32 +3805,52 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 
 				if (targetSlot < 0)
 				{
-					for (int slot = 0; slot < Inventory::getSelectionSize(); ++slot)
+					int inventorySlot = -1;
+					for (int slot = hotbarSize; slot < static_cast<int>(playerInventory->items.length); ++slot)
 					{
-						if (playerInventory->items[slot] == nullptr)
+						if (matchesPick(playerInventory->items[slot]))
 						{
-							targetSlot = slot;
+							inventorySlot = slot;
 							break;
 						}
 					}
 
-					if (targetSlot < 0)
+					if (inventorySlot >= 0)
 					{
-						targetSlot = fallbackSelected;
+						if (player->containerMenu == player->inventoryMenu)
+						{
+							targetSlot = suitableHotbarSlot();
+							gameMode->handleInventorySwapClick(player->inventoryMenu->containerId, InventoryMenu::INV_SLOT_START + (inventorySlot - hotbarSize), targetSlot, player);
+						}
+					}
+					else if (gameMode->hasInfiniteItems())
+					{
+						targetSlot = suitableHotbarSlot();
+						if (playerInventory->items[targetSlot] != nullptr)
+						{
+							const int freeSlot = playerInventory->getFreeSlot();
+							if (freeSlot >= hotbarSize && freeSlot < static_cast<int>(playerInventory->items.length))
+							{
+								playerInventory->items[freeSlot] = playerInventory->items[targetSlot];
+								gameMode->handleCreativeModeItemAdd(playerInventory->items[freeSlot], InventoryMenu::INV_SLOT_START + (freeSlot - hotbarSize));
+							}
+						}
+						playerInventory->items[targetSlot] = std::make_shared<ItemInstance>(Item::items[pickedId], 1, pickedData);
+						gameMode->handleCreativeModeItemAdd(playerInventory->items[targetSlot], 36 + targetSlot);
+					}
+				}
+
+				if (targetSlot >= 0)
+				{
+					playerInventory->selected = targetSlot;
+
+					if( gameMode != nullptr && gameMode->getTutorial() != nullptr )
+					{
+						gameMode->getTutorial()->onSelectedItemChanged(playerInventory->getSelected());
 					}
 
-					playerInventory->items[targetSlot] = std::make_shared<ItemInstance>(Item::items[pickedId], 1, pickedData);
-					gameMode->handleCreativeModeItemAdd(playerInventory->items[targetSlot], 36 + targetSlot);
+					player->updateRichPresence();
 				}
-
-				playerInventory->selected = targetSlot;
-
-				if( gameMode != nullptr && gameMode->getTutorial() != nullptr )
-				{
-					gameMode->getTutorial()->onSelectedItemChanged(playerInventory->getSelected());
-				}
-
-				player->updateRichPresence();
 			}
 		}
 #endif
@@ -3968,7 +3965,7 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 
 			achHeld = InputManager.ButtonDown(iPad, MINECRAFT_ACTION_INVENTORY) ||
 				(iPad == 0 && g_KBMInput.IsKBMActive() &&
-					g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_INVENTORY));
+					g_KBMInput.IsBindDown(KeyboardMouseInput::KB_INVENTORY));
 			if (ui.toastOn) {
 				if (achHeld) {
 					// Record when the hold started
@@ -4374,7 +4371,7 @@ void Minecraft::tick(bool bFirst, bool bUpdateTextures)
 						player->updateRichPresence();
 						wstring itemName = L"";
 						shared_ptr<ItemInstance> selectedItem = player->getSelectedItem();
-						if (selectedItem != nullptr) itemName = selectedItem->getHoverName();
+						if (selectedItem != nullptr) itemName = selectedItem->getHUDText()[0];
 						ui.SetSelectedItem(iPad, itemName);
 					}
 				}

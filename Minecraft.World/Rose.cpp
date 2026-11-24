@@ -63,6 +63,13 @@ unsigned int Rose::getDescriptionId(int iData)
 	return FLOWER_DESCRIPTIONS[iData];
 }
 
+unsigned int Rose::getUseDescriptionId(int iData)
+{
+	if (iData < 0 || iData >= FLOWER_NAMES_LENGTH) iData = 0;
+
+	return FLOWER_DESCRIPTIONS[iData];
+}
+
 int Rose::getSpawnResourcesAuxValue(int data)
 {
 	return data;

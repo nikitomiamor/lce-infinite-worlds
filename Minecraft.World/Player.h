@@ -83,7 +83,9 @@ protected:
 
 public:
 	int ticksElytraFlying;
-	float rotateElytraX; 
+	float fallFlyYaw;
+	float fallFlyYawO;
+	float rotateElytraX;
 	float rotateElytraY;
 	float rotateElytraZ;
 	float m_elytraImpactYd;
@@ -92,11 +94,11 @@ public:
 	float m_elytraMaxY;
 
 public:
-	int   m_fireworkBoostTicks;
-	int   m_elytraRocketCooldown;
+	vector<int> m_fireworkBoosts;
 public:
-	void startFireworkBoost(shared_ptr<ItemInstance> firework); 
+	int startFireworkBoost(shared_ptr<ItemInstance> firework);
 	bool isElytraFlying();
+	void setElytraFlag(bool flying);
 	void updatePlayerSize();
 	virtual void setElytraFlying(bool flying);
 
@@ -260,6 +262,9 @@ public:
 	virtual bool startCrafting(int x, int y, int z);				// 4J - added bool return
 	virtual bool openFireworks(int x, int y, int z);				// 4J - added
 	virtual float getHeadHeight();
+	virtual HitResult *pick(double range, float a);
+	bool isLowProfile();
+	float getLowProfileEyeDrop();
 
 	// 4J-PB - added to keep the code happy with the change to make the third person view per player
 	virtual int ThirdPersonView()	{return 0;}
@@ -522,6 +527,7 @@ public:
 		ePlayerGamePrivilege_CanToggleFly,
 		ePlayerGamePrivilege_CanToggleClassicHunger,
 		ePlayerGamePrivilege_CanTeleport,
+		ePlayerGamePrivilege_AdventureMode,
 
 		// Currently enum is used to bitshift into an unsigned int
 		ePlayerGamePrivilege_MAX = 32,

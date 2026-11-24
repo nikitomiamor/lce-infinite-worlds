@@ -32,7 +32,7 @@ ShulkerBulletRenderer::ShulkerBulletRenderer() : EntityRenderer()
 	bulletPart->texOffs(0, 10)->addBox(-1.0f, -4.0f, -4.0f, 2, 8, 8);
 	bulletPart->texOffs(20, 0)->addBox(-4.0f, -1.0f, -4.0f, 8, 2, 8);
 	bulletPart->setPos(0.0f, 0.0f, 0.0f);
-	bulletPart->compile(1.0f / 16.0f);
+	bulletPart->compile(1.0f / 32.0f);
 }
 
 void ShulkerBulletRenderer::render(shared_ptr<Entity> entity, double x, double y, double z, float rot, float a)
@@ -43,9 +43,9 @@ void ShulkerBulletRenderer::render(shared_ptr<Entity> entity, double x, double y
 
 	glPushMatrix();
 	glTranslatef(static_cast<float>(x), static_cast<float>(y) + 0.15f, static_cast<float>(z));
-	glRotatef(Mth::sin(t * 0.05f) * 180.0f, 0.0f, 1.0f, 0.0f);
-	glRotatef(Mth::cos(t * 0.05f) * 180.0f, 1.0f, 0.0f, 0.0f);
-	glRotatef(Mth::sin(t * 0.075f) * 360.0f, 0.0f, 0.0f, 1.0f);
+	glRotatef(Mth::sin(t * 0.1f) * 180.0f, 0.0f, 1.0f, 0.0f);
+	glRotatef(Mth::cos(t * 0.1f) * 180.0f, 1.0f, 0.0f, 0.0f);
+	glRotatef(Mth::sin(t * 0.15f) * 360.0f, 0.0f, 0.0f, 1.0f);
 	glEnable(GL_RESCALE_NORMAL);
 	glScalef(-1.0f, -1.0f, 1.0f);
 
@@ -53,13 +53,13 @@ void ShulkerBulletRenderer::render(shared_ptr<Entity> entity, double x, double y
 	bulletPart->xRot = xRot * PI / 180.0f;
 
 	bindTexture(entity);
-	bulletPart->render(1.0f / 16.0f, true);
+	bulletPart->render(1.0f / 32.0f, true);
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glColor4f(1.0f, 1.0f, 1.0f, 0.5f);
 	glScalef(1.5f, 1.5f, 1.5f);
-	bulletPart->render(1.0f / 16.0f, true);
+	bulletPart->render(1.0f / 32.0f, true);
 	glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 	glDisable(GL_BLEND);
 	glDisable(GL_RESCALE_NORMAL);

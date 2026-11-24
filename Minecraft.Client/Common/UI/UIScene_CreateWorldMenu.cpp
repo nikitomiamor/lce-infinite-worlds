@@ -88,6 +88,7 @@ UIScene_CreateWorldMenu::UIScene_CreateWorldMenu(int iPad, void *initData, UILay
 	m_MoreOptionsParams.bDoTileDrops = true;
 	m_MoreOptionsParams.bNaturalRegeneration = true;
 	m_MoreOptionsParams.bDoDaylightCycle = true;
+	m_MoreOptionsParams.bDoWeatherCycle = true;
 
 	m_bGameModeCreative = false;
 	m_iGameModeId = GameType::SURVIVAL->getId();
@@ -1208,6 +1209,8 @@ void UIScene_CreateWorldMenu::CreateGame(UIScene_CreateWorldMenu* pClass, DWORD 
 
 	NetworkGameInitData *param = new NetworkGameInitData();
 	param->levelName = wWorldName;
+	if (isFlat)
+		param->levelTypeOptions = pClass->m_MoreOptionsParams.superflatOptions;
 
 	if (wSeed.length() != 0)
 	{
@@ -1283,6 +1286,7 @@ void UIScene_CreateWorldMenu::CreateGame(UIScene_CreateWorldMenu* pClass, DWORD 
 	app.SetGameHostOption(eGameHostOption_DoTileDrops, pClass->m_MoreOptionsParams.bDoTileDrops);
 	app.SetGameHostOption(eGameHostOption_NaturalRegeneration, pClass->m_MoreOptionsParams.bNaturalRegeneration);
 	app.SetGameHostOption(eGameHostOption_DoDaylightCycle, pClass->m_MoreOptionsParams.bDoDaylightCycle);
+	app.SetGameHostOption(eGameHostOption_DoWeatherCycle, pClass->m_MoreOptionsParams.bDoWeatherCycle);
 
 	app.SetGameHostOption(eGameHostOption_WasntSaveOwner, false);
 #ifdef _LARGE_WORLDS

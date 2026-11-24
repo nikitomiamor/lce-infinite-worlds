@@ -8,6 +8,7 @@
 #include "net.minecraft.world.entity.player.h"
 #include "net.minecraft.world.level.h"
 #include "net.minecraft.world.level.tile.h"
+#include "ShulkerBoxTileEntity.h"
 #include "net.minecraft.world.item.h"
 #include "net.minecraft.world.item.enchantment.h"
 #include "Item.h"
@@ -510,6 +511,22 @@ ItemInstance *ItemInstance::copy_not_shared() const
 }
 
 // 4J Brought forward from 1.2
+static bool itemTagsEqual(CompoundTag *a, CompoundTag *b)
+{
+	if (a == nullptr || b == nullptr) return a == b;
+	vector<Tag *> *aTags = a->getAllTags();
+	vector<Tag *> *bTags = b->getAllTags();
+	bool equal = aTags->size() == bTags->size();
+	for (size_t i = 0; equal && i < aTags->size(); i++)
+	{
+		Tag *other = b->get((*aTags)[i]->getName());
+		if (other == nullptr || !(*aTags)[i]->equals(other)) equal = false;
+	}
+	delete aTags;
+	delete bTags;
+	return equal;
+}
+
 bool ItemInstance::tagMatches(shared_ptr<ItemInstance> a, shared_ptr<ItemInstance> b)
 {
 	if (a == nullptr && b == nullptr) return true;
@@ -519,7 +536,7 @@ bool ItemInstance::tagMatches(shared_ptr<ItemInstance> a, shared_ptr<ItemInstanc
 	{
 		return false;
 	}
-	if (a->tag != nullptr && !a->tag->equals(b->tag))
+	if (a->tag != nullptr && !itemTagsEqual(a->tag, b->tag))
 	{
 		return false;
 	}
@@ -542,7 +559,7 @@ bool ItemInstance::matches(shared_ptr<ItemInstance> b)
 	{
 		return false;
 	}
-	if (tag != nullptr && !tag->equals(b->tag))
+	if (tag != nullptr && !itemTagsEqual(tag, b->tag))
 	{
 		return false;
 	}
@@ -569,7 +586,7 @@ bool ItemInstance::sameItemWithTags(shared_ptr<ItemInstance> b)
 	{
 		return false;
 	}
-	if (tag != nullptr && !tag->equals(b->tag))
+	if (tag != nullptr && !itemTagsEqual(tag, b->tag))
 	{
 		return false;
 	}
@@ -739,17 +756,52 @@ vector<wstring> ItemInstance::getHUDText() {
 	vector<wstring> lines;
 	Item* item = Item::items[id];
 
-	lines.push_back(getHoverName());
+	wstring hoverName = getHoverName();
+	wstring plainName;
+	eMinecraftColour codeColor = eMinecraftColour_NOT_SET;
+	bool codeItalic = false;
+	for (size_t i = 0; i < hoverName.length(); ++i) {
+		if (hoverName[i] == L'§' && i + 1 < hoverName.length()) {
+			wchar_t code = towlower(hoverName[i + 1]);
+			eMinecraftColour c = app.GetColorFromCode(code);
+			if (c != eMinecraftColour_NOT_SET && codeColor == eMinecraftColour_NOT_SET) codeColor = c;
+			if (code == L'o') codeItalic = true;
+			++i;
+			continue;
+		}
+		plainName += hoverName[i];
+	}
+	HtmlString title(app.EscapeHTMLString(plainName), getRarity()->color);
+	if (hasCustomHoverName() && id != Item::written_book_Id) {
+		title.color = eTextColor_RenamedItemTitle;
+		if (!(hoverName.length() > 1 && hoverName[0] == L'§' && hoverName[1] == L'r')) title.italics = true;
+	}
+	if (codeColor != eMinecraftColour_NOT_SET) title.color = codeColor;
+	if (codeItalic) title.italics = true;
+	lines.push_back(title.ToString());
 
 	if (this->id == Item::potion_Id || this->id == Item::lingering_potion_Id) {
 		vector<HtmlString>* effectStrings = new vector<HtmlString>();
 		((PotionItem*)Item::items[id])->getEffectsText(shared_from_this(), nullptr, effectStrings);
 
 		for (int i = 0; i < (effectStrings->size() > 3 ? 3 : effectStrings->size()); i++) {
-            lines.push_back(effectStrings->at(i).text);
+            HtmlString effect = effectStrings->at(i);
+            effect.text = app.EscapeHTMLString(effect.text);
+            lines.push_back(effect.ToString());
 		}
 
         delete effectStrings;
+	} else if (ShulkerBoxTileEntity::isShulkerBoxItem(shared_from_this())) {
+		vector<HtmlString> contents;
+		item->appendHoverText(shared_from_this(), nullptr, &contents, false);
+		if (contents.size() > 3) {
+			contents.erase(contents.begin() + 2, contents.end());
+			contents.push_back(HtmlString(L"..."));
+		}
+		for (size_t i = 0; i < contents.size(); i++) {
+			contents[i].text = app.EscapeHTMLString(contents[i].text);
+			lines.push_back(contents[i].ToString());
+		}
 	} else if (hasTag()) {
 		ListTag<CompoundTag>* list = getEnchantmentTags();
 		if (list != nullptr) {
@@ -762,7 +814,7 @@ vector<wstring> ItemInstance::getHUDText() {
 					wchar_t formatted[256];
 					swprintf(formatted, 256, L"%ls %ls", app.GetString(enchantment->getDescriptionId()), enchantment->getLevelString(level).c_str());
 
-					lines.push_back(formatted);
+					lines.push_back(HtmlString(app.EscapeHTMLString(formatted)).ToString());
 				}
 			}
 		}

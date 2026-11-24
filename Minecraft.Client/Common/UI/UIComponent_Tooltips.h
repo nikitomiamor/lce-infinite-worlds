@@ -30,8 +30,10 @@ protected:
 
 	TooltipValues m_tooltipValues[eToolTipNumButtons];
 
-	IggyName m_funcSetTooltip, m_funcSetOpacity, m_funcSetABSwap, m_funcUpdateLayout;
-	
+	IggyName m_funcSetTooltip, m_funcSetOpacity, m_funcSetABSwap, m_funcUpdateLayout, m_funcSetToolTipIcon;
+	int m_keyIconVk[eToolTipNumButtons];
+	wstring m_keyIconPrefix;
+
 #ifdef __PSVITA__
 	enum ETouchInput
 	{
@@ -70,6 +72,7 @@ protected:
 		UI_MAP_NAME( m_funcSetOpacity, L"SetOpacity")
 		UI_MAP_NAME( m_funcSetABSwap, L"SetABSwap")
 		UI_MAP_NAME( m_funcUpdateLayout, L"UpdateLayout")
+		UI_MAP_NAME( m_funcSetToolTipIcon, L"SetToolTipIcon")
 	UI_END_MAP_ELEMENTS_AND_NAMES()
 
 	virtual wstring getMoviePath();
@@ -102,6 +105,8 @@ public:
 	virtual void ShowTooltip( unsigned int tooltip, bool show );
 	virtual void SetTooltips( int iA, int iB=-1, int iX=-1, int iY=-1 , int iLT=-1, int iRT=-1, int iLB=-1, int iRB=-1, int iLS=-1, int iRS=-1, int iBack=-1, bool forceUpdate = false);
 	virtual void EnableTooltip( unsigned int tooltip, bool enable );
+	void SetTooltipKeyIcons( const int keyVk[eToolTipNumButtons] );
+	void ClearTooltipKeyIcons();
 
 	virtual void handleReload();
 	virtual void handleInput(int iPad, int key, bool repeat, bool pressed, bool released, bool &handled);
@@ -113,6 +118,7 @@ private:
 	bool _SetTooltip(unsigned int iToolTip, int iTextID);
 	void _SetTooltip(unsigned int iToolTipId, UIString label, bool show, bool force = false);
 	void _Relayout();
+	void _ApplyKeyIcon(unsigned int iToolTip);
 
 	bool m_overrideSFX[XUSER_MAX_COUNT][ACTION_MAX_MENU];
 

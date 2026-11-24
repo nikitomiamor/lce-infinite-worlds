@@ -35,6 +35,7 @@ void TileEntity::staticCtor()
 	TileEntity::setId(BannerTileEntity::create, eTYPE_BANNERTILEENTITY, L"Banner");
 	TileEntity::setId(FlowerPotTileEntity::create, eTYPE_FLOWERPOTTILEENTITY, L"FlowerPot");
 	TileEntity::setId(TheEndGatewayTileEntity::create, eTYPE_THEENDGATEWAYTILEENTITY, L"EndGateway");
+	TileEntity::setId(ShulkerBoxTileEntity::create, eTYPE_SHULKERBOXTILEENTITY, L"ShulkerBox");
 }
 
 void TileEntity::setId(tileEntityCreateFn createFn, eINSTANCEOF clas, wstring id)
@@ -98,9 +99,47 @@ void TileEntity::tick()
 {
 }
 
+wstring TileEntity::getLegacyId(const wstring &id)
+{
+	static const unordered_map<wstring, wstring> modernIds = {
+		{ L"minecraft:furnace", L"Furnace" },
+		{ L"minecraft:lit_furnace", L"Furnace" },
+		{ L"minecraft:chest", L"Chest" },
+		{ L"minecraft:trapped_chest", L"Chest" },
+		{ L"minecraft:ender_chest", L"EnderChest" },
+		{ L"minecraft:jukebox", L"RecordPlayer" },
+		{ L"minecraft:dispenser", L"Trap" },
+		{ L"minecraft:dropper", L"Dropper" },
+		{ L"minecraft:sign", L"Sign" },
+		{ L"minecraft:standing_sign", L"Sign" },
+		{ L"minecraft:wall_sign", L"Sign" },
+		{ L"minecraft:mob_spawner", L"MobSpawner" },
+		{ L"minecraft:noteblock", L"Music" },
+		{ L"minecraft:note_block", L"Music" },
+		{ L"minecraft:piston", L"Piston" },
+		{ L"minecraft:brewing_stand", L"Cauldron" },
+		{ L"minecraft:enchanting_table", L"EnchantTable" },
+		{ L"minecraft:enchantment_table", L"EnchantTable" },
+		{ L"minecraft:end_portal", L"Airportal" },
+		{ L"minecraft:command_block", L"Control" },
+		{ L"minecraft:beacon", L"Beacon" },
+		{ L"minecraft:skull", L"Skull" },
+		{ L"minecraft:daylight_detector", L"DLDetector" },
+		{ L"minecraft:hopper", L"Hopper" },
+		{ L"minecraft:comparator", L"Comparator" },
+		{ L"minecraft:banner", L"Banner" },
+		{ L"minecraft:flower_pot", L"FlowerPot" },
+		{ L"minecraft:end_gateway", L"EndGateway" },
+		{ L"minecraft:shulker_box", L"ShulkerBox" },
+	};
+	auto it = modernIds.find(id);
+	return it != modernIds.end() ? it->second : id;
+}
+
 shared_ptr<TileEntity> TileEntity::loadStatic(CompoundTag *tag)
 {
 	shared_ptr<TileEntity> entity = nullptr;
+	if (idCreateMap.find(tag->getString(L"id")) == idCreateMap.end()) tag->putString(L"id", getLegacyId(tag->getString(L"id")));
     auto it = idCreateMap.find(tag->getString(L"id"));
     if (it != idCreateMap.end())
         entity = shared_ptr<TileEntity>(it->second());

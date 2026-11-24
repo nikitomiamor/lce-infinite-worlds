@@ -308,6 +308,26 @@ bool UILayer::NavigateToScene(int iPad, EUIScene scene, void *initData)
 	case eUIScene_HowToPlayMenu:
 		newScene = new UIScene_HowToPlayMenu(iPad, initData, this);
 		break;
+#ifdef _WINDOWS64
+	case eUIScene_BindingsTypeMenu:
+		newScene = new UIScene_BindingsTypeMenu(iPad, initData, this);
+		break;
+	case eUIScene_SuperflatMenu:
+		newScene = new UIScene_SuperflatMenu(iPad, initData, this);
+		break;
+	case eUIScene_SuperflatEditLayerMenu:
+		newScene = new UIScene_SuperflatEditLayerMenu(iPad, initData, this);
+		break;
+	case eUIScene_SuperflatPresetsMenu:
+		newScene = new UIScene_SuperflatPresetsMenu(iPad, initData, this);
+		break;
+	case eUIScene_EditServerMenu:
+		newScene = new UIScene_EditServerMenu(iPad, initData, this);
+		break;
+	case eUIScene_KeybindsMenu:
+		newScene = new UIScene_KeybindsMenu(iPad, initData, this);
+		break;
+#endif
 	case eUIScene_LanguageSelector:
 		newScene = new UIScene_LanguageSelector(iPad, initData, this);
 		break;

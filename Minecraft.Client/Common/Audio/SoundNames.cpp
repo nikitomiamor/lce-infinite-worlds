@@ -377,6 +377,8 @@ const WCHAR *ConsoleSoundEngine::wchSoundNames[eSoundType_MAX]=
 	L"item.hoe.till",
 	L"entity.boat.paddle_water",
 	L"entity.boat.paddle_land",
+	L"block.shulker_box.open",
+	L"block.shulker_box.close",
 };
 
 

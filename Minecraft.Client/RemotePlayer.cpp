@@ -50,6 +50,9 @@ void RemotePlayer::tick()
     bedOffsetY = 0 / 16.0f;
     Player::tick();
 
+    if (isElytraFlying() && !onGround) ticksElytraFlying++;
+    else if (!isElytraFlying()) ticksElytraFlying = 0;
+
     walkAnimSpeedO = walkAnimSpeed;
     double xxd = x - xo;
     double zzd = z - zo;
@@ -129,6 +132,10 @@ void RemotePlayer::setEquippedSlot(int slot, shared_ptr<ItemInstance> item)
 	{
         inventory->items[inventory->selected] = item;
     }
+	else if (slot == 5)
+	{
+		inventory->setOffhand(item);
+	}
 	else
 	{
         inventory->armor[slot - 1] = item;
@@ -142,7 +149,7 @@ void RemotePlayer::animateRespawn()
 
 float RemotePlayer::getHeadHeight()
 {
-	return 1.82f;
+	return 1.82f - getLowProfileEyeDrop();
 }
 
 Pos RemotePlayer::getCommandSenderWorldPosition()

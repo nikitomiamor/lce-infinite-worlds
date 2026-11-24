@@ -20,6 +20,8 @@ public:
 	virtual void neighborChanged(Level *level, int x, int y, int z, int neighborId);
 	virtual int getResourceCount(Random *random);
 	virtual void playerDestroy(Level *level, shared_ptr<Player> player, int x, int y, int z, int data);
+	virtual bool isSilkTouchable();
+	virtual int cloneTileId(Level *level, int x, int y, int z);
 
 private:
 	Icon *m_ageIcons[4];

@@ -144,7 +144,44 @@
   <colour name="Material_Stone" value="707070"/>
   <colour name="Material_Water" value="4040ff"/>
   <colour name="Material_Wood" value="685332"/>
-  <colour name="Material_Emerald" value="ffffff"/> <!-- TODO -->
+  <colour name="Material_Emerald" value="00D93A"/>
+  <colour name="Material_Quartz" value="FFFCF5"/>
+  <colour name="Material_Color_Orange" value="D87F33"/>
+  <colour name="Material_Color_Magenta" value="B24CD8"/>
+  <colour name="Material_Color_Light_Blue" value="6699D8"/>
+  <colour name="Material_Color_Yellow" value="E5E533"/>
+  <colour name="Material_Color_Light_Green" value="7FCC19"/>
+  <colour name="Material_Color_Pink" value="F27FA5"/>
+  <colour name="Material_Color_Grey" value="4C4C4C"/>
+  <colour name="Material_Color_Silver" value="999999"/>
+  <colour name="Material_Color_Cyan" value="4C7F99"/>
+  <colour name="Material_Color_Purple" value="7F3FB2"/>
+  <colour name="Material_Color_Blue" value="334CB2"/>
+  <colour name="Material_Color_Brown" value="664C33"/>
+  <colour name="Material_Color_Green" value="667F33"/>
+  <colour name="Material_Color_Red" value="993333"/>
+  <colour name="Material_Color_Black" value="191919"/>
+  <colour name="Material_Gold" value="FAEE4D"/>
+  <colour name="Material_Diamond" value="5CDBD5"/>
+  <colour name="Material_Lapis" value="4A80FF"/>
+  <colour name="Material_Podzol" value="815631"/>
+  <colour name="Material_Nether" value="700200"/>
+  <colour name="Material_Terracotta_White" value="D1B1A1"/>
+  <colour name="Material_Terracotta_Orange" value="9F5224"/>
+  <colour name="Material_Terracotta_Magenta" value="95576C"/>
+  <colour name="Material_Terracotta_Light_Blue" value="706C8A"/>
+  <colour name="Material_Terracotta_Yellow" value="BA8524"/>
+  <colour name="Material_Terracotta_Light_Green" value="677535"/>
+  <colour name="Material_Terracotta_Pink" value="A04D4E"/>
+  <colour name="Material_Terracotta_Grey" value="392923"/>
+  <colour name="Material_Terracotta_Silver" value="876B62"/>
+  <colour name="Material_Terracotta_Cyan" value="575C5C"/>
+  <colour name="Material_Terracotta_Purple" value="7A4958"/>
+  <colour name="Material_Terracotta_Blue" value="4C3E5C"/>
+  <colour name="Material_Terracotta_Brown" value="4C3223"/>
+  <colour name="Material_Terracotta_Green" value="4C522A"/>
+  <colour name="Material_Terracotta_Red" value="8E3C2E"/>
+  <colour name="Material_Terracotta_Black" value="251610"/>
   
   <!-- Noteblock note particle colours -->  
 <!--
@@ -306,6 +343,38 @@ if __name__=="__main__": notecolors()
    <colour name="Mob_Shulker_Colour1" value="946794"/>
    <colour name="Mob_Shulker_Colour2" value="4D3852"/>
    <colour name="Mob_Shulker_Shell" value="B68DB6"/>
+   <colour name="Banner_White" value="F9FFFE"/>
+   <colour name="Banner_Orange" value="F9801D"/>
+   <colour name="Banner_Magenta" value="C74EBD"/>
+   <colour name="Banner_Light_Blue" value="3AB3DA"/>
+   <colour name="Banner_Yellow" value="FED83D"/>
+   <colour name="Banner_Lime" value="80C71F"/>
+   <colour name="Banner_Pink" value="F38BAA"/>
+   <colour name="Banner_Gray" value="474F52"/>
+   <colour name="Banner_Silver" value="9D9D97"/>
+   <colour name="Banner_Cyan" value="169C9C"/>
+   <colour name="Banner_Purple" value="8932B8"/>
+   <colour name="Banner_Blue" value="3C44AA"/>
+   <colour name="Banner_Brown" value="835432"/>
+   <colour name="Banner_Green" value="5E7C16"/>
+   <colour name="Banner_Red" value="B02E26"/>
+   <colour name="Banner_Black" value="1D1D21"/>
+   <colour name="Shulker_Box_White" value="FFFFFF"/>
+   <colour name="Shulker_Box_Orange" value="FF760B"/>
+   <colour name="Shulker_Box_Magenta" value="C341B6"/>
+   <colour name="Shulker_Box_Light_Blue" value="31A9E2"/>
+   <colour name="Shulker_Box_Yellow" value="FFC02B"/>
+   <colour name="Shulker_Box_Light_Green" value="74C218"/>
+   <colour name="Shulker_Box_Pink" value="F589A9"/>
+   <colour name="Shulker_Box_Grey" value="4B4F52"/>
+   <colour name="Shulker_Box_Silver" value="999991"/>
+   <colour name="Shulker_Box_Cyan" value="22919C"/>
+   <colour name="Shulker_Box_Purple" value="9B6E9B"/>
+   <colour name="Shulker_Box_Blue" value="3537A4"/>
+   <colour name="Shulker_Box_Brown" value="7C4C29"/>
+   <colour name="Shulker_Box_Green" value="5F7928"/>
+   <colour name="Shulker_Box_Red" value="A81513"/>
+   <colour name="Shulker_Box_Black" value="2A2A2F"/>
 
   <colour name="Armour_Default_Leather_Colour" value="A06540"/>
 

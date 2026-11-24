@@ -18,6 +18,10 @@ ServerCommandDispatcher::ServerCommandDispatcher()
 	addCommand(new TeleportCommand());
 	addCommand(new GiveItemCommand());
 	addCommand(new EnchantItemCommand());
+	addCommand(new GameDifficultyCommand());
+	addCommand(new WeatherCommand());
+	addCommand(new SetDefaultSpawnpointCommand());
+	addCommand(new SetSpawnpointCommand());
 	//addCommand(new EmoteCommand());
 	//addCommand(new ShowSeedCommand());
 	//addCommand(new HelpCommand());

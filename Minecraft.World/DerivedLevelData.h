@@ -62,6 +62,8 @@ public:
 	void setEndPreviouslyKilled(bool killed);
 	bool isEndGatewaySpawned();
 	void setEndGatewaySpawned(bool spawned);
+	int getEndGatewayCount();
+	void setEndGatewayCount(int count);
 	LevelType *getGenerator();
 	void setGenerator(LevelType *generator);
 	bool getAllowCommands();

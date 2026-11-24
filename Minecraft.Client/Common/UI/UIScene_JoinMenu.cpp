@@ -38,6 +38,7 @@ UIScene_JoinMenu::UIScene_JoinMenu(int iPad, void *_initData, UILayer *parentLay
 #ifdef _WINDOWS64
 	m_serverIndex = initData->serverIndex;
 	m_editServerPhase = eEditServer_Idle;
+	m_bPendingEditClose = false;
 	m_editServerButtonIndex = -1;
 	m_deleteServerButtonIndex = -1;
 
@@ -132,6 +133,14 @@ void UIScene_JoinMenu::updateTooltips()
 void UIScene_JoinMenu::tick()
 {
 	if (this == nullptr) return;
+#ifdef _WINDOWS64
+	if (m_bPendingEditClose && hasFocus(m_iPad))
+	{
+		m_bPendingEditClose = false;
+		navigateBack();
+		return;
+	}
+#endif
 	if (!m_friendInfoRequestIssued)
 	{
 		ui.NavigateToScene(m_iPad, eUIScene_Timer);
@@ -946,21 +955,34 @@ int UIScene_JoinMenu::DeleteServerDialogReturned(void *pParam, int iPad, C4JStor
 void UIScene_JoinMenu::BeginEditServer()
 {
 	m_bIgnoreInput = true;
-	m_editServerPhase = eEditServer_IP;
-	m_editServerIP.clear();
-	m_editServerPort.clear();
+	m_editServerPhase = eEditServer_Idle;
 
-	wchar_t wDefaultIP[64] = {};
-	mbstowcs(wDefaultIP, m_selectedSession->data.hostIP, 63);
+	wchar_t wIP[256] = {};
+	mbstowcs(wIP, m_selectedSession->data.hostIP, 255);
+	wchar_t wPort[16] = {};
+	swprintf(wPort, 16, L"%d", m_selectedSession->data.hostPort);
 
-	UIKeyboardInitData kbData;
-	kbData.title       = L"Server Address";
-	kbData.defaultText = wDefaultIP;
-	kbData.maxChars    = 128;
-	kbData.callback    = &UIScene_JoinMenu::EditServerKeyboardCallback;
-	kbData.lpParam     = this;
-	kbData.pcMode      = g_KBMInput.IsKBMActive();
-	ui.NavigateToScene(m_iPad, eUIScene_Keyboard, &kbData);
+	m_editServerData = EditServerInitData();
+	m_editServerData.name = m_selectedSession->displayLabel ? m_selectedSession->displayLabel : L"";
+	m_editServerData.address = wstring(wIP);
+	if (wcscmp(wPort, L"25565") != 0)
+		m_editServerData.address += wstring(L":") + wPort;
+	m_editServerData.callback = &UIScene_JoinMenu::EditServerDoneCallback;
+	m_editServerData.lpParam = this;
+	ui.NavigateToScene(m_iPad, eUIScene_EditServerMenu, &m_editServerData);
+}
+
+int UIScene_JoinMenu::EditServerDoneCallback(LPVOID lpParam, bool confirmed, const wstring &name, const wstring &ip, const wstring &port)
+{
+	UIScene_JoinMenu *pClass = static_cast<UIScene_JoinMenu *>(lpParam);
+	pClass->m_bIgnoreInput = false;
+	if (confirmed && !ip.empty())
+	{
+		pClass->UpdateServerInFile(ip, port, name);
+		g_NetworkManager.ForceFriendsSessionRefresh();
+		pClass->m_bPendingEditClose = true;
+	}
+	return 0;
 }
 
 int UIScene_JoinMenu::EditServerKeyboardCallback(LPVOID lpParam, bool bRes)

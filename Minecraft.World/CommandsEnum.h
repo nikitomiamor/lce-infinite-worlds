@@ -12,5 +12,9 @@ enum EGameCommand
 	eGameCommand_Time,
 	eGameCommand_ToggleDownfall,
 	eGameCommand_Teleport,
+	eGameCommand_GameDifficulty,
+	eGameCommand_Weather,
+	eGameCommand_SetDefaultSpawnpoint,
+	eGameCommand_SetSpawnpoint,
 	eGameCommand_COUNT
 };

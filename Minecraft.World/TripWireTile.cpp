@@ -93,27 +93,14 @@ int TripWireTile::cloneTileId(Level *level, int x, int y, int z)
 
 void TripWireTile::neighborChanged(Level *level, int x, int y, int z, int type)
 {
-	int data = level->getData(x, y, z);
-	bool wasSuspended = (data & MASK_SUSPENDED) == MASK_SUSPENDED;
-	bool isSuspended = !level->isTopSolidBlocking(x, y - 1, z);
-	if (wasSuspended != isSuspended)
-	{
-		spawnResources(level, x, y, z, data, 0);
-		level->removeTile(x, y, z);
-	}
 }
 
 void TripWireTile::updateShape(LevelSource *level, int x, int y, int z, int forceData, shared_ptr<TileEntity> forceEntity)
 {
 	int data = level->getData(x, y, z);
 	bool attached = (data & MASK_ATTACHED) == MASK_ATTACHED;
-	bool suspended = (data & MASK_SUSPENDED) == MASK_SUSPENDED;
 
-	if (!suspended)
-	{
-		setShape(0, 0, 0, 1, 1.5f / 16.0f, 1);
-	}
-	else if (!attached)
+	if (!attached)
 	{
 		setShape(0, 0, 0, 1, 8.0f / 16.0f, 1);
 	}
@@ -125,7 +112,7 @@ void TripWireTile::updateShape(LevelSource *level, int x, int y, int z, int forc
 
 void TripWireTile::onPlace(Level *level, int x, int y, int z)
 {
-	int data = level->isTopSolidBlocking(x, y - 1, z) ? 0 : MASK_SUSPENDED;
+	int data = level->getData(x, y, z) & ~MASK_SUSPENDED;
 	level->setData(x, y, z, data, Tile::UPDATE_ALL);
 	updateSource(level, x, y, z, data);
 }
@@ -198,6 +185,7 @@ void TripWireTile::checkPressed(Level *level, int x, int y, int z)
 	bool wasPressed = (data & MASK_POWERED) == MASK_POWERED;
 	bool shouldBePressed = false;
 
+	updateShape(level, x, y, z);
 	ThreadStorage *tls = static_cast<ThreadStorage *>(TlsGetValue(Tile::tlsIdxShape));
 	vector<shared_ptr<Entity> > *entities = level->getEntities(nullptr, AABB::newTemp(x + tls->xx0, y + tls->yy0, z + tls->zz0, x + tls->xx1, y + tls->yy1, z + tls->zz1));
 	if (!entities->empty())
@@ -240,7 +228,6 @@ bool TripWireTile::shouldConnectTo(LevelSource *level, int x, int y, int z, int 
 	int ty = y;
 	int tz = z + Direction::STEP_Z[dir];
 	int t = level->getTile(tx, ty, tz);
-	bool suspended = (data & MASK_SUSPENDED) == MASK_SUSPENDED;
 
 	if (t == Tile::tripwire_hook_Id)
 	{
@@ -250,12 +237,7 @@ bool TripWireTile::shouldConnectTo(LevelSource *level, int x, int y, int z, int 
 		return facing == Direction::DIRECTION_OPPOSITE[dir];
 	}
 
-	if (t == Tile::tripwire_Id)
-	{
-		int otherData = level->getData(tx, ty, tz);
-		bool otherSuspended = (otherData & MASK_SUSPENDED) == MASK_SUSPENDED;
-		return suspended == otherSuspended;
-	}
+	if (t == Tile::tripwire_Id) return true;
 
 	return false;
 }

@@ -271,11 +271,10 @@ bool PlayerList::placeNewPlayer(Connection *connection, shared_ptr<ServerPlayer>
 	updatePlayerGameMode(player, nullptr, level);
 
 	// Update the privileges with the correct game mode
-	GameType *gameType = Player::getPlayerGamePrivilege(player->getAllPlayerGamePrivileges(),Player::ePlayerGamePrivilege_CreativeMode) ? GameType::CREATIVE : GameType::SURVIVAL;
-	gameType = LevelSettings::validateGameType(gameType->getId());
-	if (player->gameMode->getGameModeForPlayer() != gameType)
 	{
-		player->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_CreativeMode,player->gameMode->getGameModeForPlayer()->getId() );
+		GameType *actualGameType = player->gameMode->getGameModeForPlayer();
+		player->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_CreativeMode, actualGameType == GameType::CREATIVE ? 1 : 0);
+		player->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_AdventureMode, actualGameType == GameType::ADVENTURE ? 1 : 0);
 	}
 
 	//shared_ptr<PlayerConnection> playerConnection = shared_ptr<PlayerConnection>(new PlayerConnection(server, connection, player));
@@ -1603,6 +1602,7 @@ void PlayerList::sendLevelInfo(shared_ptr<ServerPlayer> player, ServerLevel *lev
 		// If it was raining when the player left the level, and is now not raining we need to make sure that state is updated
 		player->connection->send(std::make_shared<GameEventPacket>(GameEventPacket::STOP_RAINING, 0));
 	}
+	player->connection->send(std::make_shared<GameEventPacket>(GameEventPacket::THUNDER_LEVEL_CHANGE, level->getLevelData()->isThundering() ? 1 : 0));
 
 	// send the stronghold position if there is one
 	if((level->dimension->id==0) && level->getLevelData()->getHasStronghold())

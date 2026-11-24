@@ -43,6 +43,7 @@ protected:
 		eSectionInventoryUsing,
 		eSectionInventoryInventory,
 		eSectionInventoryArmor,
+		eSectionInventoryOffhand,
 		eSectionInventoryCraftingGrid,
 		eSectionInventoryCraftingResult,
 		eSectionInventoryMax,

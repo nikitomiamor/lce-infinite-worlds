@@ -417,6 +417,8 @@ void OldChunkStorage::loadEntities(LevelChunk *lc, Level *level, CompoundTag *ta
 			shared_ptr<TileEntity> te = TileEntity::loadStatic(teTag);
 			if (te != nullptr)
 			{
+				shared_ptr<BannerTileEntity> banner = dynamic_pointer_cast<BannerTileEntity>(te);
+				if (banner != nullptr && !teTag->contains(L"IsWall") && lc->getTile(te->x & 15, te->y, te->z & 15) == 177) banner->setIsWall(true);
 				lc->addTileEntity(te);
 			}
 		}

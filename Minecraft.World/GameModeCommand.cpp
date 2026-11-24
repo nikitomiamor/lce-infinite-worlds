@@ -46,6 +46,15 @@ shared_ptr<GameCommandPacket> GameModeCommand::preparePacket(shared_ptr<Player> 
 	return std::make_shared<GameCommandPacket>(eGameCommand_GameMode, baos.toByteArray());
 }
 
+shared_ptr<GameCommandPacket> GameModeCommand::preparePacket(PlayerUID player, int gameMode)
+{
+	ByteArrayOutputStream baos;
+	DataOutputStream dos(&baos);
+	dos.writePlayerUID(player);
+	dos.writeInt(gameMode);
+	return std::make_shared<GameCommandPacket>(eGameCommand_GameMode, baos.toByteArray());
+}
+
 GameType *GameModeCommand::getModeForString(shared_ptr<CommandSender> source, const wstring &name)
 {
 	return GameType::byName(name);

@@ -10,6 +10,18 @@
           <weight>3</weight>
           <functions>
             <function>
+              <function>furnace_smelt</function>
+              <conditions>
+                <condition>
+                  <condition>entity_properties</condition>
+                  <entity>this</entity>
+                  <properties>
+                    <on_fire>True</on_fire>
+                  </properties>
+                </condition>
+              </conditions>
+            </function>
+            <function>
               <function>set_count</function>
               <count>
                 <min>0</min>
@@ -34,6 +46,18 @@
           <name>minecraft:fish</name>
           <weight>1</weight>
           <functions>
+            <function>
+              <function>furnace_smelt</function>
+              <conditions>
+                <condition>
+                  <condition>entity_properties</condition>
+                  <entity>this</entity>
+                  <properties>
+                    <on_fire>True</on_fire>
+                  </properties>
+                </condition>
+              </conditions>
+            </function>
             <function>
               <function>set_count</function>
               <count>

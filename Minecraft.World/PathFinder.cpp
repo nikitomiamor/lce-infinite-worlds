@@ -222,7 +222,7 @@ int PathFinder::isFree(Entity *entity, int x, int y, int z, Node *size, bool avo
 					if (avoidWater) return TYPE_WATER;
 					else walkable = true;
 				}
-				else if (!canPassDoors && tileId == Tile::wooden_door_Id)
+				else if (!canPassDoors && DoorTile::isWoodenDoor(tileId))
 				{
 					return TYPE_BLOCKED;
 				}
@@ -248,7 +248,7 @@ int PathFinder::isFree(Entity *entity, int x, int y, int z, Node *size, bool avo
 
 				if (tile == nullptr) continue; // tu31 tutorial world fix
 				if (tile->isPathfindable(entity->level, xx, yy, zz)) continue;
-				if (canOpenDoors && tileId == Tile::wooden_door_Id) continue;
+				if (canOpenDoors && DoorTile::isWoodenDoor(tileId)) continue;
 
 				int renderShape = tile->getRenderShape();
 				if (renderShape == Tile::SHAPE_FENCE || tileId == Tile::fence_gate_Id || renderShape == Tile::SHAPE_WALL) return TYPE_FENCE;

@@ -62,60 +62,12 @@ UIScene_CraftingMenu::UIScene_CraftingMenu(int iPad, void *_initData, UILayer *p
 	m_slotListInventory.addSlots(CRAFTING_INVENTORY_SLOT_START,CRAFTING_INVENTORY_SLOT_END - CRAFTING_INVENTORY_SLOT_START);
 	m_slotListHotBar.addSlots(CRAFTING_HOTBAR_SLOT_START, CRAFTING_HOTBAR_SLOT_END - CRAFTING_HOTBAR_SLOT_START);
 
-	{
-		int maxGroupVLimit = ((m_iContainerType == RECIPE_TYPE_2x2) ? m_iMaxGroupV2x2 : m_iMaxGroupV3x3);
-		{
-			m_vGroupIconCache[0].VSlot.item = make_shared<ItemInstance>(Tile::workBench, 1);
-			m_vGroupIconCache[0].VSlot.show = (1 <= maxGroupVLimit);
-		}
-		{
-			m_vGroupIconCache[1].VSlot.item = make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0);
-			m_vGroupIconCache[1].VSlot.show = (2 <= maxGroupVLimit);
-
-			{
-				m_vGroupIconCache[1].HSlots.push_back(SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0)));
-			}
-
-			{
-				SlotInfo slotInfo = SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0));
-				BannerPatternRecipe::addBannerPattern(slotInfo.item, L"cr", DyePowderItem::BLACK);
-
-				m_vGroupIconCache[1].HSlots.push_back(slotInfo);
-			}
-			{
-				SlotInfo slotInfo = SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0));
-				BannerPatternRecipe::addBannerPattern(slotInfo.item, L"ld", DyePowderItem::BLACK);
-
-				m_vGroupIconCache[1].HSlots.push_back(slotInfo);
-			}
-			{
-				SlotInfo slotInfo = SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0));
-				BannerPatternRecipe::addBannerPattern(slotInfo.item, L"mc", DyePowderItem::BLACK);
-
-				m_vGroupIconCache[1].HSlots.push_back(slotInfo);
-			}
-			{
-				SlotInfo slotInfo = SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0));
-				BannerPatternRecipe::addBannerPattern(slotInfo.item, L"bo", DyePowderItem::BLACK);
-
-				m_vGroupIconCache[1].HSlots.push_back(slotInfo);
-			}
-			{
-				SlotInfo slotInfo = SlotInfo(make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0));
-				BannerPatternRecipe::addBannerPattern(slotInfo.item, L"cre", DyePowderItem::BLACK);
-
-				m_vGroupIconCache[1].HSlots.push_back(slotInfo);
-			}
-		}
-		{
-			m_vGroupIconCache[2].VSlot.item = make_shared<ItemInstance>(Item::fireworks_Id, 1, 0);
-			m_vGroupIconCache[2].VSlot.show = (3 <= maxGroupVLimit);
-		}
-		{
-			m_vGroupIconCache[3].VSlot.item = make_shared<ItemInstance>(Item::dye_Id, 1, DyePowderItem::CYAN);
-			m_vGroupIconCache[3].VSlot.show = (4 <= maxGroupVLimit);
-		}
-	}
+	m_vGroupIconCache[0].VSlot.item = make_shared<ItemInstance>(Tile::workBench, 1);
+	m_vGroupIconCache[1].VSlot.item = make_shared<ItemInstance>(Tile::standing_banner_Id, 1, 0);
+	m_vGroupIconCache[2].VSlot.item = make_shared<ItemInstance>(Item::fireworks_Id, 1, 0);
+	m_vGroupIconCache[3].VSlot.item = make_shared<ItemInstance>(Item::dye_Id, 1, DyePowderItem::CYAN);
+	for (int i = 0; i < 4; i++)
+		m_vGroupIconCache[i].VSlot.show = i < m_iMaxGroupV;
 
 #if TO_BE_IMPLEMENTED
 	// if we are in splitscreen, then we need to figure out if we want to move this scene
@@ -128,29 +80,26 @@ UIScene_CraftingMenu::UIScene_CraftingMenu(int iPad, void *_initData, UILayer *p
 	XuiElementSetShow(m_hPanel,TRUE);
 #endif
 
-	m_pGroupA = new Recipy::_eGroupType*[m_iMaxGroupV3x3];
-
 	if(m_iContainerType==RECIPE_TYPE_3x3)
 	{
 		m_iIngredientsMaxSlotC = m_iIngredients3x3SlotC;
 		m_pGroupTabA=(_eGroupTab *)&m_GroupTabBkgMapping3x3A;
 
-		m_pGroupA[eGroupVType::eGroupVType_Workbench] = (Recipy::_eGroupType*)&m_GroupTypeMapping9GridA;
-		m_pGroupA[eGroupVType::eGroupVType_Banner] = (Recipy::_eGroupType*)&m_GroupTypeBannerMapping9GridA;
+		m_pGroupA = (Recipy::_eGroupType*)&m_GroupTypeMapping9GridA;
 	}
 	else
 	{
 		m_iIngredientsMaxSlotC = m_iIngredients2x2SlotC;
 		m_pGroupTabA=(_eGroupTab *)&m_GroupTabBkgMapping2x2A;
 
-		m_pGroupA[eGroupVType::eGroupVType_Workbench] = (Recipy::_eGroupType*)&m_GroupTypeMapping4GridA;
+		m_pGroupA = (Recipy::_eGroupType*)&m_GroupTypeMapping4GridA;
 	}
 	m_iCraftablesMaxHSlotC = m_iMaxHSlot;
 
 	initializeCraftingTabs();
 
 	app.SetRichPresenceContext(m_iPad,CONTEXT_GAME_STATE_CRAFTING);
-	setGroupText(GetGroupNameText(m_pGroupA[m_iGroupVIndex][m_iGroupHIndex]));
+	setGroupText(GetGroupNameText(m_pGroupA[m_iGroupHIndex]));
 
 	// Update the tutorial state
 	Minecraft *pMinecraft = Minecraft::GetInstance();
@@ -305,58 +254,56 @@ UIControl* UIScene_CraftingMenu::GetMainPanel()
 
 #ifdef _WINDOWS64
 void UIScene_CraftingMenu::handleCraftingGroupSwitch() {
+	if (isSpecialTab()) {
+		Special_EnterGroup();
+		return;
+	}
 	m_iCurrentSlotHIndex = 0;
 	m_iCurrentSlotVIndex = 1;
 	UpdateCraftingPanels();
 	CheckRecipesAvailable();
-	if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex > 0) {
-	int patternId = m_aBannerCraftPatterns[m_iGroupHIndex - 1][m_iCurrentSlotHIndex];
-	bool specialPattern = patternId >= 0 && patternId < BannerPatternRecipe::PATTERN_COUNT &&
-	    BannerPatternRecipe::PATTERNS[patternId].specialItemId != 0;
-	iVSlotIndexA[0] = 15;
-	iVSlotIndexA[1] = specialPattern ? -1 : 0;
-	iVSlotIndexA[2] = specialPattern ? 0 : 1;
-    } else {
-        iVSlotIndexA[0] = CanBeMadeA[m_iCurrentSlotHIndex].iCount - 1;
-        iVSlotIndexA[1] = 0;
-        iVSlotIndexA[2] = 1;
-    }
+	iVSlotIndexA[0] = CanBeMadeA[m_iCurrentSlotHIndex].iCount - 1;
+	iVSlotIndexA[1] = 0;
+	iVSlotIndexA[2] = 1;
 	ui.PlayUISFX(eSFX_Focus);
 	UpdateVerticalSlots();
 	UpdateHighlight();
-	setGroupText(GetGroupNameText(m_pGroupA[m_iGroupVIndex][m_iGroupHIndex]));
+	setGroupText(GetGroupNameText(m_pGroupA[m_iGroupHIndex]));
 	UpdateTooltips();
 }
 
 void UIScene_CraftingMenu::handleCraftingSlotClick(int iIndex) {
 	if (iIndex == m_iCurrentSlotHIndex) {
-		// Click on already-selected slot — craft the item
-
-		if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex > 0) {
+		if (isSpecialTab() && (isSpinnerGroup() || m_iGroupVIndex == eGroupVType_Banner)) {
 			handleKeyDown(m_iPad, ACTION_MENU_Y, false);
 		} else {
 			handleKeyDown(m_iPad, ACTION_MENU_A, false);
 		}
-	} else {
+		return;
+	}
+
+	if (isSpecialTab()) {
 		int iOldHSlot = m_iCurrentSlotHIndex;
 		m_iCurrentSlotHIndex = iIndex;
-		m_iCurrentSlotVIndex = 1;
-		if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex > 0) {
-            iVSlotIndexA[0] = 15; // White
-            iVSlotIndexA[1] = 0;  // Black (center)
-            iVSlotIndexA[2] = 1;  // Red
-        } else {
-            iVSlotIndexA[0] = CanBeMadeA[m_iCurrentSlotHIndex].iCount - 1;
-            iVSlotIndexA[1] = 0;
-            iVSlotIndexA[2] = 1;
-        }
-		UpdateVerticalSlots();
-		UpdateHighlight();
-		//if (CanBeMadeA[iOldHSlot].iCount > 0) {
-			setShowCraftHSlot(iOldHSlot, true);
-		//}
+		Special_ResetVerticalSlots();
+		if (!isSpinnerGroup()) setShowCraftHSlot(iOldHSlot, true);
 		ui.PlayUISFX(eSFX_Focus);
+		UpdateCraftingPanels();
+		Special_UpdateVerticalSlots();
+		Special_UpdateHighlight();
+		return;
 	}
+
+	int iOldHSlot = m_iCurrentSlotHIndex;
+	m_iCurrentSlotHIndex = iIndex;
+	m_iCurrentSlotVIndex = 1;
+	iVSlotIndexA[0] = CanBeMadeA[m_iCurrentSlotHIndex].iCount - 1;
+	iVSlotIndexA[1] = 0;
+	iVSlotIndexA[2] = 1;
+	UpdateVerticalSlots();
+	UpdateHighlight();
+	setShowCraftHSlot(iOldHSlot, true);
+	ui.PlayUISFX(eSFX_Focus);
 }
 
 bool isClickInsideControl(F32 x, F32 y, UIControl& control) {
@@ -368,7 +315,7 @@ bool isClickInsideControl(F32 x, F32 y, UIControl& control) {
 
 void UIScene_CraftingMenu::handleLeftMouseClick(F32 x, F32 y, F32 sceneX, F32 sceneY) {
 	{
-		int maxHorizontalTabs = (m_iContainerType == RECIPE_TYPE_3x3) ? m_iMaxGroupH3x3 : m_iMaxGroupH2x2;
+		int maxHorizontalTabs = isSpecialTab() ? getSpecialGroupCount() : ((m_iContainerType == RECIPE_TYPE_3x3) ? m_iMaxGroupH3x3 : m_iMaxGroupH2x2);
 
 		F32 groupRowX1 = m_GroupH[0].getXPos();
 		F32 groupRowWidth = m_GroupH[0].getWidth();
@@ -388,8 +335,12 @@ void UIScene_CraftingMenu::handleLeftMouseClick(F32 x, F32 y, F32 sceneX, F32 sc
 					if (iHSlotState[tabIndex]) {
 						m_iGroupHIndex = tabIndex;
 						setHGroupHighlight(m_iGroupHIndex);
-
-						handleCraftingGroupSwitch();
+						if (isSpecialTab()) {
+							ui.PlayUISFX(eSFX_Focus);
+							Special_EnterGroup();
+						} else {
+							handleCraftingGroupSwitch();
+						}
 					}
 					return;
 				}
@@ -397,7 +348,7 @@ void UIScene_CraftingMenu::handleLeftMouseClick(F32 x, F32 y, F32 sceneX, F32 sc
 		}
 	}
 	{
-		int maxVerticalTabs = (m_iContainerType == RECIPE_TYPE_3x3) ? m_iMaxGroupV3x3 : m_iMaxGroupV2x2;
+		int maxVerticalTabs = getMaxVGroups();
 
 		F32 groupRowY1 = m_GroupV[0].getYPos();
 		F32 groupRowHeight = m_GroupV[0].getHeight();
@@ -416,47 +367,70 @@ void UIScene_CraftingMenu::handleLeftMouseClick(F32 x, F32 y, F32 sceneX, F32 sc
 				if (tabOffset < groupRowHeight) {
 					m_iGroupHIndex = 0;
 					m_iGroupVIndex = tabIndex;
-					setVGroupHighlight(m_iGroupVIndex);
-
-					handleCraftingGroupSwitch();
+					if (isSpecialTab()) {
+						ui.PlayUISFX(eSFX_Focus);
+						Special_EnterTab();
+					} else {
+						m_iDisplayDescription = DISPLAY_INVENTORY;
+						setVGroupHighlight(m_iGroupVIndex);
+						handleCraftingGroupSwitch();
+					}
 					return;
 				}
 			}
 		}
 	}
 
-	bool showingSpecial3 = (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex == 0);
-	bool showingSpecial2 = false;
-	bool showingNormalSlots = (!showingSpecial3 && !showingSpecial2);
-
-	if (showingSpecial3) {
-		if (isClickInsideControl(sceneX, sceneY, m_Slot3_1)) {
-			handleCraftingSlotClick(0);
-			UpdateCraftingPanels();
-		} else if (isClickInsideControl(sceneX, sceneY, m_Slot3_2)) {
-			handleCraftingSlotClick(1);
-			UpdateCraftingPanels();
-		} else if (isClickInsideControl(sceneX, sceneY, m_Slot3_3)) {
-			handleCraftingSlotClick(2);
-			UpdateCraftingPanels();
+	if (isSpinnerGroup()) {
+		int spinners = getNumSpinnerSlots();
+		if (spinners == 3) {
+			if (isClickInsideControl(sceneX, sceneY, m_Slot3_1)) handleCraftingSlotClick(0);
+			else if (isClickInsideControl(sceneX, sceneY, m_Slot3_2)) handleCraftingSlotClick(1);
+			else if (isClickInsideControl(sceneX, sceneY, m_Slot3_3)) handleCraftingSlotClick(2);
+		} else if (spinners == 2) {
+			if (isClickInsideControl(sceneX, sceneY, m_Slot2_1)) handleCraftingSlotClick(0);
+			else if (isClickInsideControl(sceneX, sceneY, m_Slot2_2)) handleCraftingSlotClick(1);
 		}
-	} else if (showingSpecial2) {
+		return;
+	}
 
-	} else if (showingNormalSlots) {
-		if (m_hSlotBoundsValid && m_hSlotSpacing > 0) {
-			F32 rowWidth = m_hSlotSpacing * m_iCraftablesMaxHSlotC;
-			if (x >= m_hSlotX0 && x < m_hSlotX0 + rowWidth && y >= m_hSlotY0 && y < m_hSlotY1) {
-				int iNewSlot = (int)((x - m_hSlotX0) / m_hSlotSpacing);
-				if (iNewSlot >= 0 && iNewSlot < m_iCraftablesMaxHSlotC) {
-					// Only interact with populated slots
-					//if (CanBeMadeA[iNewSlot].iCount != 0) {
-						handleCraftingSlotClick(iNewSlot);
-					//}
+	bool bNoScrollSlots = m_bSplitscreen || (!RenderManager.IsHiDef() && !RenderManager.IsWidescreen());
+	bool bSpecial = isSpecialTab();
+	int count = 0;
+	if (m_iCurrentSlotHIndex >= 0) count = bSpecial ? getSpecialVSlotCount() : CanBeMadeA[m_iCurrentSlotHIndex].iCount;
+	if (!bNoScrollSlots && m_hSlotBoundsValid && count > 1) {
+		F32 colX0 = m_hSlotX0 + m_hSlotSpacing * m_iCurrentSlotHIndex;
+		F32 rowH = m_hSlotY1 - m_hSlotY0;
+		F32 pitch = rowH * 1.1f;
+		int target = -1;
+		if (rowH > 0.0f && x >= colX0 && x < colX0 + m_hSlotSpacing) {
+			if (y >= m_hSlotY0 && y <= m_hSlotY1) target = 1;
+			else if (y < m_hSlotY0 && y >= m_hSlotY0 - pitch && count > 2) target = 0;
+			else if (y > m_hSlotY1 && y <= m_hSlotY1 + pitch) target = 2;
+		}
+		if (target >= 0) {
+			if (target == m_iCurrentSlotVIndex) {
+				handleKeyDown(m_iPad, (bSpecial && m_iGroupVIndex == eGroupVType_Banner) ? ACTION_MENU_Y : ACTION_MENU_A, false);
+			} else {
+				for (int guard = 0; guard < 3 && m_iCurrentSlotVIndex != target; ++guard) {
+					int before = m_iCurrentSlotVIndex;
+					handleKeyDown(m_iPad, target < m_iCurrentSlotVIndex ? ACTION_MENU_UP : ACTION_MENU_DOWN, false);
+					if (m_iCurrentSlotVIndex == before) break;
 				}
+			}
+			return;
+		}
+	}
+
+	if (m_hSlotBoundsValid && m_hSlotSpacing > 0) {
+		F32 rowWidth = m_hSlotSpacing * m_iCraftablesMaxHSlotC;
+		if (x >= m_hSlotX0 && x < m_hSlotX0 + rowWidth && y >= m_hSlotY0 && y < m_hSlotY1) {
+			int iNewSlot = (int)((x - m_hSlotX0) / m_hSlotSpacing);
+			if (iNewSlot >= 0 && iNewSlot < m_iCraftablesMaxHSlotC) {
+				handleCraftingSlotClick(iNewSlot);
 			}
 		}
 	}
-	
 }
 
 bool UIScene_CraftingMenu::handleMouseClick(F32 x, F32 y)
@@ -494,33 +468,31 @@ void UIScene_CraftingMenu::handleReload()
 
 	m_slotPreviewSlot.addSlot(CRAFTING_SLOT_EXTRA_START + 0);
 
-	// 3 Slot vertical scroll
 	m_slotListCrafting3VSlots[0].addSlot(CRAFTING_V_SLOT_START + 0);
 	m_slotListCrafting3VSlots[1].addSlot(CRAFTING_V_SLOT_START + 1);
 	m_slotListCrafting3VSlots[2].addSlot(CRAFTING_V_SLOT_START + 2);
 
-	// 2 Slot vertical scroll
-	// 2 slot scroll has swapped order
 	m_slotListCrafting2VSlots[0].addSlot(CRAFTING_V_SLOT_START + 1);
 	m_slotListCrafting2VSlots[1].addSlot(CRAFTING_V_SLOT_START + 0);
 
-	// 1 Slot scroll (for 480 mainly)
 	m_slotListCrafting1VSlots.addSlot(CRAFTING_V_SLOT_START);
 
 	m_slotListCraftingHSlots.addSlots(CRAFTING_H_SLOT_START,m_iCraftablesMaxHSlotC);
 
 	initializeCraftingTabs();
 
-	app.DebugPrintf(app.USER_SR,"Reloading MultiPanel\n");
 	int temp = m_iDisplayDescription;
 	m_iDisplayDescription = m_iDisplayDescription==0?1:0;
 	UpdateMultiPanel();
 	m_iDisplayDescription = temp;
 	UpdateMultiPanel();
 
-	app.DebugPrintf(app.USER_SR,"Reloading Highlight and scroll\n");
+	if (isSpecialTab())
+	{
+		Special_EnterGroup();
+		return;
+	}
 
-	// reset the vertical slots
 	m_iCurrentSlotHIndex = 0;
 	m_iCurrentSlotVIndex = 1;
 	iVSlotIndexA[0]=CanBeMadeA[m_iCurrentSlotHIndex].iCount-1;
@@ -529,7 +501,6 @@ void UIScene_CraftingMenu::handleReload()
 	UpdateVerticalSlots();
 	UpdateHighlight();
 
-	app.DebugPrintf(app.USER_SR,"Reloading tabs\n");
 	setVGroupHighlight(m_iGroupVIndex);
 	UpdateCraftingPanels();
 }
@@ -628,30 +599,13 @@ void UIScene_CraftingMenu::customDraw(IggyCustomDrawCallbackRegion *region)
 		}
 		else if (slotId >= CRAFTING_SLOT_EXTRA_START && slotId < CRAFTING_SLOT_EXTRA_END) {
 			int iIndex = (slotId - CRAFTING_SLOT_EXTRA_START);
-			if (iIndex == 0) {
-				if (m_iGroupHIndex > 0) {
-					item = m_bannerPreviewHolder;
-					alpha = 1.0f;
-				} else {
-					if (m_hSlotsInfo[0].show) {
-						item = m_hSlotsInfo[0].item;
-						alpha = static_cast<float>(m_hSlotsInfo[0].alpha) / 31.0f;
-					} else {
-						if (m_craftingOutputSlotInfo.show)
-						{
-							item = m_craftingOutputSlotInfo.item;
-							alpha = static_cast<float>(m_hSlotsInfo[0].alpha) / 31.0f;
-						}
-					}
+			if (isSpinnerGroup()) {
+				if (m_specialSlotsInfo[iIndex].show) {
+					item = m_specialSlotsInfo[iIndex].item;
+					alpha = static_cast<float>(m_specialSlotsInfo[iIndex].alpha) / 31.0f;
 				}
-			} else if (iIndex == 1) {
-				if (CurrentInventoryBanners.size() > 0) {
-					if (m_iCurrentSlotHIndex == 1) {
-						item = CurrentInventoryBanners[m_iCurrentSlotVIndex-1];
-					} else {
-						item = CurrentInventoryBanners[0];
-					}
-				}
+			} else if (iIndex == 0 && m_previewSlotInfo.show) {
+				item = m_previewSlotInfo.item;
 			}
 		}
 		else if (slotId >= CRAFTING_INGREDIENTS_DESCRIPTION_START && slotId < (CRAFTING_INGREDIENTS_DESCRIPTION_START + 9))
@@ -672,26 +626,17 @@ void UIScene_CraftingMenu::customDraw(IggyCustomDrawCallbackRegion *region)
 			}
 		}
 	} else if (swscanf(static_cast<wchar_t*>(region->name), L"TabV_%d", &iTabV) == 1) {
-		GroupIcons& vGroupIconInfo = m_vGroupIconCache[iTabV - 1];
-
-		if (vGroupIconInfo.VSlot.show) {
-			item = vGroupIconInfo.VSlot.item;
-			alpha = static_cast<float>(vGroupIconInfo.VSlot.alpha)/31.0f;
+		if (iTabV >= 1 && iTabV <= 4) {
+			GroupIcons& vGroupIconInfo = m_vGroupIconCache[iTabV - 1];
+			if (vGroupIconInfo.VSlot.show) {
+				item = vGroupIconInfo.VSlot.item;
+				alpha = static_cast<float>(vGroupIconInfo.VSlot.alpha)/31.0f;
+			}
 		}
 	} else if (swscanf(static_cast<wchar_t*>(region->name), L"TabH_%d", &iTabH) == 1) {
-		GroupIcons& vGroupIconInfo = m_vGroupIconCache[m_iGroupVIndex];
-
-		if (m_selectedBannerEdit == nullptr) {
-			if (vGroupIconInfo.HSlots.size() >= iTabH && iTabH == 1) {
-				item = vGroupIconInfo.HSlots[iTabH - 1].item;
-			}
-		} else {
-			if (vGroupIconInfo.HSlots.size() >= iTabH && iTabH != 1) {
-				item = vGroupIconInfo.HSlots[iTabH - 1].item;
-			}
+		if (isSpecialTab() && iTabH >= 1 && iTabH <= m_iMaxGroupH3x3) {
+			item = m_hTabItems[iTabH - 1];
 		}
-
-		//alpha = static_cast<float>(vGroupIconInfo.HSlots[iTabH - 1].alpha)/31.0f;
 	}
 
 	if(item != nullptr) {
@@ -814,9 +759,6 @@ void UIScene_CraftingMenu::setCraftVSlotItem(int iPad, int iIndex, shared_ptr<It
 
 void UIScene_CraftingMenu::setCraftingOutputSlotItem(int iPad, shared_ptr<ItemInstance> item)
 {
-	if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex == 0) {
-		setDescriptionTextTop(item->getHoverName().c_str());
-	}
 	m_craftingOutputSlotInfo.item = item;
 	m_craftingOutputSlotInfo.alpha = 31;
 	m_craftingOutputSlotInfo.show = item != nullptr;
@@ -887,8 +829,6 @@ void UIScene_CraftingMenu::setHGroupHighlight(int iIndex)
 
 void UIScene_CraftingMenu::setVGroupHighlight(int iIndex) {
 	setHGroupHighlight(m_iGroupHIndex);
-	m_selectedBannerEdit = nullptr;
-	m_bannerPreviewHolder = nullptr;
 }
 
 
@@ -942,7 +882,7 @@ void UIScene_CraftingMenu::scrollDescriptionDown()
 
 void UIScene_CraftingMenu::updateHighlightAndScrollPositions()
 {
-	{	
+	{
 		IggyDataValue result;
 		IggyDataValue value[2];
 
@@ -950,21 +890,11 @@ void UIScene_CraftingMenu::updateHighlightAndScrollPositions()
 		value[0].number = m_iCurrentSlotHIndex;
 
 		int selectorType = 0;
-
-		if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex == 0 && m_iCurrentSlotHIndex == 1) {
-			if (CurrentInventoryBanners.size() == 2) {
-				selectorType = 1;
-			} else if (CurrentInventoryBanners.size() > 2) {
-				selectorType = 2;
-			}
-		} else if (m_iGroupVIndex == eGroupVType_Banner && m_iGroupHIndex > 0) {
-			selectorType = 2;
-		} else {
-			if(CanBeMadeA[m_iCurrentSlotHIndex].iCount == 2) {
-				selectorType = 1;
-			} else if( CanBeMadeA[m_iCurrentSlotHIndex].iCount > 2) {
-				selectorType = 2;
-			}
+		if (!isSpinnerGroup())
+		{
+			int count = isSpecialTab() ? getSpecialVSlotCount() : CanBeMadeA[m_iCurrentSlotHIndex].iCount;
+			if (count == 2) selectorType = 1;
+			else if (count > 2) selectorType = 2;
 		}
 
 		value[1].type = IGGY_DATATYPE_number;
@@ -978,7 +908,7 @@ void UIScene_CraftingMenu::updateHighlightAndScrollPositions()
 		IggyDataValue value[1];
 
 		value[0].type = IGGY_DATATYPE_number;
-		value[0].number = m_iCurrentSlotVIndex;
+		value[0].number = isSpinnerGroup() ? 1 : m_iCurrentSlotVIndex;
 
 		IggyResult out = IggyPlayerCallMethodRS ( getMovie() , &result, IggyPlayerRootPath( getMovie() ) , m_funcSelectVerticalItem , 1 , value );
 	}
@@ -1009,19 +939,6 @@ void UIScene_CraftingMenu::HandleMessage(EUIMessage message, void *data)
 void UIScene_CraftingMenu::handleInventoryUpdated(LPVOID data)
 {
 	HandleInventoryUpdated();
-
-	if (m_selectedBannerEdit != nullptr) {
-		bool stillHasEditingBanner = false;
-		for (unsigned int i = 0; i < CurrentInventoryBanners.size(); i++) {
-			if (CurrentInventoryBanners[i] == nullptr) continue;
-			if (CurrentInventoryBanners[i].get() == m_selectedBannerEdit.get()) {
-				stillHasEditingBanner = true;
-				break;
-			}
-		}
-
-		if (!stillHasEditingBanner) setSelectedBannerEdit(nullptr);
-	}
 }
 
 void UIScene_CraftingMenu::updateVSlotPositions(int iSlots, int i)
@@ -1042,67 +959,53 @@ void UIScene_CraftingMenu::SetCraftingMenu() {
 	IggyDataValue result;
 	IggyDataValue value[3];
 
-	int currentHGroups = (m_iContainerType == RECIPE_TYPE_3x3 ? m_iMaxGroupH3x3 : m_iMaxGroupH2x2);
-	if (m_iGroupVIndex == eGroupVType_Banner) {
-		currentHGroups = m_iMaxBannerGroupH3x3;
-	}
+	int currentHGroups = isSpecialTab() ? getSpecialGroupCount() : (m_iContainerType == RECIPE_TYPE_3x3 ? m_iMaxGroupH3x3 : m_iMaxGroupH2x2);
 
 	value[0].type = IGGY_DATATYPE_number;
 	value[0].number = currentHGroups;
 	value[1].type = IGGY_DATATYPE_number;
-	value[1].number = (m_iContainerType == RECIPE_TYPE_3x3 ? m_iMaxGroupV3x3 : m_iMaxGroupV2x2);
+	value[1].number = getMaxVGroups();
 	value[2].type = IGGY_DATATYPE_boolean;
-	value[2].boolval = (m_iGroupVIndex == eGroupVType::eGroupVType_Banner);	// false = static icons, true = iggy custom draw ("TabH_N" regions)
+	value[2].boolval = isSpecialTab();
 	IggyResult out = IggyPlayerCallMethodRS(getMovie(), &result, IggyPlayerRootPath(getMovie()), m_funcSetCraftingMenu, 3, value);
 }
 
 
 void UIScene_CraftingMenu::UpdateCraftingPanels() {
+	SetCraftingMenu();
 	UpdateEnabledTabs();
 
-	if (m_iGroupVIndex == eGroupVType_Workbench) {
-		m_iDisplayDescription = DISPLAY_INVENTORY;
+	if (!isSpecialTab()) {
 		ShowSuperCraftingSlots(0);
 		ShowDescriptionPanel(false);
-	} else if (m_iGroupVIndex == eGroupVType_Banner) {
-		ShowDescriptionPanel(m_iGroupHIndex == 0);
-
-		if (m_iGroupHIndex == 0) {
-			ShowSuperCraftingSlots(3);
-			m_iDisplayDescription = DISPLAY_INVENTORY;
-
-			if (m_iCurrentSlotHIndex == 0) {
-				m_labelSpinnerTitle.setLabel(L"Create Banner");
-			} else if (m_iCurrentSlotHIndex == 1) {
-				m_labelSpinnerTitle.setLabel(L"Select Banner");
-			}
-		} else {
-			ShowSuperCraftingSlots(0);
-			m_iDisplayDescription = DISPLAY_PREVIEW;
-		}
-
-		
+		m_labelSpinnerTitle.setLabel(L"");
+	} else {
+		ShowSuperCraftingSlots(getNumSpinnerSlots());
+		ShowDescriptionPanel(isSpinnerGroup());
+		m_labelSpinnerTitle.setLabel(isSpinnerGroup() ? getSpinnerTitle() : L"");
 	}
 
-	SetCraftingMenu();
+	setHGroupHighlight(m_iGroupHIndex);
 	UpdateMultiPanel();
 	updateHighlightAndScrollPositions();
 }
 
 void UIScene_CraftingMenu::UpdateEnabledTabs() {
-	int maxHGroups = (m_iContainerType == RECIPE_TYPE_2x2) ? m_iMaxGroupH2x2 : m_iMaxGroupH3x3;
-	for (int i = 0; i < maxHGroups; i++) {
-		EnableTab(i, true);
+	if (!isSpecialTab()) {
+		int maxHGroups = (m_iContainerType == RECIPE_TYPE_2x2) ? m_iMaxGroupH2x2 : m_iMaxGroupH3x3;
+		for (int i = 0; i < m_iMaxGroupH3x3; i++) {
+			EnableTab(i, i < maxHGroups);
+		}
+		return;
 	}
 
-	if (m_iGroupVIndex == eGroupVType_Banner) {
-		if (m_selectedBannerEdit == nullptr) {
-			for (int i = 1; i < maxHGroups; i++) {
-				EnableTab(i, false);
-			}
-		} else {
-			EnableTab(0, false);
+	int groups = getSpecialGroupCount();
+	for (int i = 0; i < m_iMaxGroupH3x3; i++) {
+		bool enabled = i < groups;
+		if (enabled && m_iGroupVIndex == eGroupVType_Banner) {
+			enabled = (m_iGroupHIndex == 0) ? (i == 0) : (i > 0);
 		}
+		EnableTab(i, enabled);
 	}
 }
 
@@ -1125,16 +1028,32 @@ void UIScene_CraftingMenu::ShowDescriptionPanel(bool show) {
 	m_labelDescriptionTextTop.setVisible(show);
 }
 
-void UIScene_CraftingMenu::setSelectedBannerEdit(shared_ptr<ItemInstance> banner) {
-	m_selectedBannerEdit = banner;
+void UIScene_CraftingMenu::setSpecialSlotItem(int iIndex, shared_ptr<ItemInstance> item, unsigned int uiAlpha) {
+	if (iIndex < 0 || iIndex >= 3) return;
+	m_specialSlotsInfo[iIndex].item = item;
+	m_specialSlotsInfo[iIndex].alpha = uiAlpha;
+	m_specialSlotsInfo[iIndex].show = item != nullptr;
+}
 
-	if (m_selectedBannerEdit == nullptr) {
-		m_iGroupHIndex = 0;
-		m_bannerPreviewHolder = nullptr;
-	} else {
-		m_iGroupHIndex = 1;
-		m_bannerPreviewHolder = ItemInstance::clone(m_selectedBannerEdit);
+void UIScene_CraftingMenu::clearSpecialSlots() {
+	for (int i = 0; i < 3; i++) {
+		m_specialSlotsInfo[i].item = nullptr;
+		m_specialSlotsInfo[i].alpha = 31;
+		m_specialSlotsInfo[i].show = false;
 	}
-	setHGroupHighlight(m_iGroupHIndex);
-	handleCraftingGroupSwitch();
+}
+
+void UIScene_CraftingMenu::setPreviewSlotItem(shared_ptr<ItemInstance> item) {
+	m_previewSlotInfo.item = item;
+	m_previewSlotInfo.alpha = 31;
+	m_previewSlotInfo.show = item != nullptr;
+}
+
+void UIScene_CraftingMenu::setSpinnerTitle(LPCWSTR text) {
+	m_labelSpinnerTitle.setLabel(text);
+}
+
+void UIScene_CraftingMenu::setHTabItem(int iIndex, shared_ptr<ItemInstance> item) {
+	if (iIndex < 0 || iIndex >= m_iMaxGroupH3x3) return;
+	m_hTabItems[iIndex] = item;
 }

@@ -179,6 +179,9 @@ public:
 
 public:
     virtual int getSkyColor(float temp);
+    virtual bool getBiomeFogColor(float td, float &r, float &g, float &b);
+    virtual bool isFoggy();
+    virtual bool isNatural();
 
     vector<MobSpawnerData *> *getMobs(MobCategory *category);
 

@@ -242,3 +242,5 @@ bool DerivedLevelData::isEndPreviouslyKilled() { return wrapped->isEndPreviously
 void DerivedLevelData::setEndPreviouslyKilled(bool killed) { wrapped->setEndPreviouslyKilled(killed); }
 bool DerivedLevelData::isEndGatewaySpawned() { return wrapped->isEndGatewaySpawned(); }
 void DerivedLevelData::setEndGatewaySpawned(bool spawned) { wrapped->setEndGatewaySpawned(spawned); }
+int DerivedLevelData::getEndGatewayCount() { return wrapped->getEndGatewayCount(); }
+void DerivedLevelData::setEndGatewayCount(int count) { wrapped->setEndGatewayCount(count); }

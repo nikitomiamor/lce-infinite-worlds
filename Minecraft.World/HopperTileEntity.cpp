@@ -247,11 +247,29 @@ bool HopperTileEntity::suckInItems(Hopper *hopper)
 	}
 	else
 	{
-		shared_ptr<ItemEntity> above = getItemAt(hopper->getLevel(), hopper->getLevelX(), hopper->getLevelY() + 1, hopper->getLevelZ());
-
-		if (above != nullptr)
+		double cx = hopper->getLevelX();
+		double cy = hopper->getLevelY() + 0.5;
+		double cz = hopper->getLevelZ();
+		if (dynamic_cast<HopperTileEntity *>(hopper) != nullptr)
 		{
-			return addItem(hopper, above);
+			cx += 0.5;
+			cz += 0.5;
+		}
+
+		vector<shared_ptr<Entity> > *entities = hopper->getLevel()->getEntitiesOfClass(typeid(ItemEntity),
+			AABB::newTemp(cx - 0.5, cy, cz - 0.5, cx + 0.5, cy + 1.5, cz + 0.5), EntitySelector::ENTITY_STILL_ALIVE);
+		if (entities != nullptr)
+		{
+			for (auto &e : *entities)
+			{
+				shared_ptr<ItemEntity> item = dynamic_pointer_cast<ItemEntity>(e);
+				if (item != nullptr && addItem(hopper, item))
+				{
+					delete entities;
+					return true;
+				}
+			}
+			delete entities;
 		}
 	}
 

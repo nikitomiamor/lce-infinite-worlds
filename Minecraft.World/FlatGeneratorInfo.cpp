@@ -2,6 +2,7 @@
 #include "StringHelpers.h"
 #include "net.minecraft.world.level.levelgen.flat.h"
 #include "net.minecraft.world.level.tile.h"
+#include "net.minecraft.world.level.biome.h"
 #include "FlatGeneratorInfo.h"
 
 const wstring FlatGeneratorInfo::STRUCTURE_VILLAGE = L"village";
@@ -12,18 +13,13 @@ const wstring FlatGeneratorInfo::STRUCTURE_BIOME_DECORATION = L"decoration";
 const wstring FlatGeneratorInfo::STRUCTURE_LAKE = L"lake";
 const wstring FlatGeneratorInfo::STRUCTURE_LAVA_LAKE = L"lava_lake";
 const wstring FlatGeneratorInfo::STRUCTURE_DUNGEON = L"dungeon";
+const wstring FlatGeneratorInfo::STRUCTURE_CAVES = L"caves";
+const wstring FlatGeneratorInfo::STRUCTURE_RAVINES = L"ravine";
+const wstring FlatGeneratorInfo::STRUCTURE_OCEAN_MONUMENT = L"oceanmonument";
 
 FlatGeneratorInfo::FlatGeneratorInfo()
 {
-	biome = 0;
-}
-
-FlatGeneratorInfo::~FlatGeneratorInfo()
-{
-	for(auto& layer : layers)
-	{
-		delete layer;
-	}
+	biome = 1;
 }
 
 int FlatGeneratorInfo::getBiome()
@@ -41,209 +37,239 @@ unordered_map<wstring, unordered_map<wstring, wstring> > *FlatGeneratorInfo::get
 	return &structures;
 }
 
-vector<FlatLayerInfo *> *FlatGeneratorInfo::getLayers()
+bool FlatGeneratorInfo::hasStructure(const wstring &name)
+{
+	return structures.find(name) != structures.end();
+}
+
+void FlatGeneratorInfo::setStructure(const wstring &name, bool enabled)
+{
+	if (enabled)
+	{
+		if (!hasStructure(name))
+			structures[name] = unordered_map<wstring, wstring>();
+	}
+	else
+	{
+		structures.erase(name);
+	}
+}
+
+wstring FlatGeneratorInfo::getOption(const wstring &name, const wstring &option, const wstring &fallback)
+{
+	auto it = structures.find(name);
+	if (it == structures.end())
+		return fallback;
+	auto opt = it->second.find(option);
+	if (opt == it->second.end())
+		return fallback;
+	return opt->second;
+}
+
+int FlatGeneratorInfo::getIntOption(const wstring &name, const wstring &option, int fallback)
+{
+	wstring value = getOption(name, option, L"");
+	if (value.empty())
+		return fallback;
+	return Mth::getInt(value, fallback);
+}
+
+void FlatGeneratorInfo::setOption(const wstring &name, const wstring &option, const wstring &value)
+{
+	structures[name][option] = value;
+}
+
+void FlatGeneratorInfo::setIntOption(const wstring &name, const wstring &option, int value)
+{
+	setOption(name, option, std::to_wstring(value));
+}
+
+vector<FlatLayerInfo> *FlatGeneratorInfo::getLayers()
 {
 	return &layers;
+}
+
+int FlatGeneratorInfo::getTotalHeight()
+{
+	int total = 0;
+	for (auto &layer : layers)
+		total += layer.getHeight();
+	return total;
 }
 
 void FlatGeneratorInfo::updateLayers()
 {
 	int y = 0;
-
-	for(auto& layer : layers)
+	for (auto &layer : layers)
 	{
-		layer->setStart(y);
-		y += layer->getHeight();
+		layer.setStart(y);
+		y += layer.getHeight();
 	}
+}
+
+void FlatGeneratorInfo::addLayerOnTop(int height, int id, int data)
+{
+	layers.push_back(FlatLayerInfo(height, id, data));
+	updateLayers();
+}
+
+void FlatGeneratorInfo::clear()
+{
+	layers.clear();
+	structures.clear();
+	biome = 1;
 }
 
 wstring FlatGeneratorInfo::toString()
 {
-	return L"";
-#if 0
-	StringBuilder builder = new StringBuilder();
-
-	builder.append(SERIALIZATION_VERSION);
-	builder.append(";");
-
+	wstring result = std::to_wstring(SERIALIZATION_VERSION);
+	result += L";";
 	for (size_t i = 0; i < layers.size(); i++)
 	{
-		if (i > 0) builder.append(",");
-		builder.append(layers.get(i).toString());
+		if (i > 0)
+			result += L",";
+		result += layers[i].toString();
 	}
-
-	builder.append(";");
-	builder.append(biome);
-
-	if (!structures.isEmpty())
+	result += L";";
+	result += std::to_wstring(biome);
+	result += L";";
+	int structCount = 0;
+	for (auto &structure : structures)
 	{
-		builder.append(";");
-		int structCount = 0;
-
-		for (Map.Entry<String, Map<String, String>> structure : structures.entrySet())
+		if (structCount++ > 0)
+			result += L",";
+		result += structure.first;
+		if (!structure.second.empty())
 		{
-			if (structCount++ > 0) builder.append(",");
-			builder.append(structure.getKey().toLowerCase());
-
-			Map<String, String> options = structure.getValue();
-			if (!options.isEmpty())
+			result += L"(";
+			int optionCount = 0;
+			for (auto &option : structure.second)
 			{
-				builder.append("(");
-				int optionCount = 0;
-
-				for (Map.Entry<String, String> option : options.entrySet())
-				{
-					if (optionCount++ > 0) builder.append(" ");
-					builder.append(option.getKey());
-					builder.append("=");
-					builder.append(option.getValue());
-				}
-
-				builder.append(")");
+				if (optionCount++ > 0)
+					result += L" ";
+				result += option.first + L"=" + option.second;
 			}
+			result += L")";
 		}
+	}
+	return result;
+}
+
+bool FlatGeneratorInfo::parseLayer(const wstring &input, FlatLayerInfo &out)
+{
+	if (input.empty())
+		return false;
+	int height = 1;
+	wstring identity = input;
+	size_t x = input.find(L'x');
+	if (x != wstring::npos)
+	{
+		height = Mth::getInt(input.substr(0, x), 1);
+		identity = input.substr(x + 1);
+	}
+	int id = 0;
+	int data = 0;
+	size_t colon = identity.find(L':');
+	if (colon != wstring::npos)
+	{
+		id = Mth::getInt(identity.substr(0, colon), 0);
+		data = Mth::getInt(identity.substr(colon + 1), 0);
 	}
 	else
 	{
-		builder.append(";");
+		id = Mth::getInt(identity, 0);
 	}
-
-	return builder.toString();
-#endif
-}
-
-FlatLayerInfo *FlatGeneratorInfo::getLayerFromString(const wstring &input, int yOffset)
-{
-	return nullptr;
-#if 0
-	std::vector<std::wstring> parts = stringSplit(input, L'x');
-
-	int height = 1;
-	int id;
-	int data = 0;
-
-	if (parts.size() == 2)
-	{
-		height = _fromString<int>(parts[0]);
-		if (yOffset + height >= Level::maxBuildHeight) height = Level::maxBuildHeight - yOffset;
-		if (height < 0) height = 0;
-	}
-
-	wstring identity = parts[parts.size() - 1];
-	parts = stringSplit(identity, L':');
-
-	id = _fromString<int>(parts[0]);
-	if (parts.size() > 1) data = _from_String<int>(parts[1]);
-
-	if (Tile::tiles[id] == nullptr)
+	if (id < 0 || id >= 256 || (id != 0 && Tile::tiles[id] == nullptr))
 	{
 		id = 0;
 		data = 0;
 	}
-
-	if (data < 0 || data > 15) data = 0;
-
-	FlatLayerInfo *result = new FlatLayerInfo(height, id, data);
-	result->setStart(yOffset);
-	return result;
-#endif
+	if (data < 0 || data > 15)
+		data = 0;
+	if (height < 1)
+		height = 1;
+	out = FlatLayerInfo(height, id, data);
+	return true;
 }
 
-vector<FlatLayerInfo *> *FlatGeneratorInfo::getLayersFromString(const wstring &input)
+FlatGeneratorInfo FlatGeneratorInfo::fromValue(const wstring &input)
 {
-	if (input.empty()) return nullptr;
-
-	vector<FlatLayerInfo *> *result = new vector<FlatLayerInfo *>();
-	std::vector<std::wstring> depths = stringSplit(input, L',');
-
-	int yOffset = 0;
-
-	for(auto& depth : depths)
-	{
-		FlatLayerInfo *layer = getLayerFromString(depth, yOffset);
-		if (layer == nullptr) return nullptr;
-		result->push_back(layer);
-		yOffset += layer->getHeight();
-	}
-
-	return result;
-}
-
-FlatGeneratorInfo *FlatGeneratorInfo::fromValue(const wstring &input)
-{
-	return getDefault();
-
-#if 0
-	if (input.empty()) return getDefault();
-	std::vector<std::wstring> parts = stringSplit(input, L';');
-
-	int version = parts.size() == 1 ? 0 : Mth::getInt(parts[0], 0);
-	if (version < 0 || version > SERIALIZATION_VERSION) return getDefault();
-
-	FlatGeneratorInfo *result = new FlatGeneratorInfo();
-	int index = parts.size() == 1 ? 0 : 1;
-	vector<FlatLayerInfo *> *layers = getLayersFromString(parts[index++]);
-
-	if (layers == nullptr || layers->isEmpty())
-	{
-		delete layers;
+	if (input.empty())
 		return getDefault();
-	}
+	std::vector<std::wstring> parts = stringSplit(input, L';');
+	if (parts.size() < 2)
+		return getDefault();
+	int version = Mth::getInt(parts[0], -1);
+	if (version < 0 || version > SERIALIZATION_VERSION)
+		return getDefault();
 
-	result->getLayers()->addAll(layers);
-	delete layers;
-	result->updateLayers();
-
-	int biome = Biome::plains_Id;
-	if (version > 0 && parts.size() > index) biome = Mth::getInt(parts[index++], biome);
-	result->setBiome(biome);
-
-	if (version > 0 && parts.size() > index)
+	FlatGeneratorInfo result;
+	result.structures.clear();
+	int total = 0;
+	std::vector<std::wstring> depths = stringSplit(parts[1], L',');
+	for (auto &depth : depths)
 	{
-		std::vector<std::wstring> structures = stringSplit(parts[index++], L',');
+		FlatLayerInfo layer(1, 0);
+		if (!parseLayer(depth, layer))
+			continue;
+		if (total + layer.getHeight() > MAX_HEIGHT)
+			layer.setHeight(MAX_HEIGHT - total);
+		if (layer.getHeight() <= 0)
+			break;
+		total += layer.getHeight();
+		result.layers.push_back(layer);
+		if ((int)result.layers.size() >= MAX_LAYERS)
+			break;
+	}
+	result.updateLayers();
 
-        for (auto it = structures.begin(); it != structures.end(); ++it)
-        {
-			std::vector<std::wstring> separated = stringSplit(parts[index++], L"\\(");
+	int biome = 1;
+	if (parts.size() > 2)
+		biome = Mth::getInt(parts[2], 1);
+	if (biome < 0 || biome >= 256 || Biome::biomes[biome] == nullptr)
+		biome = 1;
+	result.setBiome(biome);
 
-			unordered_map<wstring, wstring> structureOptions;
-
-			if (separated[0].length() > 0)
+	if (parts.size() > 3 && !parts[3].empty())
+	{
+		std::vector<std::wstring> entries = stringSplit(parts[3], L',');
+		for (auto &entry : entries)
+		{
+			wstring name = entry;
+			wstring options;
+			size_t open = entry.find(L'(');
+			if (open != wstring::npos)
 			{
-				(*result->getStructures())[separated[0]] = structureOptions;
-
-				if (separated.size() > 1 && separated[1].endsWith(L")") && separated[1].length() > 1)
+				name = entry.substr(0, open);
+				size_t close = entry.find(L')', open);
+				options = entry.substr(open + 1, close == wstring::npos ? wstring::npos : close - open - 1);
+			}
+			if (name.empty())
+				continue;
+			unordered_map<wstring, wstring> &opts = result.structures[name];
+			if (!options.empty())
+			{
+				std::vector<std::wstring> pairs = stringSplit(options, L' ');
+				for (auto &pair : pairs)
 				{
-					String[] options = separated[1].substring(0, separated[1].length() - 1).split(" ");
-
-					for (int option = 0; option < options.length; option++)
-					{
-						String[] split = options[option].split("=", 2);
-						if (split.length == 2) structureOptions[split[0]] = split[1];
-					}
+					size_t eq = pair.find(L'=');
+					if (eq != wstring::npos && eq > 0)
+						opts[pair.substr(0, eq)] = pair.substr(eq + 1);
 				}
 			}
 		}
 	}
-	else
-	{
-		(* (result->getStructures()) )[STRUCTURE_VILLAGE] = unordered_map<wstring, wstring>();
-	}
-
 	return result;
-#endif
 }
 
-FlatGeneratorInfo *FlatGeneratorInfo::getDefault()
+FlatGeneratorInfo FlatGeneratorInfo::getDefault()
 {
-	FlatGeneratorInfo *result = new FlatGeneratorInfo();
-
-	result->setBiome(Biome::plains->id);
-	result->getLayers()->push_back(new FlatLayerInfo(1, Tile::bedrock_Id));
-	result->getLayers()->push_back(new FlatLayerInfo(2, Tile::dirt_Id));
-	result->getLayers()->push_back(new FlatLayerInfo(1, Tile::grass_Id));
-	result->updateLayers();
-	(* (result->getStructures()) )[STRUCTURE_VILLAGE] = unordered_map<wstring, wstring>();
-
+	FlatGeneratorInfo result;
+	result.setBiome(Biome::plains->id);
+	result.layers.push_back(FlatLayerInfo(1, Tile::bedrock_Id));
+	result.layers.push_back(FlatLayerInfo(2, Tile::dirt_Id));
+	result.layers.push_back(FlatLayerInfo(1, Tile::grass_Id));
+	result.updateLayers();
+	result.structures[STRUCTURE_VILLAGE] = unordered_map<wstring, wstring>();
 	return result;
 }

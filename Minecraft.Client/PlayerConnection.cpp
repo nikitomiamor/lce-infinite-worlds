@@ -44,6 +44,10 @@
 #include "../Minecraft.World/ListTag.h"
 // 4J Added
 #include "../Minecraft.World/net.minecraft.world.item.crafting.h"
+#include "../Minecraft.World/CraftingContainer.h"
+#include "../Minecraft.World/FireworksRecipe.h"
+#include "../Minecraft.World/BannerPatternRecipe.h"
+#include "../Minecraft.World/CraftItemPacket.h"
 #include "Options.h"
 
 //neo: Command Includes
@@ -90,7 +94,6 @@ PlayerConnection::PlayerConnection(MinecraftServer *server, Connection *connecti
 	tickCount = 0;
 	aboveGroundTickCount = 0;
 	elytraDurabilityTicks = 0;
-	elytraBoostCooldown = 0;
 	xLastOk = yLastOk = zLastOk = 0;
 	synched = true;
 	hasDoneFirstTickFourKit = false;
@@ -524,8 +527,9 @@ void PlayerConnection::handleMovePlayer(shared_ptr<MovePlayerPacket> packet)
 
 		{
 			shared_ptr<ItemInstance> chestItem = player->inventory->armor[LivingEntity::SLOT_CHEST - 1];
-			bool elytraFlying = packet->isFlying && !player->onGround
-				&& chestItem != nullptr && dynamic_cast<ElytraItem*>(chestItem->getItem()) != nullptr;
+			bool elytraFlying = player->isElytraFlying() && !player->onGround
+				&& chestItem != nullptr && dynamic_cast<ElytraItem*>(chestItem->getItem()) != nullptr
+				&& ElytraItem::isFlyEnabled(chestItem);
 			if (elytraFlying)
 			{
 				if (++elytraDurabilityTicks >= 20)
@@ -533,8 +537,6 @@ void PlayerConnection::handleMovePlayer(shared_ptr<MovePlayerPacket> packet)
 					elytraDurabilityTicks = 0;
 					chestItem->hurtAndBreak(1, dynamic_pointer_cast<LivingEntity>(player));
 				}
-				if (elytraBoostCooldown > 0)
-					elytraBoostCooldown--;
 			}
 			else
 			{
@@ -628,7 +630,7 @@ void PlayerConnection::handlePlayerAction(shared_ptr<PlayerActionPacket> packet)
 	{
 		float damage = (float)packet->x;
 		if (damage > 0.0f)
-			player->hurt(DamageSource::flyIntoWall, damage);
+			player->hurt(DamageSource::fall, damage);
 		return;
 	}
 	else if (packet->action == PlayerActionPacket::ELYTRA_FALL_DAMAGE)
@@ -733,22 +735,6 @@ void PlayerConnection::handleUseItem(shared_ptr<UseItemPacket> packet)
 		}
 #endif
 		player->gameMode->useItem(player, level, item);
-
-		if (item->getItem() != nullptr && item->getItem()->getBaseItemType() == Item::eBaseItemType_fireworks && !player->abilities.instabuild)
-		{
-			shared_ptr<ItemInstance> chestItem = player->inventory->armor[LivingEntity::SLOT_CHEST - 1];
-			bool elytraFlying = !player->onGround
-				&& chestItem != nullptr
-				&& dynamic_cast<ElytraItem*>(chestItem->getItem()) != nullptr
-				&& ElytraItem::isFlyEnabled(chestItem);
-			if (elytraFlying && elytraBoostCooldown == 0)
-			{
-				elytraBoostCooldown = 20;
-				item->count--;
-				if (item->count <= 0)
-					player->inventory->items[player->inventory->selected] = nullptr;
-			}
-		}
 	}
 	else if ((packet->getY() < server->getMaxBuildHeight() - 1) || (packet->getFace() != Facing::UP && packet->getY() < server->getMaxBuildHeight()))
 	{
@@ -2332,6 +2318,20 @@ void PlayerConnection::handlePlayerCommand(shared_ptr<PlayerCommandPacket> packe
 	{
 		player->setSneaking(false);
 	}
+	else if (packet->action == PlayerCommandPacket::START_FALL_FLYING)
+	{
+		shared_ptr<ItemInstance> chestItem = player->inventory->armor[LivingEntity::SLOT_CHEST - 1];
+		if (!player->isElytraFlying() && !player->isInWater() && chestItem != nullptr
+			&& dynamic_cast<ElytraItem*>(chestItem->getItem()) != nullptr && ElytraItem::isFlyEnabled(chestItem))
+		{
+			player->setElytraFlying(true);
+		}
+	}
+	else if (packet->action == PlayerCommandPacket::STOP_FALL_FLYING)
+	{
+		if (player->isElytraFlying())
+			player->setElytraFlying(false);
+	}
 	else if (packet->action == PlayerCommandPacket::START_SPRINTING)
 	{
 		player->setSprinting(true);
@@ -2729,6 +2729,7 @@ void PlayerConnection::handleServerSettingsChanged(shared_ptr<ServerSettingsChan
 			app.SetGameHostOption(eGameHostOption_DoTileDrops, app.GetGameHostOption(packet->data, eGameHostOption_DoTileDrops));
 			app.SetGameHostOption(eGameHostOption_DoDaylightCycle, app.GetGameHostOption(packet->data, eGameHostOption_DoDaylightCycle));
 			app.SetGameHostOption(eGameHostOption_NaturalRegeneration, app.GetGameHostOption(packet->data, eGameHostOption_NaturalRegeneration));
+			app.SetGameHostOption(eGameHostOption_DoWeatherCycle, app.GetGameHostOption(packet->data, eGameHostOption_DoWeatherCycle));
 
 			server->getPlayers()->broadcastAll(std::make_shared<ServerSettingsChangedPacket>(ServerSettingsChangedPacket::HOST_IN_GAME_SETTINGS, app.GetGameHostOption(eGameHostOption_All)));
 
@@ -3178,16 +3179,16 @@ void PlayerConnection::handlePlayerInfo(shared_ptr<PlayerInfoPacket> packet)
 			bool cheats = app.GetGameHostOption(eGameHostOption_CheatsEnabled) != 0;
 			if(serverPlayer == player)
 			{
-				GameType *gameType = Player::getPlayerGamePrivilege(packet->m_playerPrivileges,Player::ePlayerGamePrivilege_CreativeMode) ? GameType::CREATIVE : GameType::SURVIVAL;
+				GameType *gameType = GameType::SURVIVAL;
+				if (Player::getPlayerGamePrivilege(packet->m_playerPrivileges,Player::ePlayerGamePrivilege_AdventureMode)) gameType = GameType::ADVENTURE;
+				else if (Player::getPlayerGamePrivilege(packet->m_playerPrivileges,Player::ePlayerGamePrivilege_CreativeMode)) gameType = GameType::CREATIVE;
 				gameType = LevelSettings::validateGameType(gameType->getId());
 				if (serverPlayer->gameMode->getGameModeForPlayer() != gameType)
 				{
 #ifndef _CONTENT_PACKAGE
 					wprintf(L"Setting %ls to game mode %d\n", serverPlayer->name.c_str(), gameType->getId());
 #endif
-					serverPlayer->setPlayerGamePrivilege(Player::ePlayerGamePrivilege_CreativeMode,Player::getPlayerGamePrivilege(packet->m_playerPrivileges,Player::ePlayerGamePrivilege_CreativeMode) );
-					serverPlayer->gameMode->setGameModeForPlayer(gameType);
-					serverPlayer->connection->send(std::make_shared<GameEventPacket>(GameEventPacket::CHANGE_GAME_MODE, gameType->getId()));
+					serverPlayer->setGameMode(gameType);
 				}
 				else
 				{
@@ -3288,6 +3289,24 @@ void PlayerConnection::handlePlayerAbilities(shared_ptr<PlayerAbilitiesPacket> p
 //	player->updateOptions(packet);
 //}
 
+static bool isValidBookTag(CompoundTag *tag)
+{
+	if (tag == nullptr) return false;
+	if (tag->contains(L"title") && tag->getString(L"title").length() > 16) return false;
+	if (tag->contains(L"author") && tag->getString(L"author").length() > 32) return false;
+	if (tag->contains(L"pages"))
+	{
+		ListTag<StringTag> *pages = (ListTag<StringTag> *) tag->getList(L"pages");
+		if (pages == nullptr) return false;
+		if (pages->size() > 50) return false;
+		for (int i = 0; i < pages->size(); i++)
+		{
+			if (pages->get(i) == nullptr || pages->get(i)->data.length() > 1024) return false;
+		}
+	}
+	return true;
+}
+
 void PlayerConnection::handleCustomPayload(shared_ptr<CustomPayloadPacket> customPayloadPacket)
 {
 	if (CustomPayloadPacket::CUSTOM_BOOK_PACKET.compare(customPayloadPacket->identifier) == 0)
@@ -3296,14 +3315,11 @@ void PlayerConnection::handleCustomPayload(shared_ptr<CustomPayloadPacket> custo
 		DataInputStream input(&bais);
 		shared_ptr<ItemInstance> sentItem = Packet::readItem(&input);
 
-		if (sentItem->tag == nullptr)
-		{
-			throw new IOException(L"Invalid book tag!");
-		}
+		if (sentItem == nullptr || !isValidBookTag(sentItem->tag)) return;
 
 		// make sure the sent item is the currently carried item
 		shared_ptr<ItemInstance> carried = player->inventory->getSelected();
-		if (sentItem != nullptr && sentItem->id == Item::writable_book_Id && sentItem->id == carried->id)
+		if (carried != nullptr && sentItem->id == Item::writable_book_Id && sentItem->id == carried->id)
 		{
 			player->inventory->setItem(player->inventory->selected, sentItem);
 		}
@@ -3314,15 +3330,12 @@ void PlayerConnection::handleCustomPayload(shared_ptr<CustomPayloadPacket> custo
 		DataInputStream input(&bais);
 		shared_ptr<ItemInstance> sentItem = Packet::readItem(&input);
 
-		if (sentItem->tag == nullptr)
-		{
-			throw new IOException(L"Invalid book tag!");
-		}
+		if (sentItem == nullptr || !isValidBookTag(sentItem->tag)) return;
 
 		// make sure the sent item is the currently carried item
 		shared_ptr<ItemInstance> carried = player->inventory->getSelected();
 
-		if (sentItem != nullptr && sentItem->id == Item::writable_book_Id && sentItem->id == carried->id)
+		if (carried != nullptr && sentItem->id == Item::writable_book_Id && sentItem->id == carried->id)
 		{
 			sentItem->setHoverName(sentItem->tag->getString(L"title"));
 			sentItem->id = 387;
@@ -3477,129 +3490,208 @@ void PlayerConnection::handleDebugOptions(shared_ptr<DebugOptionsPacket> packet)
 
 
 
-void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
+static int countBannerPatternDyes(int patternIndex)
 {
-	if (packet->isBanner) {
-		if (dynamic_cast<CraftingMenu*>(player->containerMenu) == nullptr) {
-			server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 banner recipe without a crafting bench");
+	return BannerPatternRecipe::getCraftDyeCount(patternIndex);
+}
+
+static bool bannerMatchesPatterns(shared_ptr<ItemInstance> item, short aux, const vector<char>& indexs, const vector<char>& colors)
+{
+	if (item == nullptr || item->id != Tile::standing_banner_Id) return false;
+	if (item->getAuxValue() != aux) return false;
+	vector<char> itemIndexs = BannerPatternRecipe::getBannerPatternIndexs(item);
+	vector<char> itemColors = BannerPatternRecipe::getBannerColorIndexs(item);
+	return itemIndexs == indexs && itemColors == colors;
+}
+
+static void removeOneFromSlot(shared_ptr<ServerPlayer> player, int slot)
+{
+	shared_ptr<ItemInstance>& item = player->inventory->items[slot];
+	if (item == nullptr) return;
+	item->count--;
+	if (item->count <= 0) item = nullptr;
+}
+
+static void handleSpecialCraftItem(MinecraftServer *server, shared_ptr<ServerPlayer> player, shared_ptr<CraftItemPacket> packet)
+{
+	bool craftAnything = app.DebugSettingsOn() && (player->GetDebugOptions() & (1L << eDebugSetting_CraftAnything));
+	bool hasCraftingTable = dynamic_cast<CraftingMenu*>(player->containerMenu) != nullptr;
+
+	if (packet->mode == CraftItemPacket::eCraftMode_BannerPatterns || packet->mode == CraftItemPacket::eCraftMode_BannerCopy)
+	{
+		int sourceSlot = -1;
+		for (int i = 0; i < player->inventory->items.length && sourceSlot < 0; i++)
+		{
+			if (bannerMatchesPatterns(player->inventory->items[i], packet->findBannerAux, packet->findPatternIndexs, packet->findPatternColors))
+				sourceSlot = i;
+		}
+		if (sourceSlot < 0) return;
+		shared_ptr<ItemInstance> sourceBanner = player->inventory->items[sourceSlot];
+
+		if (packet->mode == CraftItemPacket::eCraftMode_BannerCopy)
+		{
+			if (packet->findPatternIndexs.empty()) return;
+
+			int blankSlot = -1;
+			for (int i = 0; i < player->inventory->items.length && blankSlot < 0; i++)
+			{
+				shared_ptr<ItemInstance> item = player->inventory->items[i];
+				if (i == sourceSlot || item == nullptr || item->id != Tile::standing_banner_Id) continue;
+				if (item->getAuxValue() != packet->findBannerAux) continue;
+				if (BannerPatternRecipe::getBannerPatternCount(item) != 0) continue;
+				blankSlot = i;
+			}
+			if (blankSlot < 0 && !craftAnything) return;
+
+			shared_ptr<ItemInstance> copy = ItemInstance::clone(sourceBanner);
+			copy->count = 1;
+			if (blankSlot >= 0 && !craftAnything) removeOneFromSlot(player, blankSlot);
+			if (!player->inventory->add(copy)) player->drop(copy);
 			return;
 		}
 
-		if (packet->patternColors.size() != packet->patternIndexs.size() || packet->patternIndexs.empty() || packet->patternIndexs.size() > 6) return;
+		if (packet->patternIndexs.empty() || packet->patternColors.size() != packet->patternIndexs.size()) return;
+		if (BannerPatternRecipe::getBannerPatternCount(sourceBanner) + static_cast<int>(packet->patternIndexs.size()) > 6) return;
 
-		shared_ptr<ItemInstance> foundBannerItem = nullptr;
-		for (int i = 0; i < player->inventory->items.length && foundBannerItem == nullptr; i++) {
-			shared_ptr<ItemInstance>& item = player->inventory->items[i];
-			if (item == nullptr || item->id != Tile::standing_banner_Id) continue;
-			if (item->getAuxValue() != packet->findBannerAux) continue;
-
-			std::vector<char> bannerPatternIndexs = BannerPatternRecipe::getBannerPatternIndexs(item);
-			if (bannerPatternIndexs.size() != packet->findPatternIndexs.size()) continue;
-
-			bool failedPatternMatches = false;
-			for (int j = 0; j < bannerPatternIndexs.size(); j++) {
-				if (packet->findPatternIndexs[j] != bannerPatternIndexs[j]) {
-					failedPatternMatches = true;
-					break;
-				}
-			}
-			if (failedPatternMatches) continue;
-
-			std::vector<char> bannerPatternColors = BannerPatternRecipe::getBannerColorIndexs(item);
-			if (bannerPatternColors.size() != packet->findPatternColors.size()) continue;
-
-			for (int j = 0; j < bannerPatternColors.size(); j++) {
-				if (packet->findPatternColors[j] != bannerPatternColors[j]) {
-					failedPatternMatches = true;
-					break;
-				}
-			}
-			if (failedPatternMatches) continue;
-
-			foundBannerItem = item;
-		}
-
-		if (foundBannerItem == nullptr) return;
-
-		bool craftAnything = app.DebugSettingsOn() && (player->GetDebugOptions() & (1L << eDebugSetting_CraftAnything));
-		bool canCraft = true;
-
-		//forward wrappers from IUIScene_CraftingMenu
-		auto hasItem = [&](int id, int requiredCount = 1, int aux = -1) {
-			int count = 0;
-			for (int i = 0; i < player->inventory->items.length; i++) {
-				const shared_ptr<ItemInstance>& item = player->inventory->items[i];
-				if (item == nullptr || item->id != id) continue;
-				if (aux != -1 && item->getAuxValue() != aux) continue;
-				count += item->count;
-				if (count >= requiredCount) return true;
-			}
-			return false;
-		};
-
-		auto hasItemCounts = [&](int id, int aux = -1) {
-			int count = 0;
-			for (int i = 0; i < player->inventory->items.length; i++) {
-				const shared_ptr<ItemInstance>& item = player->inventory->items[i];
-				if (item == nullptr || item->id != id) continue;
-				if (aux != -1 && item->getAuxValue() != aux) continue;
-				count += item->count;
-			}
-			return count;
-		};
-
-		if (canCraft && !craftAnything) {
-			int requiredDyes[16] = {};
-			for (int i = 0; i < packet->patternIndexs.size(); i++) {
-				const BannerPatternRecipe::PatternInfo& pattern = BannerPatternRecipe::PATTERNS[static_cast<unsigned char>(packet->patternIndexs[i])];
-				if (pattern.specialItemId != 0) continue;
-
-				int color = static_cast<unsigned char>(packet->patternColors[i]) & 15;
-				for (int row = 0; row < 3; row++)
-					for (int col = 0; col < 3; col++)
-						if (pattern.rows[row][col] != ' ') ++requiredDyes[color];
-			}
-
-			for (int color = 0; color < 16; color++) {
-				if (hasItemCounts(Item::dye_Id, color) < requiredDyes[color]) {
-					canCraft = false;
-					break;
-				}
-			}
-		}
-
-		if (!canCraft) return;
-
-		shared_ptr<ItemInstance> newBanner = ItemInstance::clone(foundBannerItem);
-		for (int i = 0; i < packet->patternIndexs.size(); i++) {
+		int requiredDyes[16] = {};
+		vector<pair<int, int> > specialItems;
+		for (size_t i = 0; i < packet->patternIndexs.size(); i++)
+		{
 			int patternIndex = static_cast<unsigned char>(packet->patternIndexs[i]);
-			BannerPatternRecipe::addBannerPattern(newBanner, BannerPatternRecipe::PATTERNS[patternIndex].id, packet->patternColors[i]);
+			if (patternIndex >= BannerPatternRecipe::PATTERN_COUNT) return;
+			const BannerPatternRecipe::PatternInfo& pattern = BannerPatternRecipe::PATTERNS[patternIndex];
+			if (pattern.specialItemId == 0 && !hasCraftingTable)
+			{
+				server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 banner recipe without a crafting bench");
+				return;
+			}
+			requiredDyes[static_cast<unsigned char>(packet->patternColors[i]) & 15] += countBannerPatternDyes(patternIndex);
+			if (pattern.specialItemId != 0) specialItems.push_back(make_pair(pattern.specialItemId, pattern.specialItemAux));
 		}
 
-		if (!craftAnything) {
-			for (int i = 0; i < packet->patternIndexs.size(); i++) {
-				int patternIndex = static_cast<unsigned char>(packet->patternIndexs[i]);
-				const BannerPatternRecipe::PatternInfo& pattern = BannerPatternRecipe::PATTERNS[patternIndex];
-
-				if (pattern.specialItemId != 0) {
-					player->inventory->removeResource(pattern.specialItemId, pattern.specialItemAux);
-				} else {
-					int color = static_cast<unsigned char>(packet->patternColors[i]) & 15;
-					int dyeCount = 0;
-					for (int row = 0; row < 3; row++)
-						for (int col = 0; col < 3; col++)
-							if (pattern.rows[row][col] != ' ') ++dyeCount;
-
-					for (int j = 0; j < dyeCount; j++)
-						player->inventory->removeResource(Item::dye_Id, color);
-				}
+		if (!craftAnything)
+		{
+			for (int color = 0; color < 16; color++)
+			{
+				if (requiredDyes[color] > 0 && player->inventory->countResource(Item::dye_Id, color) < requiredDyes[color]) return;
 			}
+			for (size_t i = 0; i < specialItems.size(); i++)
+			{
+				int needed = 0;
+				for (size_t j = 0; j < specialItems.size(); j++)
+					if (specialItems[j] == specialItems[i]) ++needed;
+				if (player->inventory->countResource(specialItems[i].first, specialItems[i].second) < needed) return;
+			}
+		}
 
-			player->inventory->removeResources(foundBannerItem);
+		shared_ptr<ItemInstance> newBanner = ItemInstance::clone(sourceBanner);
+		newBanner->count = 1;
+		for (size_t i = 0; i < packet->patternIndexs.size(); i++)
+		{
+			int patternIndex = static_cast<unsigned char>(packet->patternIndexs[i]);
+			BannerPatternRecipe::addBannerPattern(newBanner, BannerPatternRecipe::PATTERNS[patternIndex].id, packet->patternColors[i] & 15);
+		}
+
+		if (!craftAnything)
+		{
+			for (int color = 0; color < 16; color++)
+				for (int j = 0; j < requiredDyes[color]; j++)
+					player->inventory->removeResource(Item::dye_Id, color);
+			for (size_t i = 0; i < specialItems.size(); i++)
+			{
+				if (specialItems[i].second == Recipes::ANY_AUX_VALUE) player->inventory->removeResource(specialItems[i].first);
+				else player->inventory->removeResource(specialItems[i].first, specialItems[i].second);
+			}
+			removeOneFromSlot(player, sourceSlot);
 		}
 
 		if (!player->inventory->add(newBanner)) player->drop(newBanner);
-	} else {
+		return;
+	}
+
+	if (packet->mode == CraftItemPacket::eCraftMode_Firework)
+	{
+		if (packet->ingredients.empty() || packet->ingredients.size() > 9) return;
+		if (packet->ingredients.size() > 4 && !hasCraftingTable)
+		{
+			server->warn(L"Player " + player->getName() + L" tried to craft a 3x3 firework recipe without a crafting bench");
+			return;
+		}
+
+		vector<int> usedSlots;
+		vector<int> usedCounts;
+		shared_ptr<CraftingContainer> container = std::make_shared<CraftingContainer>(nullptr, 3, 3);
+		for (size_t i = 0; i < packet->ingredients.size(); i++)
+		{
+			shared_ptr<ItemInstance> wanted = packet->ingredients[i];
+			if (wanted == nullptr) return;
+
+			int foundSlot = -1;
+			for (int slot = 0; slot < player->inventory->items.length && foundSlot < 0; slot++)
+			{
+				shared_ptr<ItemInstance> item = player->inventory->items[slot];
+				if (item == nullptr || item->id != wanted->id) continue;
+				if (item->isStackedByData() && item->getAuxValue() != wanted->getAuxValue()) continue;
+				if (!ItemInstance::tagMatches(item, wanted)) continue;
+				int used = 0;
+				for (size_t u = 0; u < usedSlots.size(); u++)
+					if (usedSlots[u] == slot) used = usedCounts[u];
+				if (item->count > used || craftAnything) foundSlot = slot;
+			}
+			if (foundSlot < 0) return;
+
+			bool counted = false;
+			for (size_t u = 0; u < usedSlots.size(); u++)
+			{
+				if (usedSlots[u] == foundSlot)
+				{
+					usedCounts[u]++;
+					counted = true;
+				}
+			}
+			if (!counted)
+			{
+				usedSlots.push_back(foundSlot);
+				usedCounts.push_back(1);
+			}
+
+			shared_ptr<ItemInstance> single = ItemInstance::clone(player->inventory->items[foundSlot]);
+			single->count = 1;
+			container->setItem(static_cast<unsigned int>(i), single);
+		}
+
+		shared_ptr<ItemInstance> result = Recipes::getInstance()->getItemFor(container, player->level, Recipes::pFireworksRecipes);
+		if (result == nullptr) return;
+		result = ItemInstance::clone(result);
+
+		int starSlot = -1;
+		if (result->id == Item::firework_charge_Id)
+		{
+			for (size_t u = 0; u < usedSlots.size() && starSlot < 0; u++)
+			{
+				shared_ptr<ItemInstance> item = player->inventory->items[usedSlots[u]];
+				if (item != nullptr && item->id == Item::firework_charge_Id) starSlot = usedSlots[u];
+			}
+		}
+
+		if (!craftAnything)
+		{
+			for (size_t u = 0; u < usedSlots.size(); u++)
+				for (int c = 0; c < usedCounts[u]; c++)
+					removeOneFromSlot(player, usedSlots[u]);
+		}
+
+		result->onCraftedBy(player->level, dynamic_pointer_cast<Player>(player->shared_from_this()), result->count);
+		if (starSlot >= 0 && player->inventory->items[starSlot] == nullptr) player->inventory->items[starSlot] = result;
+		else if (!player->inventory->add(result)) player->drop(result);
+	}
+}
+
+void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
+{
+	if (packet->mode != CraftItemPacket::eCraftMode_Recipe) {
+		handleSpecialCraftItem(server, player, packet);
+		if (player->containerMenu != nullptr) player->refreshContainer(player->containerMenu);	} else {
 		int iRecipe = packet->recipe;
 
 		if (iRecipe == -1)
@@ -3647,6 +3739,8 @@ void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
 
 			pTempItemInst->onCraftedBy(player->level, dynamic_pointer_cast<Player>(player->shared_from_this()), pTempItemInst->count);
 
+			shared_ptr<ItemInstance> shulkerSource = nullptr;
+
 			// and remove those resources from your inventory
 			for (int i = 0; i < pRecipeIngredientsRequired[iRecipe].iIngC; i++)
 			{
@@ -3665,6 +3759,11 @@ void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
 						player->inventory->removeResource(pRecipeIngredientsRequired[iRecipe].iIngIDA[i]);
 					}
 
+					if (ShulkerBoxTileEntity::isShulkerBoxItem(ingItemInst))
+					{
+						shulkerSource = ingItemInst;
+					}
+
 					// 4J Stu - Fix for #13097 - Bug: Milk Buckets are removed when crafting Cake
 					if (ingItemInst != nullptr)
 					{
@@ -3676,6 +3775,11 @@ void PlayerConnection::handleCraftItem(shared_ptr<CraftItemPacket> packet)
 
 					}
 				}
+			}
+
+			if (shulkerSource != nullptr && shulkerSource->hasTag() && ShulkerBoxTileEntity::isShulkerBoxItem(pTempItemInst))
+			{
+				pTempItemInst->setTag(static_cast<CompoundTag *>(shulkerSource->getTag()->copy()));
 			}
 
 			// 4J Stu - Fix for #13119 - We should add the item after we remove the ingredients

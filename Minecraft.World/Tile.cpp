@@ -274,6 +274,14 @@ MagmaTile* Tile::magma = nullptr;
 Tile* Tile::nether_wart_block = nullptr;
 Tile* Tile::red_nether_brick = nullptr;
 BoneBlockTile* Tile::bone_block = nullptr;
+static const unsigned int GLAZED_TERRACOTTA_NAMES[16] = { IDS_TILE_GLAZED_TERRACOTTA_WHITE, IDS_TILE_GLAZED_TERRACOTTA_ORANGE, IDS_TILE_GLAZED_TERRACOTTA_MAGENTA, IDS_TILE_GLAZED_TERRACOTTA_LIGHT_BLUE, IDS_TILE_GLAZED_TERRACOTTA_YELLOW, IDS_TILE_GLAZED_TERRACOTTA_LIME, IDS_TILE_GLAZED_TERRACOTTA_PINK, IDS_TILE_GLAZED_TERRACOTTA_GRAY, IDS_TILE_GLAZED_TERRACOTTA_SILVER, IDS_TILE_GLAZED_TERRACOTTA_CYAN, IDS_TILE_GLAZED_TERRACOTTA_PURPLE, IDS_TILE_GLAZED_TERRACOTTA_BLUE, IDS_TILE_GLAZED_TERRACOTTA_BROWN, IDS_TILE_GLAZED_TERRACOTTA_GREEN, IDS_TILE_GLAZED_TERRACOTTA_RED, IDS_TILE_GLAZED_TERRACOTTA_BLACK };
+static const unsigned int GLAZED_TERRACOTTA_DESCS[16] = { IDS_DESC_GLAZED_TERRACOTTA_WHITE, IDS_DESC_GLAZED_TERRACOTTA_ORANGE, IDS_DESC_GLAZED_TERRACOTTA_MAGENTA, IDS_DESC_GLAZED_TERRACOTTA_LIGHT_BLUE, IDS_DESC_GLAZED_TERRACOTTA_YELLOW, IDS_DESC_GLAZED_TERRACOTTA_LIME, IDS_DESC_GLAZED_TERRACOTTA_PINK, IDS_DESC_GLAZED_TERRACOTTA_GRAY, IDS_DESC_GLAZED_TERRACOTTA_SILVER, IDS_DESC_GLAZED_TERRACOTTA_CYAN, IDS_DESC_GLAZED_TERRACOTTA_PURPLE, IDS_DESC_GLAZED_TERRACOTTA_BLUE, IDS_DESC_GLAZED_TERRACOTTA_BROWN, IDS_DESC_GLAZED_TERRACOTTA_GREEN, IDS_DESC_GLAZED_TERRACOTTA_RED, IDS_DESC_GLAZED_TERRACOTTA_BLACK };
+static const unsigned int SHULKER_BOX_NAMES[16] = { IDS_TILE_SHULKER_BOX_WHITE, IDS_TILE_SHULKER_BOX_ORANGE, IDS_TILE_SHULKER_BOX_MAGENTA, IDS_TILE_SHULKER_BOX_LIGHT_BLUE, IDS_TILE_SHULKER_BOX_YELLOW, IDS_TILE_SHULKER_BOX_LIME, IDS_TILE_SHULKER_BOX_PINK, IDS_TILE_SHULKER_BOX_GRAY, IDS_TILE_SHULKER_BOX_SILVER, IDS_TILE_SHULKER_BOX_CYAN, IDS_TILE_SHULKER_BOX_PURPLE, IDS_TILE_SHULKER_BOX_BLUE, IDS_TILE_SHULKER_BOX_BROWN, IDS_TILE_SHULKER_BOX_GREEN, IDS_TILE_SHULKER_BOX_RED, IDS_TILE_SHULKER_BOX_BLACK };
+
+Tile* Tile::shulker_box[16] = { nullptr };
+Tile* Tile::glazed_terracotta[16] = { nullptr };
+Tile* Tile::concrete = nullptr;
+Tile* Tile::concrete_powder = nullptr;
 EndRodTile* Tile::end_rod = nullptr;
 EndGatewayTile* Tile::end_gateway = nullptr;
 ChorusPlantTile* Tile::chorus_plant = nullptr;
@@ -505,8 +513,8 @@ void Tile::staticCtor()
 	Tile::trapdoor = (new TrapDoorTile(96, Material::wood))			->setBaseItemTypeAndMaterial(Item::eBaseItemType_door,	Item::eMaterial_trap)->setDestroyTime(3.0f)->setSoundType(Tile::SOUND_WOOD)->setIconName(L"trapdoor")->setDescriptionId(IDS_TILE_TRAPDOOR)->setNotCollectStatistics()->sendTileData()->setUseDescriptionId(IDS_DESC_TRAPDOOR);
 	Tile::monster_egg = (new StoneMonsterTile(97))				->setDestroyTime(0.75f)->setIconName(L"monster_egg")->setDescriptionId(IDS_TILE_STONE_SILVERFISH)->setUseDescriptionId(IDS_DESC_STONE_SILVERFISH);
 	Tile::stoneBrick = (new SmoothStoneBrickTile(98))				->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock,	Item::eMaterial_stoneSmooth)->setDestroyTime(1.5f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"stonebrick")->setDescriptionId(IDS_TILE_STONE_BRICK_SMOOTH)->setUseDescriptionId(IDS_DESC_STONE_BRICK_SMOOTH);
-	Tile::brown_mushroom_block = (new HugeMushroomTile(99, Material::wood, HugeMushroomTile::MUSHROOM_TYPE_BROWN))		->setDestroyTime(0.2f)->setSoundType(SOUND_WOOD)->setIconName(L"mushroom_block")->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_1)->setUseDescriptionId(IDS_DESC_MUSHROOM)->sendTileData();
-	Tile::red_mushroom_block = (new HugeMushroomTile(100, Material::wood, HugeMushroomTile::MUSHROOM_TYPE_RED))			->setDestroyTime(0.2f)->setSoundType(SOUND_WOOD)->setIconName(L"mushroom_block")->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_2)->setUseDescriptionId(IDS_DESC_MUSHROOM)->sendTileData();
+	Tile::brown_mushroom_block = (new HugeMushroomTile(99, Material::wood, HugeMushroomTile::MUSHROOM_TYPE_BROWN))		->setDestroyTime(0.2f)->setSoundType(SOUND_WOOD)->setIconName(L"mushroom_block")->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_1)->setUseDescriptionId(IDS_DESC_MUSHROOM_BLOCK)->sendTileData();
+	Tile::red_mushroom_block = (new HugeMushroomTile(100, Material::wood, HugeMushroomTile::MUSHROOM_TYPE_RED))			->setDestroyTime(0.2f)->setSoundType(SOUND_WOOD)->setIconName(L"mushroom_block")->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_2)->setUseDescriptionId(IDS_DESC_MUSHROOM_BLOCK)->sendTileData();
 
 
 	Tile::iron_bars = (new ThinFenceTile(101, L"iron_bars", L"iron_bars", Material::metal, true))	->setBaseItemTypeAndMaterial(Item::eBaseItemType_fence,		Item::eMaterial_iron)->setDestroyTime(5.0f)->setExplodeable(10)->setSoundType(SOUND_METAL)->setDescriptionId(IDS_TILE_IRON_FENCE)->setUseDescriptionId(IDS_DESC_IRON_FENCE);
@@ -600,11 +608,22 @@ void Tile::staticCtor()
 	Tile::grass_path = static_cast<GrassPathTile*>((new GrassPathTile(grass_path_Id))->setDestroyTime(0.65f)->setSoundType(SOUND_GRAVEL)->setIconName(L"grass_path_top")->setDescriptionId(IDS_TILE_GRASS_PATH)->setUseDescriptionId(IDS_DESC_GRASS_PATH)->sendTileData());
 	Tile::frosted_ice = static_cast<FrostedIceTile*>((new FrostedIceTile(frosted_ice_Id))->setDestroyTime(0.5f)->setLightBlock(3)->setSoundType(Tile::SOUND_GLASS)->setIconName(L"ice")->setDescriptionId(IDS_TILE_FROSTED_ICE)->setUseDescriptionId(IDS_DESC_ICE)->setNotCollectStatistics());
 
-	Tile::end_bricks = (new Tile(end_bricks_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(3.0f)->setExplodeable(9)->setSoundType(SOUND_STONE)->setIconName(L"end_bricks")->setDescriptionId(IDS_TILE_END_BRICKS)->setUseDescriptionId(IDS_DESC_STONE);
+	Tile::end_bricks = (new Tile(end_bricks_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(3.0f)->setExplodeable(9)->setSoundType(SOUND_STONE)->setIconName(L"end_bricks")->setDescriptionId(IDS_TILE_END_BRICKS)->setUseDescriptionId(IDS_DESC_TILE_END_BRICKS);
 	Tile::magma = static_cast<MagmaTile*>((new MagmaTile(magma_block_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_block, Item::eMaterial_stone)->setDestroyTime(0.5f)->setExplodeable(6)->setSoundType(SOUND_STONE)->setIconName(L"magma")->setDescriptionId(IDS_TILE_MAGMA)->setUseDescriptionId(IDS_DESC_MAGMA));
 	Tile::nether_wart_block = (new Tile(nether_wart_block_Id, Material::grass))->setBaseItemTypeAndMaterial(Item::eBaseItemType_block, Item::eMaterial_wheat)->setDestroyTime(0.5f)->setSoundType(SOUND_WOOD)->setIconName(L"nether_wart_block")->setDescriptionId(IDS_TILE_NETHER_WART_BLOCK)->setUseDescriptionId(IDS_DESC_NETHER_WART_BLOCK);
 	Tile::red_nether_brick = (new Tile(red_nether_brick_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(2.0f)->setExplodeable(6)->setSoundType(SOUND_STONE)->setIconName(L"red_nether_brick")->setDescriptionId(IDS_TILE_RED_NETHER_BRICK)->setUseDescriptionId(IDS_DESC_RED_NETHER_BRICK);
 	Tile::bone_block = static_cast<BoneBlockTile*>((new BoneBlockTile(bone_block_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_structblock, Item::eMaterial_stone)->setDestroyTime(1.5f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"bone_block_side")->setDescriptionId(IDS_TILE_BONE_BLOCK)->setUseDescriptionId(IDS_DESC_BONE_BLOCK)->sendTileData());
+
+	for (int i = 0; i < 16; i++)
+	{
+		Tile::glazed_terracotta[i] = (new GlazedTerracottaTile(white_glazed_terracotta_Id + i))->setBaseItemTypeAndMaterial(Item::eBaseItemType_clay, Item::eMaterial_clay)->setDestroyTime(1.4f)->setSoundType(SOUND_STONE)->setIconName(L"glazed_terracotta_" + DyePowderItem::COLOR_TEXTURES[15 - i])->setDescriptionId(GLAZED_TERRACOTTA_NAMES[i])->setUseDescriptionId(GLAZED_TERRACOTTA_DESCS[i])->sendTileData();
+	}
+	for (int i = 0; i < 16; i++)
+	{
+		Tile::shulker_box[i] = (new ShulkerBoxTile(white_shulker_box_Id + i, i))->setBaseItemTypeAndMaterial(Item::eBaseItemType_chest, Item::eMaterial_purpur)->setDestroyTime(2.0f)->setExplodeable(10)->setSoundType(SOUND_STONE)->setIconName(L"shulker_top")->setDescriptionId(SHULKER_BOX_NAMES[i])->setUseDescriptionId(IDS_DESC_SHULKER_BOX)->sendTileData();
+	}
+	Tile::concrete = (new ColoredTile(concrete_Id, Material::stone))->setBaseItemTypeAndMaterial(Item::eBaseItemType_block, Item::eMaterial_stone)->setDestroyTime(1.8f)->setSoundType(SOUND_STONE)->setIconName(L"concrete")->setDescriptionId(IDS_TILE_CONCRETE_WHITE)->setUseDescriptionId(IDS_DESC_CONCRETE)->sendTileData();
+	Tile::concrete_powder = (new ConcretePowderTile(concrete_powder_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_cloth, Item::eMaterial_stone)->setDestroyTime(0.5f)->setSoundType(SOUND_SAND)->setIconName(L"concrete_powder")->setDescriptionId(IDS_TILE_CONCRETE_POWDER_WHITE)->setUseDescriptionId(IDS_DESC_CONCRETE_POWDER)->sendTileData();
 
 	Tile::end_rod = static_cast<EndRodTile*>((new EndRodTile(end_rod_Id))->setBaseItemTypeAndMaterial(Item::eBaseItemType_torch, Item::eMaterial_purpur)->setDestroyTime(0.0f)->setLightEmission(15 / 16.0f)->setSoundType(SOUND_WOOD)->setIconName(L"end_rod")->setDescriptionId(IDS_TILE_END_ROD)->setUseDescriptionId(IDS_DESC_END_ROD)->sendTileData()->disableMipmap());
 	Tile::end_gateway = static_cast<EndGatewayTile*>((new EndGatewayTile(end_gateway_Id, Material::portal))->setDestroyTime(INDESTRUCTIBLE_DESTROY_TIME)->setExplodeable(6000000)->setDescriptionId(IDS_TILE_END_GATEWAY)->setUseDescriptionId(IDS_DESC_END_GATEWAY));
@@ -640,15 +659,17 @@ void Tile::staticCtor()
 
 	Tile::double_plant = static_cast<TallGrass2*>((new TallGrass2(175))->setDestroyTime(0.0f)->setSoundType(Tile::SOUND_GRASS)->setIconName(L"tallgrass2_tall_grass_upper")->setDescriptionId(IDS_DESC_DOUBLE_TALL_GRASS)->setUseDescriptionId(IDS_DESC_TALL_GRASS)->disableMipmap()->sendTileData(0xFF));
 
-	Tile::standing_banner = static_cast<BannerTile*>((new BannerTile(176, true))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setDestroyTime(1.0f)->setSoundType(Tile::SOUND_WOOD)->setIconName(L"planks_oak")->setNotCollectStatistics()->sendTileData()->setUseDescriptionId(IDS_DESC_SIGN));
+	Tile::standing_banner = static_cast<BannerTile*>((new BannerTile(176, true))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setDestroyTime(1.0f)->setSoundType(Tile::SOUND_WOOD)->setIconName(L"planks_oak")->setNotCollectStatistics()->sendTileData()->setUseDescriptionId(IDS_DESC_STANDING_BANNER));
 	Tile::wall_banner = Tile::standing_banner;
 	Tile::tiles[177] = Tile::standing_banner;
 
-	Item::items[standing_banner_Id] = (new BannerItem(standing_banner_Id - 256))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setIconName(L"sign")->setDescriptionId(IDS_TILE_BANNER)->setUseDescriptionId(IDS_DESC_SIGN);
+	Item::items[standing_banner_Id] = (new BannerItem(standing_banner_Id - 256))->setBaseItemTypeAndMaterial(Item::eBaseItemType_banner, Item::eMaterial_cloth)->setIconName(L"sign")->setDescriptionId(IDS_TILE_BANNER)->setUseDescriptionId(IDS_DESC_STANDING_BANNER);
 
 	// Special cases for certain items since they can have different icons
 	Item::items[wool_Id]				= ( new WoolTileItem(Tile::wool_Id- 256) )->setIconName(L"cloth")->setDescriptionId(IDS_TILE_CLOTH)->setUseDescriptionId(IDS_DESC_WOOL);
 	Item::items[stained_hardened_clay_Id]= ( new WoolTileItem(Tile::stained_hardened_clay_Id - 256))->setIconName(L"clayHardenedStained")->setDescriptionId(IDS_TILE_STAINED_CLAY)->setUseDescriptionId(IDS_DESC_STAINED_CLAY);
+	Item::items[concrete_Id] = ( new WoolTileItem(Tile::concrete_Id - 256))->setIconName(L"concrete")->setDescriptionId(IDS_TILE_CONCRETE_WHITE)->setUseDescriptionId(IDS_DESC_CONCRETE);
+	Item::items[concrete_powder_Id] = ( new WoolTileItem(Tile::concrete_powder_Id - 256))->setIconName(L"concrete_powder")->setDescriptionId(IDS_TILE_CONCRETE_POWDER_WHITE)->setUseDescriptionId(IDS_DESC_CONCRETE_POWDER);
 	Item::items[stained_glass_Id]		= ( new WoolTileItem(Tile::stained_glass_Id - 256))->setIconName(L"stainedGlass")->setDescriptionId(IDS_TILE_STAINED_GLASS)->setUseDescriptionId(IDS_DESC_STAINED_GLASS);
 	Item::items[stained_glass_pane_Id]	= ( new WoolTileItem(Tile::stained_glass_pane_Id - 256))->setIconName(L"stainedGlassPane")->setDescriptionId(IDS_TILE_STAINED_GLASS_PANE)->setUseDescriptionId(IDS_DESC_STAINED_GLASS_PANE);
 	Item::items[carpet_Id]			= ( new WoolTileItem(Tile::carpet_Id - 256))->setIconName(L"woolCarpet")->setDescriptionId(IDS_TILE_CARPET)->setUseDescriptionId(IDS_DESC_CARPET);
@@ -672,6 +693,8 @@ void Tile::staticCtor()
 	intArray ids = intArray(idsData, 3);
 	Item::items[tallgrass_Id]			= static_cast<ColoredTileItem *>((new ColoredTileItem(Tile::tallgrass_Id - 256, true))->setDescriptionId(IDS_TILE_TALL_GRASS))->setDescriptionPostfixes(ids);
 	Item::items[snow_layer_Id]				= ( new SnowItem(snow_layer_Id - 256, topSnow) );
+	Item::items[brown_mushroom_block_Id]	= ( new AuxDataTileItem(brown_mushroom_block_Id - 256, brown_mushroom_block) )->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_1)->setUseDescriptionId(IDS_DESC_MUSHROOM_BLOCK);
+	Item::items[red_mushroom_block_Id]		= ( new AuxDataTileItem(red_mushroom_block_Id - 256, red_mushroom_block) )->setDescriptionId(IDS_TILE_HUGE_MUSHROOM_2)->setUseDescriptionId(IDS_DESC_MUSHROOM_BLOCK);
 	Item::items[waterlily_Id]			= ( new WaterLilyTileItem(Tile::waterlily_Id - 256));
 	Item::items[piston_Id]			= ( new PistonTileItem(Tile::piston_Id - 256) )->setDescriptionId(IDS_TILE_PISTON_BASE)->setUseDescriptionId(IDS_DESC_PISTON);
 	Item::items[sticky_piston_Id]	= ( new PistonTileItem(Tile::sticky_piston_Id - 256) )->setDescriptionId(IDS_TILE_PISTON_STICK_BASE)->setUseDescriptionId(IDS_DESC_STICKY_PISTON);
@@ -699,6 +722,11 @@ void Tile::staticCtor()
 	};
 	intArray double_plantIds = intArray(double_plantIdsData, 6);
 	Item::items[double_plant_Id] = static_cast<double_plantTileItem*>((new double_plantTileItem(Tile::double_plant_Id - 256))->setDescriptionId(IDS_TILE_DOUBLE_TALL_GRASS)->setUseDescriptionId(IDS_DESC_TALL_GRASS))->setDescriptionPostfixes(double_plantIds);
+
+	for (int i = 0; i < 16; i++)
+	{
+		Item::items[white_shulker_box_Id + i] = new ShulkerBoxTileItem(white_shulker_box_Id + i - 256);
+	}
 
 	for (int i = 0; i < 256; i++)
 	{
@@ -1544,6 +1572,11 @@ unsigned int Tile::getUseDescriptionId()
 	return useDescriptionId;
 }
 
+unsigned int Tile::getUseDescriptionId(int iData)
+{
+	return getUseDescriptionId();
+}
+
 bool Tile::triggerEvent(Level *level, int x, int y, int z, int b0, int b1)
 {
 	return false;
@@ -1965,6 +1998,40 @@ const int Tile::magma_block_Id;
 const int Tile::nether_wart_block_Id;
 const int Tile::red_nether_brick_Id;
 const int Tile::bone_block_Id;
+const int Tile::white_shulker_box_Id;
+const int Tile::orange_shulker_box_Id;
+const int Tile::magenta_shulker_box_Id;
+const int Tile::light_blue_shulker_box_Id;
+const int Tile::yellow_shulker_box_Id;
+const int Tile::lime_shulker_box_Id;
+const int Tile::pink_shulker_box_Id;
+const int Tile::gray_shulker_box_Id;
+const int Tile::silver_shulker_box_Id;
+const int Tile::cyan_shulker_box_Id;
+const int Tile::purple_shulker_box_Id;
+const int Tile::blue_shulker_box_Id;
+const int Tile::brown_shulker_box_Id;
+const int Tile::green_shulker_box_Id;
+const int Tile::red_shulker_box_Id;
+const int Tile::black_shulker_box_Id;
+const int Tile::white_glazed_terracotta_Id;
+const int Tile::orange_glazed_terracotta_Id;
+const int Tile::magenta_glazed_terracotta_Id;
+const int Tile::light_blue_glazed_terracotta_Id;
+const int Tile::yellow_glazed_terracotta_Id;
+const int Tile::lime_glazed_terracotta_Id;
+const int Tile::pink_glazed_terracotta_Id;
+const int Tile::gray_glazed_terracotta_Id;
+const int Tile::silver_glazed_terracotta_Id;
+const int Tile::cyan_glazed_terracotta_Id;
+const int Tile::purple_glazed_terracotta_Id;
+const int Tile::blue_glazed_terracotta_Id;
+const int Tile::brown_glazed_terracotta_Id;
+const int Tile::green_glazed_terracotta_Id;
+const int Tile::red_glazed_terracotta_Id;
+const int Tile::black_glazed_terracotta_Id;
+const int Tile::concrete_Id;
+const int Tile::concrete_powder_Id;
 const int Tile::end_rod_Id;
 const int Tile::end_gateway_Id;
 const int Tile::chorus_plant_Id;

@@ -40,6 +40,7 @@ private:
 	bool m_endDragonKilled;
 	bool m_endPreviouslyKilled;
 	bool m_endGatewaySpawned;
+	int m_endGatewayCount;
 	bool allowCommands;
 	bool initialized;
 	bool newSeaLevel;		// 4J added
@@ -154,6 +155,8 @@ public:
 	virtual void setEndPreviouslyKilled(bool killed);
 	virtual bool isEndGatewaySpawned();
 	virtual void setEndGatewaySpawned(bool spawned);
+	virtual int getEndGatewayCount();
+	virtual void setEndGatewayCount(int count);
 	virtual bool getAllowCommands();
 	virtual void setAllowCommands(bool allowCommands);
 	virtual bool isInitialized();

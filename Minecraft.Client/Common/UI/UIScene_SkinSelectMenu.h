@@ -106,6 +106,11 @@ private:
 
 	S32 m_iTouchXStart;
 	bool m_bTouchScrolled;
+
+	bool m_bMouseDragging;
+	bool m_bMouseDragMoved;
+	S32 m_iMouseDragLastX;
+	DWORD m_dwLastMouseClickTime;
 public:
 	UIScene_SkinSelectMenu(int iPad, void *initData, UILayer *parentLayer);
 #ifdef __PSVITA__
@@ -130,11 +135,14 @@ protected:
 public:
 	// INPUT
 	virtual void handleInput(int iPad, int key, bool repeat, bool pressed, bool released, bool &handled);
+	virtual bool handleMouseClick(F32 x, F32 y);
 
 	virtual void customDraw(IggyCustomDrawCallbackRegion *region);
 
 private:
 	void handleSkinIndexChanged();
+	bool slideSkin(bool next);
+	void tickMouseDrag();
 	int getNextSkinIndex(DWORD sourceIndex);
 	int getPreviousSkinIndex(DWORD sourceIndex);
 

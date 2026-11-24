@@ -3213,6 +3213,8 @@ void Level::tickWeather()
 	}
 #endif
 
+	if (getGameRules()->getBoolean(GameRules::RULE_WEATHER_CYCLE))
+	{
 	int thunderTime = levelData->getThunderTime();
 	if (thunderTime <= 0)
 	{
@@ -3259,6 +3261,7 @@ void Level::tickWeather()
 		{
 		levelData->setRaining(true);
 		}*/
+	}
 	}
 
 	oRainLevel = rainLevel;
@@ -4480,6 +4483,12 @@ float Level::getRainLevel(float a)
 	return oRainLevel + (rainLevel - oRainLevel) * a;
 }
 
+
+void Level::setThunderLevel(float thunderLevel)
+{
+	oThunderLevel = thunderLevel;
+	this->thunderLevel = thunderLevel;
+}
 
 void Level::setRainLevel(float rainLevel)
 {

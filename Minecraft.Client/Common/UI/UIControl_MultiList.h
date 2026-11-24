@@ -20,10 +20,16 @@ protected:
 	IggyName m_funcSetSliderValue;
 	IggyName m_funcGetSliderValue;
 	IggyName m_funcSetItemLabel;
+	IggyName m_funcSetItemIcons;
+	IggyName m_funcSetItemLabelLeft;
+	IggyName m_funcSetItemEnabled;
+	IggyName m_funcSetItemFlat;
+	IggyName m_funcSetItemFlatLabel;
 	IggyName m_funcHighlightItem;
 	IggyName m_funcEnableItem;
 	IggyName m_funcCheckElementExists;
 	IggyName m_funcSetTouchFocus;
+	IggyName m_funcCanTouchTrigger;
 	IggyName m_removeAllItemsFunc;
 
 	// stores caller-defined ids in insertion order (label = -1)
@@ -40,7 +46,8 @@ public:
 	virtual bool setupControl(UIScene *scene, IggyValuePath *parent, const string &controlName);
 
 	void init(int id);
-	void AddNewLabel(const wstring &label);
+	void AddNewLabel(const wstring &label, int id = -1);
+	void SetItemFlatLabel(int id, int referenceId, const wstring &label);
 	void AddNewButton(const wstring &label, int id);
 	void AddNewMenuButton(const wstring &label, int id);
 	void AddNewCheckbox(const wstring &label, int id, bool checked);
@@ -51,6 +58,11 @@ public:
 	int GetSliderValue(int id);
 	void SetSliderValue(int id, int value, bool bImmediate = true);
 	void SetSliderLabel(int id, const wstring &label, bool bImmediate = true);
+	void SetItemLabel(int id, const wstring &label) { SetSliderLabel(id, label); }
+	void SetItemIcons(int id, const wstring &iconNames, int size);
+	void SetItemLabelLeft(int id, const wstring &label);
+	void SetItemEnabled(int id, bool enabled);
+	void SetItemFlat(int id);
 	void HighlightItem(int id, bool animate = false);
 	void EnableItem(int id, bool bEnable, bool bImmediate = true);
 	void clearList();
@@ -60,6 +72,8 @@ public:
 	int getIdFromIndex(int index) const;
 	int getItemCount() const { return m_itemCount; }
 	void SetTouchFocus(S32 iX, S32 iY, bool bRepeat);
+	bool CanTouchTrigger(S32 iX, S32 iY);
+	int GetActiveItemIndex();
 	
 	void handleSliderMove(int id, int newValue);
 

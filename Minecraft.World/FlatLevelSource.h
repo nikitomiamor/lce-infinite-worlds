@@ -2,12 +2,15 @@
 using namespace std;
 
 #include "ChunkSource.h"
+#include "FlatGeneratorInfo.h"
 
 class ProgressListener;
 class LargeFeature;
 class StrongholdFeature;
 class VillageFeature;
 class MineShaftFeature;
+class RandomScatteredLargeFeature;
+class OceanMonumentFeature;
 class PerlinNoise;
 
 class FlatLevelSource : public ChunkSource
@@ -22,7 +25,22 @@ private:
 	Random *pprandom;
 
 	boolean generateStructures;
-	VillageFeature *villageFeature;// = new VillageFeature(1);
+	FlatGeneratorInfo generatorInfo;
+	unsigned char layerIds[FlatGeneratorInfo::MAX_HEIGHT];
+	unsigned char layerData[FlatGeneratorInfo::MAX_HEIGHT];
+	bool hasLayerData;
+
+	LargeFeature *caveFeature;
+	LargeFeature *canyonFeature;
+	VillageFeature *villageFeature;
+	StrongholdFeature *strongholdFeature;
+	MineShaftFeature *mineShaftFeature;
+	RandomScatteredLargeFeature *scatteredFeature;
+	OceanMonumentFeature *oceanMonument;
+	bool decorations;
+	bool dungeons;
+	bool lakes;
+	bool lavaLakes;
 
 public:
 	FlatLevelSource(Level *level, int64_t seed, bool generateStructures);

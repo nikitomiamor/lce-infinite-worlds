@@ -59,6 +59,7 @@ public:
 	virtual HitResult *clip(Level *level, int xt, int yt, int zt, Vec3 *a, Vec3 *b);
 	virtual bool mayPlace(Level *level, int x, int y, int z);
 	static bool isOpen(int data);
+	static bool isWoodenDoor(int tileId);
 	virtual int getPistonPushReaction();
 	int getCompositeData(LevelSource *level, int x, int y, int z);
 	virtual int cloneTileId(Level *level, int x, int y, int z);

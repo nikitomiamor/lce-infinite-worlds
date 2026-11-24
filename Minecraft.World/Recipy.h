@@ -29,6 +29,7 @@ public:
 		eGroupType_Banner_Shapes,
 		eGroupType_Banner_BBG, //borders backgrounds and gradients
 		eGroupType_Banner_Symbols,
+		eGroupType_Fireworks,
 		eGroupType_Max
 	}
 	eGroupType; // to class the item produced by the recipe

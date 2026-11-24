@@ -27,6 +27,7 @@
 #include "../Minecraft.h"
 #include "../ChatScreen.h"
 #include "KeyboardMouseInput.h"
+#include "ControllerBinds.h"
 #include "../User.h"
 #include "../../Minecraft.World/Socket.h"
 #include "../../Minecraft.World/ThreadName.h"
@@ -430,6 +431,12 @@ void DefineActions(void)
 	InputManager.SetGameJoypadMaps(MAP_STYLE_2,MINECRAFT_ACTION_DPAD_RIGHT,				_360_JOY_BUTTON_DPAD_RIGHT);
 	InputManager.SetGameJoypadMaps(MAP_STYLE_2,MINECRAFT_ACTION_DPAD_UP,				_360_JOY_BUTTON_DPAD_UP);
 	InputManager.SetGameJoypadMaps(MAP_STYLE_2,MINECRAFT_ACTION_DPAD_DOWN,				_360_JOY_BUTTON_DPAD_DOWN);
+
+	for (unsigned char map = MAP_STYLE_0; map <= MAP_STYLE_2; ++map)
+	{
+		InputManager.SetGameJoypadMaps(map, MINECRAFT_ACTION_SPRINT, 0);
+		InputManager.SetGameJoypadMaps(map, MINECRAFT_ACTION_PICK_BLOCK, 0);
+	}
 
 	for (int pad = 0; pad < 4; pad++)
 	{
@@ -1292,7 +1299,7 @@ static bool ResizeD3D(int newW, int newH)
 
 	Minecraft* pMinecraft = Minecraft::GetInstance();
 	if (pMinecraft != nullptr)
-		pMinecraft->resize(bbW, bbH);
+		pMinecraft->resize(bbH > 0 ? 720 * bbW / bbH : 1280, 720);
 	RenderManager.SetBackBufferSize(bbW, bbH);
 
 	success = true;
@@ -1348,7 +1355,7 @@ postReset:
 
 			Minecraft* pMinecraft = Minecraft::GetInstance();
 			if (pMinecraft != nullptr)
-				pMinecraft->resize(recW, recH);
+				pMinecraft->resize(recH > 0 ? 720 * recW / recH : 1280, 720);
 			RenderManager.SetBackBufferSize(recW, recH);
 		}
 
@@ -1531,9 +1538,10 @@ static Minecraft* InitialiseMinecraftRuntime()
 	app.loadStringTable();
 	ui.init(g_pd3dDevice, g_pImmediateContext, g_pRenderTargetView, g_pDepthStencilView, g_rScreenWidth, g_rScreenHeight);
 
-	InputManager.Initialise(1, 3, MINECRAFT_ACTION_MAX, ACTION_MAX_MENU);
+	InputManager.Initialise(1, ControllerBinds::MAP_COUNT, MINECRAFT_ACTION_MAX, ACTION_MAX_MENU);
 	g_KBMInput.Init();
 	DefineActions();
+	ControllerBinds::Init();
 	InputManager.SetJoypadMapVal(0, 0);
 	InputManager.SetKeyRepeatRate(0.3f, 0.2f);
 
@@ -2133,7 +2141,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 
 		// F2 takes a screenshot (works in any context)
-		if (g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_SCREENSHOT))
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_SCREENSHOT))
 		{
 			wstring filename;
 			if (TakeScreenshot(filename))
@@ -2147,7 +2155,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 
 		// F1 toggles the HUD
-		if (g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_TOGGLE_HUD))
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_TOGGLE_HUD))
 		{
 			const int primaryPad = ProfileManager.GetPrimaryPad();
 			const unsigned char displayHud = app.GetGameSettings(primaryPad, eGameSetting_DisplayHUD);
@@ -2156,10 +2164,10 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 
 		// F3 toggles onscreen debug info
-		if (g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_DEBUG_INFO)) f3ComboUsed = false;
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_DEBUG_INFO)) f3ComboUsed = false;
 
 		// f3 combo
-		if (g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_DEBUG_INFO))
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindDown(KeyboardMouseInput::KB_DEBUG_INFO))
 		{
 			switch (g_KBMInput.GetPressedKey())
 			{
@@ -2191,7 +2199,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 
 		// no combo
-		if (g_KBMInput.IsKeyReleased(KeyboardMouseInput::KEY_DEBUG_INFO) && !f3ComboUsed)
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindReleased(KeyboardMouseInput::KB_DEBUG_INFO) && !f3ComboUsed)
 			if (pMinecraft->options)
 				pMinecraft->options->renderDebug = !pMinecraft->options->renderDebug;
 
@@ -2208,7 +2216,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 #endif
 
 		// toggle fullscreen (DXGI exclusive via ApplyExclusiveFullscreen)
-		if (g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_FULLSCREEN))
+		if (!g_KBMInput.IsBindCapture() && g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_FULLSCREEN))
 		{
 			ApplyExclusiveFullscreen(!g_bDxgiExclusiveFullscreen);
 			app.SetGameSettings(ProfileManager.GetPrimaryPad(), eGameSetting_ExclusiveFullscreen, g_bDxgiExclusiveFullscreen ? 1 : 0);
@@ -2234,7 +2242,7 @@ int APIENTRY _tWinMain(_In_ HINSTANCE hInstance,
 		}
 
 		// Open chat
-		if (g_KBMInput.IsKeyPressed(KeyboardMouseInput::KEY_CHAT) && app.GetGameStarted() && !ui.GetMenuDisplayed(0) && pMinecraft->screen == NULL)
+		if (g_KBMInput.IsBindPressed(KeyboardMouseInput::KB_CHAT) && app.GetGameStarted() && !ui.GetMenuDisplayed(0) && pMinecraft->screen == NULL)
 		{
 			g_KBMInput.ClearCharBuffer();
 			pMinecraft->setScreen(new ChatScreen());

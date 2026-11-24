@@ -131,8 +131,8 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 			int xx = (xo / scale + x - w / 2) * scale;
 			int zz = (zo / scale + z - h / 2) * scale;
 
-			int count[256];
-			memset( count,0,sizeof(int)*256);
+			int count[MaterialColor::COUNT];
+			memset(count, 0, sizeof(count));
 
 			LevelChunk *lc = level->getChunkAt(xx, zz);
 			if(lc->isEmpty()) continue;
@@ -145,8 +145,8 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 			{
 				int ss = xx + zz * 231871;
 				ss = ss * ss * 31287121 + ss * 11;
-				if (((ss >> 20) & 1) == 0) count[Tile::dirt_Id] += 10;
-				else count[Tile::stone_Id] += 10;
+				if (((ss >> 20) & 1) == 0) count[MaterialColor::dirt->id] += 10;
+				else count[MaterialColor::stone->id] += 10;
 				hh = 100;
 			}
 			else
@@ -165,7 +165,7 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 								ok = true;
 								t = lc->getTile(xs + xso, yy - 1, zs + zso);
 								if (t == 0) ok = false;
-								else if (yy > 0 && t > 0 && Tile::tiles[t]->material->color == MaterialColor::none)
+								else if (yy > 0 && t > 0 && MaterialColor::forTile(t, lc->getData(xs + xso, yy - 1, zs + zso)) == MaterialColor::none)
 								{
 									ok = false;
 								}
@@ -192,7 +192,9 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 						}
 						hh += yy / static_cast<double>(scale * scale);
 
-						count[t]++;
+						int sampleColor = 0;
+						if (t > 0 && yy > 0) sampleColor = MaterialColor::forTile(t, lc->getData(xs + xso, yy - 1, zs + zso))->id;
+						if (sampleColor >= 0 && sampleColor < MaterialColor::COUNT) count[sampleColor]++;
 					}
 				}
 			}
@@ -200,7 +202,7 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 
 			int best = 0;
 			int tBest = 0;
-			for (int j = 0; j < 256; j++)
+			for (int j = 0; j < MaterialColor::COUNT; j++)
 			{
 				if (count[j] > best)
 				{
@@ -217,7 +219,7 @@ void MapItem::update(Level *level, shared_ptr<Entity> player, shared_ptr<MapItem
 			int col = 0;
 			if (tBest > 0)
 			{
-				MaterialColor *mc = Tile::tiles[tBest]->material->color;
+				MaterialColor *mc = MaterialColor::colors[tBest] != nullptr ? MaterialColor::colors[tBest] : MaterialColor::none;
 				if (mc == MaterialColor::water)
 				{
 					diff = (liquidDepth * 0.1) + ((x + z) & 1) * 0.2;

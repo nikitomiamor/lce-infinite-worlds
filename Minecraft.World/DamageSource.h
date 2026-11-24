@@ -31,6 +31,7 @@ public:
     static DamageSource *fallingBlock;
     static DamageSource *flyIntoWall;
     static DamageSource *hotFloor;
+    static DamageSource *fireworks;
 
     static DamageSource *mobAttack(shared_ptr<LivingEntity> mob);
     static DamageSource *playerAttack(shared_ptr<Player> player);

@@ -73,7 +73,8 @@ void RoofTreeFeature::placeLeaf(Level *worldIn, int x, int y, int z) {
 
 bool RoofTreeFeature::place(Level *level, Random *rand, int x, int y, int z) {
     
-    int height = rand->nextInt(3) + 6;
+    int height = rand->nextInt(3);
+    height += rand->nextInt(2) + 6;
     int startX = x, startY = y, startZ = z;
 
     
@@ -106,8 +107,8 @@ bool RoofTreeFeature::place(Level *level, Random *rand, int x, int y, int z) {
     else if (face == 2) dz =  1;
     else if (face == 3) dx = -1;
 
-    int bendHeight = height - rand->nextInt(2) - 1; 
-    int bendLength = rand->nextInt(2);  
+    int bendHeight = height - rand->nextInt(4);
+    int bendLength = 2 - rand->nextInt(3);
     int trunkX = startX, trunkZ = startZ;
     int topY = startY + height - 1;
 
@@ -119,10 +120,14 @@ bool RoofTreeFeature::place(Level *level, Random *rand, int x, int y, int z) {
             --bendLength;
         }
         int currentY = startY + dy;
-        placeLog(level, trunkX,     currentY, trunkZ);
-        placeLog(level, trunkX + 1, currentY, trunkZ);
-        placeLog(level, trunkX,     currentY, trunkZ + 1);
-        placeLog(level, trunkX + 1, currentY, trunkZ + 1);
+        int centre = level->getTile(trunkX, currentY, trunkZ);
+        if (centre == 0 || centre == Tile::leaves_Id || centre == Tile::leaves2_Id) {
+            placeLog(level, trunkX,     currentY, trunkZ);
+            placeLog(level, trunkX + 1, currentY, trunkZ);
+            placeLog(level, trunkX,     currentY, trunkZ + 1);
+            placeLog(level, trunkX + 1, currentY, trunkZ + 1);
+            topY = currentY;
+        }
     }
 
     
@@ -170,7 +175,7 @@ bool RoofTreeFeature::place(Level *level, Random *rand, int x, int y, int z) {
         for (int dzOff = -1; dzOff <= 2; ++dzOff) {
             
             if ((dxOff < 0 || dxOff > 1 || dzOff < 0 || dzOff > 1) && rand->nextInt(3) <= 0) {
-                int branchLength = rand->nextInt(2) + 2;  
+                int branchLength = rand->nextInt(3) + 2;  
 
                 
                 for (int l = 0; l < branchLength; ++l) {

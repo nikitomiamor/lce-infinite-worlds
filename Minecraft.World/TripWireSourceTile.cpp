@@ -143,7 +143,6 @@ void TripWireSourceTile::calculateState(Level *level, int x, int y, int z, int i
 	bool wasPowered = (data & MASK_POWERED) == MASK_POWERED;
 	bool attached = id == Tile::tripwire_hook_Id; // id is only != tripwire_hook_Id when 'onRemove' 
 	bool powered = false;
-	bool suspended = !level->isTopSolidBlocking(x, y - 1, z);
 	int stepX = Direction::STEP_X[dir];
 	int stepZ = Direction::STEP_Z[dir];
 	int receiverPos = 0;
@@ -172,8 +171,6 @@ void TripWireSourceTile::calculateState(Level *level, int x, int y, int z, int i
 			int wireData = i == wireSource ? wireSourceData : level->getData(xx, y, zz);
 			bool wireArmed = (wireData & TripWireTile::MASK_DISARMED) != TripWireTile::MASK_DISARMED;
 			bool wirePowered = (wireData & TripWireTile::MASK_POWERED) == TripWireTile::MASK_POWERED;
-			bool wireSuspended = (wireData & TripWireTile::MASK_SUSPENDED) == TripWireTile::MASK_SUSPENDED;
-			attached &= wireSuspended == suspended;
 			powered |= wireArmed && wirePowered;
 
 			wiresData[i] = wireData;

@@ -5,6 +5,7 @@
 #include "Material.h"
 #include "ItemInstance.h"
 #include "Random.h"
+#include "com.mojang.nbt.h"
 #include "BannerTileEntity.h"
 #include "BannerTile.h"
 
@@ -50,15 +51,19 @@ void BannerTile::updateShape(LevelSource *level, int x, int y, int z, int forceD
 	shared_ptr<BannerTileEntity> bte = forceEntity
 		? dynamic_pointer_cast<BannerTileEntity>(forceEntity)
 		: dynamic_pointer_cast<BannerTileEntity>(level->getTileEntity(x, y, z));
-	if (!bte || !bte->isWall()) return;
+	if (!bte || !bte->isWall())
+	{
+		setShape(0.25f, 0, 0.25f, 0.75f, 1, 0.75f);
+		return;
+	}
 
 	int face = level->getData(x, y, z);
 
 	float h0 = 0 / 16.0f;
-	float h1 = 16 / 16.0f;
+	float h1 = 12.5f / 16.0f;
 	float d0 = 2 / 16.0f;
-	float w0 = 2 / 16.0f;
-	float w1 = 14 / 16.0f;
+	float w0 = 0 / 16.0f;
+	float w1 = 16 / 16.0f;
 
 	setShape(0, 0, 0, 1, 1, 1);
 	if (face == 2) setShape(w0, h0, 1 - d0, w1, h1, 1);
@@ -139,6 +144,11 @@ void BannerTile::playerWillDestroy(Level *level, int x, int y, int z, int data, 
 {
 	shared_ptr<BannerTileEntity> bte = dynamic_pointer_cast<BannerTileEntity>(level->getTileEntity(x, y, z));
 	m_dropColor = (bte != nullptr) ? (15 - (bte->getBaseColor() & 15)) : 0;
+	m_dropPatterns.clear();
+	if (bte != nullptr)
+	{
+		for (const BannerPattern &bp : bte->getPatterns()) m_dropPatterns.push_back(make_pair(bp.pattern, bp.color));
+	}
 
 	BaseEntityTile::playerWillDestroy(level, x, y, z, data, player);
 }
@@ -148,13 +158,37 @@ void BannerTile::spawnResources(Level *level, int x, int y, int z, int data, flo
 	if (level->isClientSide) return;
 
 	int color = m_dropColor;
+	vector<pair<wstring, int> > patterns = m_dropPatterns;
 	shared_ptr<BannerTileEntity> bte = dynamic_pointer_cast<BannerTileEntity>(level->getTileEntity(x, y, z));
-	if (bte != nullptr) color = 15 - (bte->getBaseColor() & 15);
+	if (bte != nullptr)
+	{
+		color = 15 - (bte->getBaseColor() & 15);
+		patterns.clear();
+		for (const BannerPattern &bp : bte->getPatterns()) patterns.push_back(make_pair(bp.pattern, bp.color));
+	}
+	m_dropPatterns.clear();
 
 	int count = getResourceCountForLootBonus(playerBonusLevel, level->random);
 	for (int i = 0; i < count; i++)
 	{
 		if (level->random->nextFloat() > odds) continue;
-		popResource(level, x, y, z, std::make_shared<ItemInstance>(Tile::standing_banner_Id, 1, color));
+		shared_ptr<ItemInstance> drop = std::make_shared<ItemInstance>(Tile::standing_banner_Id, 1, color);
+		if (!patterns.empty())
+		{
+			CompoundTag *tag = new CompoundTag();
+			CompoundTag *bet = new CompoundTag();
+			ListTag<CompoundTag> *list = new ListTag<CompoundTag>();
+			for (const pair<wstring, int> &p : patterns)
+			{
+				CompoundTag *entry = new CompoundTag();
+				entry->putString(L"Pattern", p.first);
+				entry->putInt(L"Color", p.second);
+				list->add(entry);
+			}
+			bet->put(L"Patterns", list);
+			tag->putCompound(L"BlockEntityTag", bet);
+			drop->setTag(tag);
+		}
+		popResource(level, x, y, z, drop);
 	}
 }

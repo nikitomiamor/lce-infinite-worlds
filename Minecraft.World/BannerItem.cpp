@@ -55,6 +55,7 @@ bool BannerItem::useOn(shared_ptr<ItemInstance> instance, shared_ptr<Player> pla
 	if (face == 5) x++;
 
 	if (!player->mayUseItemAt(x, y, z, face, instance)) return false;
+	if (!Tile::standing_banner->mayPlace(level, x, y, z)) return false;
 
 	if (!bTestUseOnOnly)
 	{

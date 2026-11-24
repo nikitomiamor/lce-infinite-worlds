@@ -149,7 +149,8 @@ public:
 		eBaseItemType_stick,
 		eBaseItemType_fenceGate,
 		eBaseItemType_decoration,
-		eBaseItemType_bowl
+		eBaseItemType_bowl,
+		eBaseItemType_boat
 	}
 	eBaseItemType;
 
@@ -440,6 +441,8 @@ public:
 	static Item* prismarine_crystal;
 	static Item* prismarine_shard;
 	static Item* elytra;
+	static Item* shulker_shell;
+	static Item* iron_nugget;
 	static Item* chorus_fruit;
 	static Item* chorus_fruit_popped;
 	static Item* end_crystal;
@@ -701,6 +704,8 @@ public:
 	static const int acacia_boat_Id = 447;
 	static const int dark_oak_boat_Id = 448;
 	static const int elytra_Id = 443;
+	static const int shulker_shell_Id = 450;
+	static const int iron_nugget_Id = 452;
 
 	static const int beetroot_Id = 434;
 	static const int beetroot_seeds_Id = 435;

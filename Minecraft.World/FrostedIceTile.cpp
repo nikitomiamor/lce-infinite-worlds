@@ -145,3 +145,13 @@ void FrostedIceTile::playerDestroy(Level *level, shared_ptr<Player> player, int 
 		level->setTileAndUpdate(x, y, z, Tile::water_Id);
 	}
 }
+
+bool FrostedIceTile::isSilkTouchable()
+{
+	return false;
+}
+
+int FrostedIceTile::cloneTileId(Level *level, int x, int y, int z)
+{
+	return -1;
+}

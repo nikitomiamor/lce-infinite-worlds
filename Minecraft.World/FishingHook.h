@@ -41,6 +41,7 @@ private:
 	static const int DATA_WAKE_TIMER;
 	static const int DATA_NIBBLE_TIMER;
 	static const int DATA_FLAG_NIBBLE;
+	static const int DATA_HOOKED_ENTITY;
 
 public:
 	shared_ptr<Entity> hookedIn;

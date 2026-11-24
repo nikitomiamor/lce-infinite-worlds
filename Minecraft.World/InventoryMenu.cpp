@@ -19,6 +19,7 @@ const int InventoryMenu::INV_SLOT_START = InventoryMenu::ARMOR_SLOT_END;
 const int InventoryMenu::INV_SLOT_END = InventoryMenu::INV_SLOT_START + 9 * 3;
 const int InventoryMenu::USE_ROW_SLOT_START = InventoryMenu::INV_SLOT_END;
 const int InventoryMenu::USE_ROW_SLOT_END = InventoryMenu::USE_ROW_SLOT_START + 9;
+const int InventoryMenu::OFFHAND_SLOT = InventoryMenu::USE_ROW_SLOT_END;
 
 InventoryMenu::InventoryMenu(shared_ptr<Inventory> inventory, bool active, Player *player) : AbstractContainerMenu()
 {
@@ -47,7 +48,7 @@ void InventoryMenu::_init(shared_ptr<Inventory> inventory, bool active)
 		// 4J Stu I removed an anonymous class that was here whose only purpose seemed to be a way of using the
 		// loop counter i within the functions, rather than making it a member of the object. I have moved all that
 		// out to the ArmorSlot class
-		addSlot(new ArmorSlot(i, inventory, inventory->getContainerSize() - 1 - i, 8, 8 + i * 18) );
+		addSlot(new ArmorSlot(i, inventory, Inventory::OFFHAND_SLOT - 1 - i, 8, 8 + i * 18) );
 	}
 	for (int y = 0; y < 3; y++)
 	{
@@ -60,6 +61,8 @@ void InventoryMenu::_init(shared_ptr<Inventory> inventory, bool active)
 	{
 		addSlot(new Slot(inventory, x, 8 + x * 18, 142));
 	}
+
+	addSlot(new OffhandSlot(inventory, Inventory::OFFHAND_SLOT, 77, 62));
 
 	slotsChanged();  // 4J removed craftSlots parameter, see comment below
 }
@@ -248,4 +251,9 @@ shared_ptr<ItemInstance> InventoryMenu::clicked(int slotIndex, int buttonNum, in
 	player->awardStat(GenericStats::ironMan(),GenericStats::param_ironMan());
 
 	return out;
+}
+
+bool InventoryMenu::OffhandSlot::mayPlace(shared_ptr<ItemInstance> item)
+{
+	return Inventory::mayPlaceInOffhand(item);
 }

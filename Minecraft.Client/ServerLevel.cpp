@@ -427,7 +427,10 @@ void ServerLevel::awakenAllPlayers()
 		}
 	}
 
-	stopWeather();
+	if (getGameRules()->getBoolean(GameRules::RULE_WEATHER_CYCLE))
+	{
+		stopWeather();
+	}
 }
 
 void ServerLevel::stopWeather()
@@ -594,7 +597,7 @@ void ServerLevel::tickTiles()
 			#endif
 							setTileAndUpdate(x + xo, yy - 1, z + zo, Tile::ice_Id);
 						}
-						if (isRaining() && shouldSnow(x + xo, yy, z + zo))
+						if (isRaining() && getGameRules()->getBoolean(GameRules::RULE_WEATHER_CYCLE) && shouldSnow(x + xo, yy, z + zo))
 						{
 			#if defined(_WINDOWS64) && defined(MINECRAFT_SERVER_BUILD)
 							if (!FourKitBridge::FireBlockForm(dimension->id, x + xo, yy, z + zo, Tile::snow_layer_Id, 0))
@@ -1300,7 +1303,13 @@ void ServerLevel::closeLevelStorage()
 void ServerLevel::tickWeather()
 {
 	bool wasRaining = isRaining();
+	bool wasThundering = levelData->isThundering();
 	Level::tickWeather();
+
+	if (wasThundering != levelData->isThundering())
+	{
+		server->getPlayers()->broadcastAll(std::make_shared<GameEventPacket>(GameEventPacket::THUNDER_LEVEL_CHANGE, levelData->isThundering() ? 1 : 0), dimension->id);
+	}
 
 	if (wasRaining != isRaining())
 	{

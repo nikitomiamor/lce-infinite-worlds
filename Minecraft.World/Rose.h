@@ -56,6 +56,8 @@ public:
 
 	virtual Icon* getTexture(int face, int data);
 	virtual unsigned int getDescriptionId(int iData = -1);
+	using Tile::getUseDescriptionId;
+	virtual unsigned int getUseDescriptionId(int iData);
 	virtual int getSpawnResourcesAuxValue(int data);
 	void registerIcons(IconRegister* iconRegister);
 };

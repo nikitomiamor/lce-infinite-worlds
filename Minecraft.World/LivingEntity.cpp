@@ -51,7 +51,7 @@ void LivingEntity::_init()
 {
 	attributes = nullptr;
 	combatTracker = new CombatTracker(this);
-	lastEquipment = ItemInstanceArray(5);
+	lastEquipment = ItemInstanceArray(6);
 
 	swinging = false;
 	swingTime = 0;
@@ -1824,7 +1824,8 @@ void LivingEntity::tick()
 			}
 		}
 
-		for (int i = 0; i < 5; i++)
+		int equipmentCount = instanceof(eTYPE_PLAYER) ? 6 : 5;
+		for (int i = 0; i < equipmentCount; i++)
 		{
 			shared_ptr<ItemInstance> previous = lastEquipment[i];
 			shared_ptr<ItemInstance> current = getCarried(i);

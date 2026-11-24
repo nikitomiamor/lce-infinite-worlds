@@ -628,76 +628,134 @@ so they can easily join you.
 	<data name="IDS_HOW_TO_PLAY_WHATSNEW">
 		<value>
 			{*T3*}Changes and Additions{*ETW*}{*B*}
-			{*T3*}neoLegacy v1.2.0b{*ETW*}{*B*}{*B*}
+			{*T3*}neoLegacy v1.3.0b{*ETW*}{*B*}{*B*}
 
-			Additions{*B*}
-			- Added new blocks: Chorus Flower, Chorus Plant, Dragon Head, End Stone Bricks, Purpur Block, Purpur Pillar, Purpur Stairs, Purpur Slab and End Rod.{*B*}{*B*}
-			- Added new items: Chorus Fruit, Dragon Breath, End Crystal, Lingering Potion, Water Splash Potion, Potion of Luck, Tipped Arrow, Boats made from Spruce, Birch, Jungle, Acacia and Dark Oak.{*B*}{*B*}
-			- Added new mobs: Shulker, Stray, Husk and Skeleton Trap Horses.{*B*}{*B*}
-			- Added new structures: End Gateway, Chorus Tree.{*B*}{*B*}
-			- New Post Processing QoL option for Dynamic lighting, FXAA, Mipmap and Bloom which can be found in settings under "Post Processing".{*B*}{*B*}
-			- Implemented QoL improvements, such as /op and /deop commands, as well as various Java Edition commands.{*B*}{*B*}
+			Blocks{*B*}
+			- Added Colored Shulker Boxes.{*B*}{*B*}
+			- Added Concrete Powder.{*B*}{*B*}
+			- Added Concrete.{*B*}{*B*}
+			- Added Glazed Terracotta.{*B*}{*B*}
 
-			Changes{*B*}
-			- Brewing now requires blaze powder as fuel for the brewing stand.{*B*}{*B*}
-			- The End has changed when regenerating a new world, and can be updated for old worlds. To get the new End in an old world, select "Reset End" in the "More Options" menu when loading the world.{*B*}{*B*}
-			- After killing the Ender Dragon in the new End, an End Gateway will spawn nearby. Throwing an Ender Pearl into this will teleport you to a new area in The End with an End City and an End Ship. Within the End City you can find Shulkers, Elytra and a Dragon Head.{*B*}{*B*}
-			- Villages now generate naturally in the Taiga biome.{*B*}{*B*}
-			- Updated crafting interface to allow crafting banners.{*B*}{*B*}
-			- Reordered potion effects in the Brewing tab in the Creative inventory to be more like Java Edition.{*B*}{*B*}
-			- Removed all five types of extended-enhanced potion variants for five potion effects from the Creative inventory.{*B*}{*B*}
-			- Removed the strength indicator from the Brewing tab in the Creative inventory.{*B*}{*B*}
-			- Build number is now displayed in the main menu.{*B*}{*B*}
-			- Improved performance and stability on lower-end devices.{*B*}{*B*}
-			- New crash handler based on Java Edition.{*B*}{*B*}
+			Items{*B*}
+			- Added Shulker Shell.{*B*}{*B*}
+			- Added Iron Nugget.{*B*}{*B*}
+
+			UI Changes{*B*}
+			- Added Custom Controls for Keyboard &amp; Mouse, as well as Controller.{*B*}{*B*}
+			- Added Custom Superflat.{*B*}{*B*}
+			- Added Edit Server menu.{*B*}{*B*}
+			- Added Firework crafting.{*B*}{*B*}
+
+			Feature Changes{*B*}
+			- Host Options.{*B*}{*B*}
+			- Added Pick Block.{*B*}{*B*}
+			- Added off-hand slot for maps and arrows.{*B*}{*B*}
+
+			Bug Fixes &amp; Changes{*B*}
+			- TU47: Fixed Banner hitbox being wrong, and fixed the Banner inventory model.{*B*}{*B*}
+			- TU47/48: Fixed Ice not melting properly.{*B*}{*B*}
+			- TU48: Fixed Dead Bushes not dropping sticks.{*B*}{*B*}
+			- TU48: Fixed Guardians and Polar Bears not dropping cooked fish when on fire.{*B*}{*B*}
+			- TU48: Fixed Bonus Chest missing saplings and seeds.{*B*}{*B*}
+			- TU48: Fixed Frosted Ice being obtainable.{*B*}{*B*}
+			- TU48: Fixed Hoppers not collecting items.{*B*}{*B*}
+			- TU48: Fixed Wither Skeletons spawning in 2-high gaps.{*B*}{*B*}
+			- TU48: Fixed End Crystals exploding with "TNT Explodes" off.{*B*}{*B*}
+			- TU48: Fixed tamed Ocelots staying hostile.{*B*}{*B*}
+			- TU48: Fixed Signs not placing on Tall Grass.{*B*}{*B*}
+			- TU51: Fixed Skeleton hitbox being wrong.{*B*}{*B*}
+			- TU53: Fixed fall damage in shallow water.{*B*}{*B*}
+			- TU53: Fixed Squids not spawning in man-made pools.{*B*}{*B*}
+			- Elytra has been improved to be more accurate to the source material.{*B*}{*B*}
+			- Removed Spectral Arrow from crafting.{*B*}{*B*}
+			- Fixed several broken item descriptions.{*B*}{*B*}
+			- You can no longer cook Pufferfish or Clownfish.{*B*}{*B*}
+			- Fixed scaling issue with the paperdoll and chat.{*B*}{*B*}
+			- Iron and Gold armor can now be smelted into nuggets.{*B*}{*B*}
+			- More items can now be used as fuel in a furnace.{*B*}{*B*}
+			- Using a Firework Rocket while gliding with Elytra will now give the player a boost.{*B*}{*B*}
+			- Changed the color of dyes, wool, carpets and banners.{*B*}{*B*}
+			- Reordered all colored blocks and items in the Creative inventory. Banners now have the same order of colors as all other colored blocks and items.{*B*}{*B*}
+			- Fishing Rods can now hook on entities without causing knockback or pseudo-damage.{*B*}{*B*}
+			- Fixed Banner crafting.{*B*}{*B*}
+			- Fixed map colors for certain blocks.{*B*}{*B*}
+			- Fixed Path block height.{*B*}{*B*}
+			- Fixed String block issues.{*B*}{*B*}
+			- Fixed Item Frame culling.{*B*}{*B*}
+			- Fixed Tutorial world NBT and Block State issues.{*B*}{*B*}
+			- Fixed World slider.{*B*}{*B*}
+			- Fixed Enderman AI.{*B*}{*B*}
+			- Fixed player animation bug.{*B*}{*B*}
+			- HUD flash text changes.{*B*}{*B*}
+			- Generation accuracy changes.{*B*}{*B*}
+			- Many other small accuracy changes and fixes.{*B*}{*B*}
 		</value>
 	</data>	
 
 	<data name="IDS_TITLEUPDATE">
 		<value>
 			Welcome back! You may not have noticed, but your Minecraft has just been updated.
-			{*T3*}neoLegacy v1.2.0b{*ETW*}
+			{*T3*}neoLegacy v1.3.0b{*ETW*}
 
-			Additions
-			- Added new blocks: Chorus Flower, Chorus Plant, Dragon Head, End Stone Bricks, Purpur Block, Purpur Pillar, Purpur Stairs, Purpur Slab and End Rod.
-			- Added new items: Chorus Fruit, Dragon Breath, End Crystal, Lingering Potion, Water Splash Potion, Potion of Luck, Tipped Arrow, Boats made from Spruce, Birch, Jungle, Acacia and Dark Oak.
-			- Added new mobs: Shulker, Stray, Husk and Skeleton Trap Horses.
-			- Added new structures: End Gateway, Chorus Tree.
-			- New Post Processing QoL option for Dynamic lighting, FXAA, Mipmap and Bloom which can be found in settings under "Post Processing".
-			- Implemented QoL improvements, such as /op and /deop commands, as well as various Java Edition commands.
+			Blocks
+			- Added Colored Shulker Boxes.
+			- Added Concrete Powder.
+			- Added Concrete.
+			- Added Glazed Terracotta.
 
-			Changes
-			- Brewing now requires blaze powder as fuel for the brewing stand.
-			- The End has changed when regenerating a new world, and can be updated for old worlds. To get the new End in an old world, select "Reset End" in the "More Options" menu when loading the world.
-			- After killing the Ender Dragon in the new End, an End Gateway will spawn nearby. Throwing an Ender Pearl into this will teleport you to a new area in The End with an End City and an End Ship. Within the End City you can find Shulkers, Elytra and a Dragon Head.
-			- Villages now generate naturally in the Taiga biome.
-			- Updated crafting interface to allow crafting banners.
-			- Reordered potion effects in the Brewing tab in the Creative inventory to be more like Java Edition.
-			- Removed all five types of extended-enhanced potion variants for five potion effects from the Creative inventory.
-			- Removed the strength indicator from the Brewing tab in the Creative inventory.
-			- Build number is now displayed in the main menu.
-			- Improved performance and stability on lower-end devices.
-			- New crash handler based on Java Edition.
+			Items
+			- Added Shulker Shell.
+			- Added Iron Nugget.
 
-			Bug Fixes
-			Thanks to our QA testers, this is a QA certified
-			- Autosaving now works as intended.
-			- Fixed item shadow caused by undefined behaviour.
-			- Fix fire immune players and mobs taking magma damage.
-			- PGO error fix.
-			- Fixed horse spawn eggs spawning donkeys in small chances.
-			- Fixed husk spawn egg spawning Zombie Villagers in small chances.
-			- Fixed Luck Potion icon being incorrect.
-			- Fixed Stronghold blocking off pathways with walls.
-			- Fixed Ender Pearl not teleporting you into gateway.
-			- Fixed Sign UI for 720p.
-			- Fixed Elytra displaying wrong death message.
-			- Fixed stuttering & missing fps in F3 menu.
-			- Fixed Zombie villagers displaying incorrect textures.
-			- Fixed Mesa biome generation.
-			- You are now able to equip the End Dragon head.
-			- Fixed lingering particles displaying as black.
-			- Fixed Notch Apples displaying ID in place of effect name.
+			UI Changes
+			- Added Custom Controls for Keyboard &amp; Mouse, as well as Controller.
+			- Added Custom Superflat.
+			- Added Edit Server menu.
+			- Added Firework crafting.
+
+			Feature Changes
+			- Host Options.
+			- Added Pick Block.
+			- Added off-hand slot for maps and arrows.
+
+			Bug Fixes &amp; Changes
+			- TU47: Fixed Banner hitbox being wrong, and fixed the Banner inventory model.
+			- TU47/48: Fixed Ice not melting properly.
+			- TU48: Fixed Dead Bushes not dropping sticks.
+			- TU48: Fixed Guardians and Polar Bears not dropping cooked fish when on fire.
+			- TU48: Fixed Bonus Chest missing saplings and seeds.
+			- TU48: Fixed Frosted Ice being obtainable.
+			- TU48: Fixed Hoppers not collecting items.
+			- TU48: Fixed Wither Skeletons spawning in 2-high gaps.
+			- TU48: Fixed End Crystals exploding with "TNT Explodes" off.
+			- TU48: Fixed tamed Ocelots staying hostile.
+			- TU48: Fixed Signs not placing on Tall Grass.
+			- TU51: Fixed Skeleton hitbox being wrong.
+			- TU53: Fixed fall damage in shallow water.
+			- TU53: Fixed Squids not spawning in man-made pools.
+			- Elytra has been improved to be more accurate to the source material.
+			- Removed Spectral Arrow from crafting.
+			- Fixed several broken item descriptions.
+			- You can no longer cook Pufferfish or Clownfish.
+			- Fixed scaling issue with the paperdoll and chat.
+			- Iron and Gold armor can now be smelted into nuggets.
+			- More items can now be used as fuel in a furnace.
+			- Using a Firework Rocket while gliding with Elytra will now give the player a boost.
+			- Changed the color of dyes, wool, carpets and banners.
+			- Reordered all colored blocks and items in the Creative inventory. Banners now have the same order of colors as all other colored blocks and items.
+			- Fishing Rods can now hook on entities without causing knockback or pseudo-damage.
+			- Fixed Banner crafting.
+			- Fixed map colors for certain blocks.
+			- Fixed Path block height.
+			- Fixed String block issues.
+			- Fixed Item Frame culling.
+			- Fixed Tutorial world NBT and Block State issues.
+			- Fixed World slider.
+			- Fixed Enderman AI.
+			- Fixed player animation bug.
+			- HUD flash text changes.
+			- Generation accuracy changes.
+			- Many other small accuracy changes and fixes.
 		</value>
 	</data>	
 
@@ -1430,6 +1488,10 @@ Can also be used for low-level lighting.</value>
 	<data name="IDS_DESC_FLOWER">
 		<value>Can be crafted into a dye.</value>
 	</data>	
+
+	<data name="IDS_DESC_MUSHROOM_BLOCK">
+		<value>Found in huge mushrooms. Drops mushrooms when broken, or can be collected with Silk Touch.</value>
+	</data>
 
 	<data name="IDS_DESC_MUSHROOM">
 		<value>Can be crafted with a bowl to make stew.</value>
@@ -9611,6 +9673,10 @@ All Ender Chests in a world are linked. Items placed into an Ender Chest are acc
 		<value>Elytra</value>
 	</data>
 
+	<data name="IDS_DESC_ITEM_ELYTRA">
+		<value>Allows you to glide when worn in the chest slot. Jump while falling to start gliding. Using a Firework Rocket while gliding gives a boost.</value>
+	</data>
+
 	<data name="IDS_TILE_END_ROD"><value>End Rod</value></data>
 	<data name="IDS_DESC_END_ROD"><value>A light source that can be placed facing in any direction.</value></data>
 	<data name="IDS_TILE_END_GATEWAY"><value>End Gateway</value></data>
@@ -9666,15 +9732,16 @@ All Ender Chests in a world are linked. Items placed into an Ender Chest are acc
 	<data name="IDS_TILE_GRASS_PATH"><value>Dirt Path</value></data>
 	<data name="IDS_TILE_BEETROOTS"><value>Beetroot</value></data>
 	<data name="IDS_TILE_END_BRICKS"><value>End Stone Bricks</value></data>
+	<data name="IDS_DESC_TILE_END_BRICKS"><value>A decorative block crafted from End Stone.</value></data>
 	<data name="IDS_TILE_MAGMA"><value>Magma Block</value></data>
 	<data name="IDS_TILE_NETHER_WART_BLOCK"><value>Nether Wart Block</value></data>
 	<data name="IDS_TILE_RED_NETHER_BRICK"><value>Red Nether Bricks</value></data>
 	<data name="IDS_TILE_BONE_BLOCK"><value>Bone Block</value></data>
 	<data name="IDS_BEETROOT"><value>Beetroot</value></data>
 	<data name="IDS_BEETROOT_SEEDS"><value>Beetroot Seeds</value></data>
-	<data name="IDS_ITEM_BEETROOT_SOUP"><value>Beetroot Stew</value></data>
-	<data name="IDS_DESC_BEETROOT"><value>Restores {*ICON_SHANK_HALF_01*}.</value></data>
-	<data name="IDS_DESC_BEETROOT_SEEDS"><value>Plant on Farmland.</value></data>
+	<data name="IDS_ITEM_BEETROOT_SOUP"><value>Beetroot Soup</value></data>
+	<data name="IDS_DESC_BEETROOT"><value>Restores 0.5{*ICON_SHANK_01*}.</value></data>
+	<data name="IDS_DESC_BEETROOT_SEEDS"><value>Can be planted in farmland to grow beetroots.</value></data>
 	<data name="IDS_DESC_BEETROOT_SOUP"><value>Restores 3{*ICON_SHANK_01*}.</value></data>
 
 	<data name="IDS_ACHIEVE_NAME_AWARDED_ALL"><value>Awarded all achievements</value></data>
@@ -9878,6 +9945,10 @@ All Ender Chests in a world are linked. Items placed into an Ender Chest are acc
 		<value>Remove Favorite</value>
 	</data>
 
+	<data name="IDS_DESC_STANDING_BANNER">
+		<value>A decorative block that can be placed on the ground or on a wall. Can be customized with dyes and patterns.</value>
+	</data>
+
 	<data name="IDS_TILE_BANNER">
 		<value>Banner</value>
 	</data>
@@ -9944,5 +10015,361 @@ All Ender Chests in a world are linked. Items placed into an Ender Chest are acc
 
 	<data name="IDS_TILE_BANNER_WHITE">
 		<value>White Banner</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_BLACK">
+		<value>Black Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_RED">
+		<value>Red Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_GREEN">
+		<value>Green Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_BROWN">
+		<value>Brown Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_BLUE">
+		<value>Blue Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_PURPLE">
+		<value>Purple Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_CYAN">
+		<value>Cyan Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_SILVER">
+		<value>Light Gray Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_GRAY">
+		<value>Gray Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_PINK">
+		<value>Pink Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_LIME">
+		<value>Lime Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_YELLOW">
+		<value>Yellow Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_LIGHT_BLUE">
+		<value>Light Blue Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_MAGENTA">
+		<value>Magenta Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_ORANGE">
+		<value>Orange Concrete</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_WHITE">
+		<value>White Concrete</value>
+	</data>
+
+	<data name="IDS_DESC_CONCRETE">
+		<value>Can be mined with a pickaxe, or created when Concrete Powder comes into contact with a Water block.</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_BLACK">
+		<value>Black Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_RED">
+		<value>Red Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_GREEN">
+		<value>Green Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_BROWN">
+		<value>Brown Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_BLUE">
+		<value>Blue Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_PURPLE">
+		<value>Purple Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_CYAN">
+		<value>Cyan Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_SILVER">
+		<value>Light Gray Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_GRAY">
+		<value>Gray Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_PINK">
+		<value>Pink Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_LIME">
+		<value>Lime Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_YELLOW">
+		<value>Yellow Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_LIGHT_BLUE">
+		<value>Light Blue Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_MAGENTA">
+		<value>Magenta Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_ORANGE">
+		<value>Orange Concrete Powder</value>
+	</data>
+
+	<data name="IDS_TILE_CONCRETE_POWDER_WHITE">
+		<value>White Concrete Powder</value>
+	</data>
+
+	<data name="IDS_DESC_CONCRETE_POWDER">
+		<value>Turns into Concrete after coming into contact with a Water block.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_BLACK">
+		<value>Black Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_BLACK">
+		<value>A decorative block created by baking Black Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_RED">
+		<value>Red Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_RED">
+		<value>A decorative block created by baking Red Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_GREEN">
+		<value>Green Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_GREEN">
+		<value>A decorative block created by baking Green Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_BROWN">
+		<value>Brown Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_BROWN">
+		<value>A decorative block created by baking Brown Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_BLUE">
+		<value>Blue Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_BLUE">
+		<value>A decorative block created by baking Blue Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_PURPLE">
+		<value>Purple Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_PURPLE">
+		<value>A decorative block created by baking Purple Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_CYAN">
+		<value>Cyan Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_CYAN">
+		<value>A decorative block created by baking Cyan Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_SILVER">
+		<value>Light Gray Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_SILVER">
+		<value>A decorative block created by baking Light Gray Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_GRAY">
+		<value>Gray Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_GRAY">
+		<value>A decorative block created by baking Gray Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_PINK">
+		<value>Pink Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_PINK">
+		<value>A decorative block created by baking Pink Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_LIME">
+		<value>Lime Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_LIME">
+		<value>A decorative block created by baking Lime Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_YELLOW">
+		<value>Yellow Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_YELLOW">
+		<value>A decorative block created by baking Yellow Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_LIGHT_BLUE">
+		<value>Light Blue Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_LIGHT_BLUE">
+		<value>A decorative block created by baking Light Blue Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_MAGENTA">
+		<value>Magenta Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_MAGENTA">
+		<value>A decorative block created by baking Magenta Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_ORANGE">
+		<value>Orange Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_ORANGE">
+		<value>A decorative block created by baking Orange Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_GLAZED_TERRACOTTA_WHITE">
+		<value>White Glazed Terracotta</value>
+	</data>
+
+	<data name="IDS_DESC_GLAZED_TERRACOTTA_WHITE">
+		<value>A decorative block created by baking White Hardened Clay in a Furnace.</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_BLACK">
+		<value>Black Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_RED">
+		<value>Red Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_GREEN">
+		<value>Green Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_BROWN">
+		<value>Brown Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_BLUE">
+		<value>Blue Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_PURPLE">
+		<value>Purple Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_CYAN">
+		<value>Cyan Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_SILVER">
+		<value>Light Gray Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_GRAY">
+		<value>Gray Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_PINK">
+		<value>Pink Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_LIME">
+		<value>Lime Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_YELLOW">
+		<value>Yellow Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_LIGHT_BLUE">
+		<value>Light Blue Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_MAGENTA">
+		<value>Magenta Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_ORANGE">
+		<value>Orange Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX_WHITE">
+		<value>White Shulker Box</value>
+	</data>
+
+	<data name="IDS_TILE_SHULKER_BOX">
+		<value>Shulker Box</value>
+	</data>
+
+	<data name="IDS_DESC_SHULKER_BOX">
+		<value>A special kind of chest that can contain items even when broken. Can be crafted using a Chest and Shulker Shells.</value>
+	</data>
+
+	<data name="IDS_ITEM_SHULKER_SHELL">
+		<value>Shulker Shell</value>
+	</data>
+
+	<data name="IDS_DESC_SHULKER_SHELL">
+		<value>Sometimes dropped by Shulkers. Can be used to craft a Shulker Box.</value>
+	</data>
+
+	<data name="IDS_ITEM_IRON_NUGGET">
+		<value>Iron Nugget</value>
+	</data>
+
+	<data name="IDS_DESC_IRON_NUGGET">
+		<value>Created by smelting Iron armor and tools in a Furnace. Can be crafted into an Iron Ingot.</value>
+	</data>
+
+	<data name="IDS_SHULKER_BOX_MORE">
+		<value>and %d more...</value>
 	</data>
 </root>

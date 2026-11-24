@@ -236,6 +236,8 @@ bool Ocelot::mobInteract(shared_ptr<Player> player)
 				if (random->nextInt(3) == 0)
 				{
 					setTame(true);
+					getNavigation()->stop();
+					setTarget(nullptr);
 
 					// 4J-JEV, hook for durango event.
 					player->awardStat(GenericStats::tamedEntity(eTYPE_OCELOT),GenericStats::param_tamedEntity(eTYPE_OCELOT));

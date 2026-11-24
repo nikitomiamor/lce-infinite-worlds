@@ -29,7 +29,6 @@ private:
     int tickCount;
     int aboveGroundTickCount;
     int elytraDurabilityTicks;
-    int elytraBoostCooldown;
 
     bool didTick;
     bool hasDoneFirstTickFourKit;

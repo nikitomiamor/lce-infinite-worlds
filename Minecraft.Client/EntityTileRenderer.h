@@ -2,6 +2,7 @@
 
 class ChestTileEntity;
 class EnderChestTileEntity;
+class ShulkerBoxTileEntity;
 class Tile;
 
 class EntityTileRenderer
@@ -13,6 +14,7 @@ class EntityTileRenderer
 	 shared_ptr<ChestTileEntity> chest;
 	 shared_ptr<ChestTileEntity> trappedChest;
 	 shared_ptr<EnderChestTileEntity> enderChest;
+	 shared_ptr<ShulkerBoxTileEntity> shulkerBoxes[16];
 
  public:
 	 EntityTileRenderer();

@@ -650,6 +650,7 @@ bool PistonBaseTile::collectStructure(Level *level, int moveDir,
 				int neighborBlock = level->getTile(nx, ny, nz);
 				if (neighborBlock == 0) continue;
 				if (!isPushable(neighborBlock, level, nx, ny, nz, false)) continue;
+				if (Tile::tiles[neighborBlock]->getPistonPushReaction() == Material::PUSH_ONLY) continue;
 				queue.push_back({nx, ny, nz});
 			}
 		}

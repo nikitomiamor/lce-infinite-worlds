@@ -20,6 +20,8 @@ private:
 public:
 	ItemInstanceArray items;
 	ItemInstanceArray armor;
+	ItemInstanceArray offhand;
+	static const int OFFHAND_SLOT = 40;
 
 	int selected;
 	Player *player; // This is owned by shared_ptrs, but we are owned by it
@@ -85,6 +87,9 @@ public:
 	int getMaxStackSize() const;
 	bool canDestroy(Tile *tile);
 	shared_ptr<ItemInstance> getArmor(int layer);
+	shared_ptr<ItemInstance> getOffhand();
+	void setOffhand(shared_ptr<ItemInstance> item);
+	static bool mayPlaceInOffhand(shared_ptr<ItemInstance> item);
 	int getArmorValue();
 	void hurtArmor(float dmg);
 	void dropAll();

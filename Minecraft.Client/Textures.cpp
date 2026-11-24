@@ -653,6 +653,7 @@ int Textures::loadTexture(TEXTURE_NAME texId, const wstring& resourceName)
 		(resourceName == L"%clamp%misc/shadow.png") ||
 		(resourceName == L"gui/icons.png" ) ||
 		(resourceName == L"gui/gui.png" ) ||
+		(resourceName == L"gui/offhand_slot.png" ) ||
 		(resourceName == L"misc/footprint.png") )
 	{
 		MIPMAP = false;
@@ -812,6 +813,10 @@ void Textures::loadTexture(BufferedImage *img, int id, bool blur, bool clamp)
 		//RenderManager.TextureSetTextureLevels(5);	// 4J added
 		if(iMipLevels>5)iMipLevels = 5;
 		RenderManager.TextureSetTextureLevels(iMipLevels);	// 4J added
+	}
+	else
+	{
+		RenderManager.TextureSetTextureLevels(1);
 	}
 	RenderManager.TextureData(w,h,pixels->getBuffer(),0,TEXTURE_FORMAT);
 	//glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL12.GL_BGRA, GL12.GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
@@ -1706,6 +1711,8 @@ const wchar_t *TUImagePaths[] =
 	L"armor/cloth_1_b.png",
 	L"armor/cloth_2.png",
 	L"armor/cloth_2_b.png",
+
+	L"gui/offhand_slot.png",
 
 	//
 

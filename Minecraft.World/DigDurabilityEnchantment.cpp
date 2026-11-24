@@ -2,7 +2,7 @@
 #include "net.minecraft.world.item.h"
 #include "DigDurabilityEnchantment.h"
 
-DigDurabilityEnchantment::DigDurabilityEnchantment(int id, int frequency) : Enchantment(id, frequency, EnchantmentCategory::digger)
+DigDurabilityEnchantment::DigDurabilityEnchantment(int id, int frequency) : Enchantment(id, frequency, EnchantmentCategory::breakable)
 {
 	setDescriptionId(IDS_ENCHANTMENT_DURABILITY);
 }

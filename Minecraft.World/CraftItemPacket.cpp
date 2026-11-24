@@ -6,37 +6,83 @@
 #include "CraftItemPacket.h"
 #include "BannerPatternRecipe.h"
 
-
-
 CraftItemPacket::~CraftItemPacket()
 {
 }
 
 CraftItemPacket::CraftItemPacket()
 {
+	mode = eCraftMode_Recipe;
 	recipe = -1;
 	uid = 0;
+	findBannerAux = 0;
 }
 
-CraftItemPacket::CraftItemPacket(int recipe, short uid) {
-	this->isBanner = false;
+CraftItemPacket::CraftItemPacket(int recipe, short uid)
+{
+	this->mode = eCraftMode_Recipe;
 	this->recipe = recipe;
 	this->uid = uid;
+	this->findBannerAux = 0;
 }
 
-CraftItemPacket::CraftItemPacket(shared_ptr<ItemInstance> craftingBanner, vector<IUIScene_CraftingMenu::PreviewBannerData>& data, short uid) {
-	this->isBanner = true;
+CraftItemPacket::CraftItemPacket(shared_ptr<ItemInstance> craftingBanner, vector<IUIScene_CraftingMenu::PreviewBannerData>& data, short uid)
+{
+	this->mode = eCraftMode_BannerPatterns;
 	this->recipe = -1;
 	this->uid = uid;
+	setFindBanner(craftingBanner);
 
-	this->findBannerAux = craftingBanner->getAuxValue();
-	this->findPatternIndexs = BannerPatternRecipe::getBannerPatternIndexs(craftingBanner);
-	this->findPatternColors = BannerPatternRecipe::getBannerColorIndexs(craftingBanner);
-
-	for (IUIScene_CraftingMenu::PreviewBannerData& entry : data) {
+	for (IUIScene_CraftingMenu::PreviewBannerData& entry : data)
+	{
 		this->patternIndexs.push_back(entry.id);
 		this->patternColors.push_back(entry.color);
 	}
+}
+
+CraftItemPacket::CraftItemPacket(shared_ptr<ItemInstance> copyBanner, short uid)
+{
+	this->mode = eCraftMode_BannerCopy;
+	this->recipe = -1;
+	this->uid = uid;
+	setFindBanner(copyBanner);
+}
+
+CraftItemPacket::CraftItemPacket(const vector<shared_ptr<ItemInstance> >& customIngredients, short uid)
+{
+	this->mode = eCraftMode_Firework;
+	this->recipe = -1;
+	this->uid = uid;
+	this->findBannerAux = 0;
+	for (size_t i = 0; i < customIngredients.size() && i < MAX_CUSTOM_INGREDIENTS; ++i)
+	{
+		if (customIngredients[i] != nullptr)
+			ingredients.push_back(customIngredients[i]);
+	}
+}
+
+void CraftItemPacket::setFindBanner(shared_ptr<ItemInstance> banner)
+{
+	findBannerAux = banner != nullptr ? banner->getAuxValue() : 0;
+	if (banner != nullptr)
+	{
+		findPatternIndexs = BannerPatternRecipe::getBannerPatternIndexs(banner);
+		findPatternColors = BannerPatternRecipe::getBannerColorIndexs(banner);
+	}
+}
+
+void CraftItemPacket::writeChars(DataOutputStream *dos, const vector<char>& values)
+{
+	dos->writeChar(static_cast<int>(values.size()));
+	for (size_t i = 0; i < values.size(); i++)
+		dos->writeChar(values[i]);
+}
+
+void CraftItemPacket::readChars(DataInputStream *dis, vector<char>& values)
+{
+	int size = dis->readChar() & 0xFF;
+	for (int i = 0; i < size; i++)
+		values.push_back(static_cast<char>(dis->readChar()));
 }
 
 void CraftItemPacket::handle(PacketListener *listener)
@@ -44,95 +90,83 @@ void CraftItemPacket::handle(PacketListener *listener)
 	listener->handleCraftItem(shared_from_this());
 }
 
-void CraftItemPacket::read(DataInputStream *dis) //throws IOException
+void CraftItemPacket::read(DataInputStream *dis)
 {
-	isBanner = dis->readBoolean();
+	mode = static_cast<unsigned char>(dis->readByte());
 	uid = dis->readShort();
 
-	if (isBanner) {
+	switch (mode)
+	{
+	case eCraftMode_BannerPatterns:
 		findBannerAux = dis->readShort();
-
+		readChars(dis, findPatternIndexs);
+		readChars(dis, findPatternColors);
+		readChars(dis, patternIndexs);
+		readChars(dis, patternColors);
+		break;
+	case eCraftMode_BannerCopy:
+		findBannerAux = dis->readShort();
+		readChars(dis, findPatternIndexs);
+		readChars(dis, findPatternColors);
+		break;
+	case eCraftMode_Firework:
 		{
+			int count = dis->readByte() & 0xFF;
+			for (int i = 0; i < count && i < MAX_CUSTOM_INGREDIENTS; i++)
 			{
-				char size = dis->readChar();
-				for (int i = 0; i < size; i++) {
-					findPatternIndexs.push_back(dis->readChar());
-				}
-			}
-			{
-				char size = dis->readChar();
-				for (int i = 0; i < size; i++) {
-					findPatternColors.push_back(dis->readChar());
-				}
+				shared_ptr<ItemInstance> item = readItem(dis);
+				if (item != nullptr)
+					ingredients.push_back(item);
 			}
 		}
-		{
-			{
-				char size = dis->readChar();
-				for (int i = 0; i < size; i++) {
-					patternIndexs.push_back(dis->readChar());
-				}
-			}
-			{
-				char size = dis->readChar();
-				for (int i = 0; i < size; i++) {
-					patternColors.push_back(dis->readChar());
-				}
-			}
-		}
-
-	} else {
+		break;
+	default:
 		recipe = dis->readInt();
+		break;
 	}
-
 }
 
-void CraftItemPacket::write(DataOutputStream *dos) // throws IOException
+void CraftItemPacket::write(DataOutputStream *dos)
 {
-	dos->writeBoolean(isBanner);
+	dos->writeByte(mode);
 	dos->writeShort(uid);
 
-	if (isBanner) {
+	switch (mode)
+	{
+	case eCraftMode_BannerPatterns:
 		dos->writeShort(findBannerAux);
-		{
-			{
-				dos->writeChar(findPatternIndexs.size());
-				for (int i = 0; i < findPatternIndexs.size(); i++) {
-					dos->writeChar(findPatternIndexs[i]);
-				}
-			}
-			{
-				dos->writeChar(findPatternColors.size());
-				for (int i = 0; i < findPatternColors.size(); i++) {
-					dos->writeChar(findPatternColors[i]);
-				}
-			}
-		}
-		{
-			{
-				dos->writeChar(patternIndexs.size());
-				for (int i = 0; i < patternIndexs.size(); i++) {
-					dos->writeChar(patternIndexs[i]);
-				}
-			}
-			{
-				dos->writeChar(patternColors.size());
-				for (int i = 0; i < patternColors.size(); i++) {
-					dos->writeChar(patternColors[i]);
-				}
-			}
-		}
-		
-	} else {
+		writeChars(dos, findPatternIndexs);
+		writeChars(dos, findPatternColors);
+		writeChars(dos, patternIndexs);
+		writeChars(dos, patternColors);
+		break;
+	case eCraftMode_BannerCopy:
+		dos->writeShort(findBannerAux);
+		writeChars(dos, findPatternIndexs);
+		writeChars(dos, findPatternColors);
+		break;
+	case eCraftMode_Firework:
+		dos->writeByte(static_cast<int>(ingredients.size()));
+		for (size_t i = 0; i < ingredients.size(); i++)
+			writeItem(ingredients[i], dos);
+		break;
+	default:
 		dos->writeInt(recipe);
+		break;
 	}
 }
 
-int CraftItemPacket::getEstimatedSize() 
+int CraftItemPacket::getEstimatedSize()
 {
-	if (isBanner) {
-		return 1+2+2+(findPatternIndexs.size() + 1)+(findPatternColors.size() + 1)+(patternIndexs.size() + 1)+(patternColors.size() + 1);
-	} else {
-		return 1+2+4; //bool, short, int
+	switch (mode)
+	{
+	case eCraftMode_BannerPatterns:
+		return 1 + 2 + 2 + (findPatternIndexs.size() + 1) + (findPatternColors.size() + 1) + (patternIndexs.size() + 1) + (patternColors.size() + 1);
+	case eCraftMode_BannerCopy:
+		return 1 + 2 + 2 + (findPatternIndexs.size() + 1) + (findPatternColors.size() + 1);
+	case eCraftMode_Firework:
+		return 1 + 2 + 1 + static_cast<int>(ingredients.size()) * 64;
+	default:
+		return 1 + 2 + 4;
 	}
 }

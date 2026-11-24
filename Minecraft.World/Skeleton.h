@@ -51,6 +51,8 @@ public:
 public:
 	virtual MobType getMobType();
 	virtual void aiStep();
+	virtual bool canSpawn();
+	virtual float getHeadHeight();
 	virtual void rideTick();
 	virtual void die(DamageSource *source);
 

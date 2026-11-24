@@ -58,9 +58,9 @@ void Minimap::reloadColours()
 
 	ColourTable *colourTable = Minecraft::GetInstance()->getColourTable();
 	// 4J note that this code has been extracted pretty much as it was in Minimap::render, although with some byte order changes
-	for( int i = 0; i < (14 * 4); i++ )	// 14 material colours currently, 4 brightnesses of each
+	for( int i = 0; i < (MaterialColor::COUNT * 4); i++ )	// 14 material colours currently, 4 brightnesses of each
 	{
-		if (i / 4 == 0)
+		if (i / 4 == 0 || MaterialColor::colors[i / 4] == nullptr)
 		{
 			// 4J - changed byte order to save having to reorder later
 #ifdef __ORBIS__
@@ -113,7 +113,7 @@ void Minimap::render(shared_ptr<Player> player, Textures *textures, shared_ptr<M
 	{
 		for (int i = 0; i < w * h; i++)
 		{
-			int val = data->colors[i];
+			int val = data->colors[i] & 0xFF;
 			// 4J - moved the code that used to run here into a LUT that is generated once in the ctor above
 			pixels[i] = LUT[val];
 		}

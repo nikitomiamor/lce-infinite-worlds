@@ -98,6 +98,14 @@ unsigned int FishFoodItem::getDescriptionId(shared_ptr<ItemInstance> instance)
 	return NAMES[auxValue];
 }
 
+unsigned int FishFoodItem::getUseDescriptionId(shared_ptr<ItemInstance> instance)
+{
+	int data = instance != nullptr ? instance->getAuxValue() : 0;
+	if (data < 0 || data >= FISH_COUNT) data = 0;
+	unsigned int id = cooked ? COOKED_DESCRIPTIONS[data] : DESCRIPTIONS[data];
+	return id != 0 ? id : Item::getUseDescriptionId(instance);
+}
+
 void FishFoodItem::registerIcons(IconRegister* iconRegister)
 {
 	for (int i = 0; i < FISH_COUNT; i++)

@@ -7,6 +7,8 @@
 #include "../Minecraft.Client/Minecraft.h"
 #include "../Minecraft.Client/LocalPlayer.h"
 #include "ContainerMenu.h"
+#include "ShulkerBoxSlot.h"
+#include "ContainerOpenPacket.h"
 
 ContainerMenu::ContainerMenu(shared_ptr<Container> inventory, shared_ptr<Container> container) : AbstractContainerMenu()
 {
@@ -20,7 +22,14 @@ ContainerMenu::ContainerMenu(shared_ptr<Container> inventory, shared_ptr<Contain
 	{
 		for (int x = 0; x < 9; x++)
 		{
-			addSlot(new Slot(container, x + y * 9, 8 + x * 18, 18 + y * 18));
+			if (container->getContainerType() == ContainerOpenPacket::SHULKER_BOX)
+			{
+				addSlot(new ShulkerBoxSlot(container, x + y * 9, 8 + x * 18, 18 + y * 18));
+			}
+			else
+			{
+				addSlot(new Slot(container, x + y * 9, 8 + x * 18, 18 + y * 18));
+			}
 		}
 	}
 

@@ -202,7 +202,7 @@ unsigned int TileItem::getDescriptionId(int iData /*= -1*/)
 
 unsigned int TileItem::getUseDescriptionId(shared_ptr<ItemInstance> instance) 
 {
-	return Tile::tiles[tileId]->getUseDescriptionId();
+	return Tile::tiles[tileId]->getUseDescriptionId(instance != nullptr ? instance->getAuxValue() : 0);
 }
 
 

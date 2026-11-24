@@ -24,6 +24,7 @@ DamageSource *DamageSource::anvil = (new DamageSource(ChatPacket::e_ChatDeathAnv
 DamageSource *DamageSource::fallingBlock = (new DamageSource(ChatPacket::e_ChatDeathFallingBlock));
 DamageSource *DamageSource::flyIntoWall = new DamageSource(ChatPacket::e_ChatDeathFlyIntoWall);
 DamageSource *DamageSource::hotFloor = (new DamageSource(ChatPacket::e_ChatDeathHotFloor, ChatPacket::e_ChatDeathHotFloorPlayer))->setIsFire();
+DamageSource *DamageSource::fireworks = (new DamageSource(ChatPacket::e_ChatDeathExplosion))->setExplosion();
 
 DamageSource *DamageSource::mobAttack(shared_ptr<LivingEntity> mob)
 {

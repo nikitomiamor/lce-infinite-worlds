@@ -14,30 +14,64 @@ public:
 	static const int MOUSE_MIDDLE = 2;
 	static const int MAX_MOUSE_BUTTONS = 3;
 
-	static const int KEY_FORWARD = 'W';
-	static const int KEY_BACKWARD = 'S';
-	static const int KEY_LEFT = 'A';
-	static const int KEY_RIGHT = 'D';
-	static const int KEY_JUMP = VK_SPACE;
-	static const int KEY_SNEAK = VK_LSHIFT;
-	static const int KEY_SPRINT = VK_CONTROL;
-	static const int KEY_INVENTORY = 'E';
-	static const int KEY_DROP = 'Q';
-	static const int KEY_CRAFTING = 'C';
-	static const int KEY_CRAFTING_ALT = 'R';
-	static const int KEY_CHAT = 'T';
 	static const int KEY_CONFIRM = VK_RETURN;
 	static const int KEY_CANCEL = VK_ESCAPE;
 	static const int KEY_PAUSE = VK_ESCAPE;
-	static const int KEY_TOGGLE_HUD = VK_F1;
-	static const int KEY_DEBUG_INFO = VK_F3;
 	static const int KEY_DEBUG_MENU = VK_F4;
-    static const int KEY_CONTROL = VK_CONTROL;
-	static const int KEY_THIRD_PERSON = VK_F5;
+	static const int KEY_CONTROL = VK_CONTROL;
 	static const int KEY_DEBUG_CONSOLE = VK_F6;
 	static const int KEY_HOST_SETTINGS = VK_TAB;
-	static const int KEY_FULLSCREEN = VK_F11;
-	static const int KEY_SCREENSHOT = VK_F2;
+
+	enum EKeyBind
+	{
+		KB_FORWARD,
+		KB_BACKWARD,
+		KB_LEFT,
+		KB_RIGHT,
+		KB_JUMP,
+		KB_SNEAK,
+		KB_SPRINT,
+		KB_INVENTORY,
+		KB_DROP,
+		KB_CRAFTING,
+		KB_CRAFTING_ALT,
+		KB_CHAT,
+		KB_THIRD_PERSON,
+		KB_PICK_BLOCK,
+		KB_HOTBAR_1,
+		KB_HOTBAR_2,
+		KB_HOTBAR_3,
+		KB_HOTBAR_4,
+		KB_HOTBAR_5,
+		KB_HOTBAR_6,
+		KB_HOTBAR_7,
+		KB_HOTBAR_8,
+		KB_HOTBAR_9,
+		KB_TOGGLE_HUD,
+		KB_SCREENSHOT,
+		KB_DEBUG_INFO,
+		KB_FULLSCREEN,
+		KB_COUNT
+	};
+
+	int GetBind(int bind) const { return (bind >= 0 && bind < KB_COUNT) ? m_binds[bind] : 0; }
+	void SetBind(int bind, int vkCode);
+	static int GetDefaultBind(int bind);
+	static const char* GetBindId(int bind);
+	void ResetBinds();
+	void LoadBinds();
+	void SaveBinds() const;
+	static void GetKeyName(int vkCode, wchar_t* out, int outLen);
+	static const wchar_t* GetKeyIconName(int vkCode, bool* wide);
+
+	bool IsBindDown(int bind) const { return IsKeyDown(GetBind(bind)); }
+	bool IsBindPressed(int bind) const { return IsKeyPressed(GetBind(bind)); }
+	bool IsBindReleased(int bind) const { return IsKeyReleased(GetBind(bind)); }
+
+	bool IsAnyKeyDown() const { for (int i = 0; i < MAX_KEYS; ++i) if (m_keyDown[i]) return true; return false; }
+
+	void SetBindCapture(bool capturing) { m_bindCapture = capturing; }
+	bool IsBindCapture() const { return m_bindCapture; }
 
 	void Init();
 	void Tick();
@@ -145,6 +179,9 @@ private:
 	bool m_kbmActive;
 
 	bool m_screenWantsCursorHidden;
+
+	int m_binds[KB_COUNT];
+	bool m_bindCapture;
 
 	static const int CHAR_BUFFER_SIZE = 32;
 	wchar_t m_charBuffer[CHAR_BUFFER_SIZE];

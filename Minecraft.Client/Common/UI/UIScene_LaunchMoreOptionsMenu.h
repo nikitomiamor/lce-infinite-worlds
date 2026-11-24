@@ -39,6 +39,7 @@ private:
 		eControl_EditSeed,
 		eControl_WorldSize,
 		eControl_WorldResize,
+		eControl_CustomiseSuperflat,
 
 		eControl_Count
 	};
@@ -62,7 +63,12 @@ private:
 	UIControl_TextInput m_editSeed;
 	UIControl_Slider m_sliderWorldSize;
 	UIControl_Slider m_sliderWorldResize;
+#ifdef _WINDOWS64
+	UIControl_Button m_buttonCustomiseSuperflat;
+	int m_iCustomiseEnabled;
+#endif
 	IggyName m_funcSetMenuType, m_funcChangeTab, m_funcSetDescription;
+	IggyName m_funcSetCustomiseEnabled;
 	UI_BEGIN_MAP_ELEMENTS_AND_NAMES(UIScene)
 		UI_MAP_ELEMENT( m_labelGameOptions, "LabelGame")
 		UI_MAP_ELEMENT( m_labelWorldOptions, "LabelWorld")
@@ -104,6 +110,9 @@ private:
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_Structures], "CheckboxStructures")
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_BonusChest], "CheckboxBonusChest")
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_FlatWorld], "CheckboxFlatWorld")
+#ifdef _WINDOWS64
+			UI_MAP_ELEMENT( m_buttonCustomiseSuperflat, "ButtonCustomise")
+#endif
 
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_ResetNether], "CheckboxResetNether")
 			UI_MAP_ELEMENT( m_checkboxes[eLaunchCheckbox_ResetEnd], "CheckboxResetEnd")
@@ -120,6 +129,7 @@ private:
 
 		UI_MAP_NAME( m_funcChangeTab, L"ChangeTab")
 		UI_MAP_NAME( m_funcSetMenuType, L"SetMenuType")
+		UI_MAP_NAME( m_funcSetCustomiseEnabled, L"SetCustomiseEnabled")
 	UI_END_MAP_ELEMENTS_AND_NAMES()
 
 	LaunchMoreOptionsMenuInitData *m_params;
@@ -169,6 +179,7 @@ private:
 
 	bool m_bPendingTabSwitch;
 	int  m_iPendingTabIndex;
+	void openSuperflatCustomise();
 
 #ifdef __PSVITA__
 	virtual void handleTouchInput(unsigned int iPad, S32 x, S32 y, int iId, bool bPressed, bool bRepeat, bool bReleased);

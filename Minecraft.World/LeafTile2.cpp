@@ -31,7 +31,7 @@ Icon *LeafTile2::getTexture(int face, int data)
 	
 	// isSolidRender() in LeafTile returns 'true' if graphics is Fast
 	// if true -> index is 1, else 0.
-	int textureSet = isSolidRender(false) ? 1 : 0; 
+	int textureSet = getFancyTextureSet();
 	
 	return icons[textureSet][type];
 }

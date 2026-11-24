@@ -32,6 +32,7 @@ MultiplayerLocalPlayer::MultiplayerLocalPlayer(Minecraft *minecraft, Level *leve
     lastSneaked = false;
 	lastIdle = false;
 	lastSprinting = false;
+	lastElytraFlying = false;
     positionReminder = 0;
 
     this->connection = connection;
@@ -104,6 +105,13 @@ void MultiplayerLocalPlayer::sendPosition()
 		else connection->send(std::make_shared<PlayerCommandPacket>(shared_from_this(), PlayerCommandPacket::STOP_SPRINTING));
 
 		lastSprinting = sprinting;
+	}
+
+	bool elytraFlying = isElytraFlying();
+	if (elytraFlying != lastElytraFlying)
+	{
+		connection->send(std::make_shared<PlayerCommandPacket>(shared_from_this(), elytraFlying ? PlayerCommandPacket::START_FALL_FLYING : PlayerCommandPacket::STOP_FALL_FLYING));
+		lastElytraFlying = elytraFlying;
 	}
 
     bool sneaking = isSneaking();

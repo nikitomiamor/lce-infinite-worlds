@@ -29,8 +29,9 @@ private:
 	static vector<Biome *> allowedBiomes;
 
 	bool isSpotSelected;
-	static const int strongholdPos_length = 1;// Java game has 3, but xbox game only has 1 because of the world size;	// 4J added
-	ChunkPos *strongholdPos[strongholdPos_length];
+	static const int strongholdPos_max = 3;
+	int strongholdPos_length;
+	ChunkPos *strongholdPos[strongholdPos_max];
 	double distance;
 	int spread;
 

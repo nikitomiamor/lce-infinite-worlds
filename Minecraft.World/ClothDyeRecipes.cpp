@@ -23,6 +23,13 @@ void ClothDyeRecipes::addRecipes(Recipes *r)
 			L'#', new ItemInstance(Tile::clayHardened),
 			L'X', new ItemInstance(Item::dye, 1, i),L'D');
 
+		r->addShapelessRecipy(new ItemInstance(Tile::concrete_powder, 8, ColoredTile::getItemAuxValueForTileData(i)),
+			L"zzzzzzzzzg",
+			new ItemInstance(Item::dye, 1, i),
+			new ItemInstance(Tile::sand, 1, 0), new ItemInstance(Tile::sand, 1, 0), new ItemInstance(Tile::sand, 1, 0), new ItemInstance(Tile::sand, 1, 0),
+			new ItemInstance(Tile::gravel), new ItemInstance(Tile::gravel), new ItemInstance(Tile::gravel), new ItemInstance(Tile::gravel),
+			L'D');
+
 //#if 0
 //		r->addShapedRecipy(new ItemInstance(Tile::stained_glass, 8, ColoredTile::getItemAuxValueForTileData(i)), //
 //			L"sssczczg",
@@ -44,9 +51,61 @@ void ClothDyeRecipes::addRecipes(Recipes *r)
 		L"tg", 
 		Tile::flower,L'D');
 
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::RED),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 0),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::LIGHT_BLUE),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 1),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::MAGENTA),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 2),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::SILVER),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 3),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::RED),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 4),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::ORANGE),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 5),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::SILVER),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 6),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::PINK),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 7),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::SILVER),
+		L"zg",
+		new ItemInstance(Tile::rose, 1, 8),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 2, DyePowderItem::YELLOW),
+		L"zg",
+		new ItemInstance(Tile::double_plant, 1, 0),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 2, DyePowderItem::MAGENTA),
+		L"zg",
+		new ItemInstance(Tile::double_plant, 1, 1),L'D');
+
 	r->addShapelessRecipy(new ItemInstance(Item::dye, 2, DyePowderItem::RED),
-		L"tg", 
-		Tile::rose,L'D');
+		L"zg",
+		new ItemInstance(Tile::double_plant, 1, 4),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 2, DyePowderItem::PINK),
+		L"zg",
+		new ItemInstance(Tile::double_plant, 1, 5),L'D');
+
+	r->addShapelessRecipy(new ItemInstance(Item::dye, 1, DyePowderItem::RED),
+		L"ig",
+		Item::beetroot,L'D');
 
 	r->addShapelessRecipy(new ItemInstance(Item::dye, 3, DyePowderItem::WHITE),
 		L"ig", 

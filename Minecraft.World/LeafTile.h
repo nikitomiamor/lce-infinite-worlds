@@ -33,6 +33,7 @@ private:
 	Icon *icons[2][4];
 
 protected:
+	int getFancyTextureSet() const { return fancyTextureSet; }
 	LeafTile(int id);
 	virtual ~LeafTile();
 public:

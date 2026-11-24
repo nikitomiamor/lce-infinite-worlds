@@ -19,7 +19,21 @@ std::vector<Biome::MobSpawnerData*>* OceanMonumentFeature::getMonumentEnemies()
 }
 
 OceanMonumentFeature::OceanMonumentFeature() : StructureFeature() { _init(); }
-OceanMonumentFeature::OceanMonumentFeature(std::unordered_map<std::wstring, std::wstring> options) : StructureFeature() { _init(); }
+OceanMonumentFeature::OceanMonumentFeature(std::unordered_map<std::wstring, std::wstring> options) : StructureFeature()
+{
+    _init();
+    for (auto& option : options)
+    {
+        if (option.first.compare(L"spacing") == 0)
+            spacing = Mth::getInt(option.second, spacing, 1);
+        else if (option.first.compare(L"separation") == 0)
+            separation = Mth::getInt(option.second, separation, 1);
+    }
+    if (separation >= spacing)
+        separation = spacing - 1;
+    if (separation < 1)
+        separation = 1;
+}
 OceanMonumentFeature::~OceanMonumentFeature() {}
 
 std::wstring OceanMonumentFeature::getFeatureName() { return L"Monument"; }

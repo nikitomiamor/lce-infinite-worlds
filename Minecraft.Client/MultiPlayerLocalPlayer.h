@@ -30,6 +30,7 @@ private:
     bool lastSneaked;
 	bool lastIdle;
 	bool lastSprinting;
+	bool lastElytraFlying;
     int positionReminder;
 public:
 	void sendPosition();

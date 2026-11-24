@@ -298,7 +298,18 @@ int FurnaceTileEntity::getBurnDuration(shared_ptr<ItemInstance> itemInstance)
 		{
 			return BURN_INTERVAL * 8 * 10;
 		}
+
+		if (tile == Tile::wool) return BURN_INTERVAL / 2;
+		if (tile == Tile::woolCarpet) return BURN_INTERVAL / 3;
+		if (tile == Tile::button_wood) return BURN_INTERVAL / 2;
+		if (tile == Tile::ladder) return BURN_INTERVAL * 3 / 2;
 	}
+
+	if (item == Item::bow || item == Item::fishing_rod) return BURN_INTERVAL * 3 / 2;
+	if (item == Item::sign) return BURN_INTERVAL;
+	if (item == Item::bowl) return BURN_INTERVAL / 2;
+	if (dynamic_cast<DoorItem *>(item) && item != Item::iron_door) return BURN_INTERVAL;
+	if (dynamic_cast<BoatItem *>(item)) return BURN_INTERVAL * 2;
 
 	if (dynamic_cast<DiggerItem *>(item) && static_cast<DiggerItem *>(item)->getTier() == Item::Tier::WOOD)
 	{

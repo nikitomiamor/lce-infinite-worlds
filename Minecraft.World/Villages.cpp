@@ -208,7 +208,7 @@ bool Villages::hasQuery(int x, int y, int z)
 bool Villages::isDoor(int x, int y, int z)
 {
 	int tileId = level->getTile(x, y, z);
-	return tileId == Tile::wooden_door_Id;
+	return DoorTile::isWoodenDoor(tileId);
 }
 
 void Villages::load(CompoundTag *tag)

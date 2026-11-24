@@ -429,7 +429,7 @@ void ItemRenderer::renderGuiItem(Font *font, Textures *textures, shared_ptr<Item
 		return;
 	}
 	
-    if ((item->getIconType() == Icon::TYPE_TERRAIN && TileRenderer::canRender(Tile::tiles[itemId]->getRenderShape())) && itemId != Tile::barrier_Id)
+    if ((item->getIconType() == Icon::TYPE_TERRAIN && (TileRenderer::canRender(Tile::tiles[itemId]->getRenderShape()) || itemId == Tile::water_Id || itemId == Tile::lava_Id)) && itemId != Tile::barrier_Id)
 	{
 		PIXBeginNamedEvent(0,"3D gui item render %d\n",itemId);
 		MemSect(31);

@@ -24,7 +24,23 @@ bool WaterAnimal::isWaterMob()
 
 bool WaterAnimal::canSpawn()
 {
-	return level->isUnobstructed(bb);
+	int bx = Mth::floor(x);
+	int by = Mth::floor(y);
+	int bz = Mth::floor(z);
+	int top = by;
+	while (top < Level::maxBuildHeight - 1 && level->getMaterial(bx, top + 1, bz) == Material::water)
+	{
+		top++;
+	}
+	int target = top - (1 + random->nextInt(4));
+	if (by < target)
+	{
+		setPos(x, target, z);
+	}
+
+	AABBList *cubes = level->getCubes(shared_from_this(), bb, true);
+	bool blocked = cubes != nullptr && !cubes->empty();
+	return !blocked && level->containsMaterial(bb, Material::water) && level->isUnobstructed(bb);
 }
 
 int WaterAnimal::getAmbientSoundInterval()

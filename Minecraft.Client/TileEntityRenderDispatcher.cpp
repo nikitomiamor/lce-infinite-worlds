@@ -14,6 +14,7 @@
 #include "TheEndGatewayRenderer.h"
 #include "SkullTileRenderer.h"
 #include "EnderChestRenderer.h"
+#include "ShulkerBoxRenderer.h"
 #include "BeaconRenderer.h"
 #include "BannerRenderer.h"
 #include "BannerModel.h"
@@ -46,6 +47,7 @@ TileEntityRenderDispatcher::TileEntityRenderDispatcher()
 	renderers[eTYPE_PISTONPIECEENTITY] = new PistonPieceRenderer();
 	renderers[eTYPE_CHESTTILEENTITY] = new ChestRenderer();
 	renderers[eTYPE_ENDERCHESTTILEENTITY] = new EnderChestRenderer();
+	renderers[eTYPE_SHULKERBOXTILEENTITY] = new ShulkerBoxRenderer();
 	renderers[eTYPE_ENCHANTMENTTABLEENTITY] = new EnchantTableRenderer();
 	renderers[eTYPE_THEENDPORTALTILEENTITY] = new TheEndPortalRenderer();
 	renderers[eTYPE_THEENDGATEWAYTILEENTITY] = new TheEndGatewayRenderer();

@@ -14,6 +14,7 @@ public:
 	static const int WIN_GAME; // 1.0.01
 	static const int DEMO_EVENT; // 1.3.2
 	static const int SUCCESSFUL_BOW_HIT = 6;
+	static const int THUNDER_LEVEL_CHANGE = 7;
 
 	static const int DEMO_PARAM_INTRO; // 1.3.2
 	static const int DEMO_PARAM_HINT_1; // 1.3.2

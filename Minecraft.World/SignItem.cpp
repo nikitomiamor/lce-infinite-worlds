@@ -17,9 +17,15 @@ bool SignItem::useOn(shared_ptr<ItemInstance> instance, shared_ptr<Player> playe
 {
 	// 4J-PB - Adding a test only version to allow tooltips to be displayed
 	if (face == 0) return false;
-	if (!level->getMaterial(x, y, z)->isSolid()) return false;
 
+	int clickedTile = level->getTile(x, y, z);
+	bool replaceable = clickedTile == Tile::tallgrass_Id || clickedTile == Tile::deadbush_Id || clickedTile == Tile::vine_Id ||
+		(clickedTile == Tile::snow_layer_Id && (level->getData(x, y, z) & TopSnowTile::HEIGHT_MASK) < 1);
 
+	if (!level->getMaterial(x, y, z)->isSolid() && !replaceable) return false;
+	if (replaceable && face != 1) return false;
+
+	if (replaceable) y--;
 	if (face == 1) y++;
 	if (face == 2) z--;
 	if (face == 3) z++;

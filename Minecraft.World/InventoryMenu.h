@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AbstractContainerMenu.h"
+#include "Slot.h"
 
 class CraftingContainer;
 class Container;
@@ -21,6 +22,14 @@ public:
 	static const int INV_SLOT_END;
 	static const int USE_ROW_SLOT_START;
 	static const int USE_ROW_SLOT_END;
+	static const int OFFHAND_SLOT;
+
+	class OffhandSlot : public Slot
+	{
+	public:
+		OffhandSlot(shared_ptr<Container> container, int slot, int x, int y) : Slot(container, slot, x, y) {}
+		virtual bool mayPlace(shared_ptr<ItemInstance> item);
+	};
 
 public:
 	shared_ptr<CraftingContainer> craftSlots;

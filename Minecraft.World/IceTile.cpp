@@ -68,7 +68,8 @@ void IceTile::tick(Level *level, int x, int y, int z, Random *random)
 			return;
 		}
 		this->spawnResources(level, x, y, z, level->getData(x, y, z), 0);
-		level->setTileAndUpdate(x, y, z, Tile::water_Id);
+		level->setTileAndUpdate(x, y, z, Tile::flowing_water_Id);
+		level->updateNeighborsAt(x, y, z, Tile::flowing_water_Id);
 	}
 }
 

@@ -179,9 +179,14 @@ void DoorTile::attack(Level *level, int x, int y, int z, shared_ptr<Player> play
 }
 
 // 4J-PB - Adding a TestUse for tooltip display
+bool DoorTile::isWoodenDoor(int tileId)
+{
+	return tileId == Tile::wooden_door_Id || tileId == Tile::spruce_door_Id || tileId == Tile::birch_door_Id || tileId == Tile::jungle_door_Id || tileId == Tile::acacia_door_Id || tileId == Tile::dark_oak_door_Id;
+}
+
 bool DoorTile::TestUse()
 {
-	return id == Tile::wooden_door_Id;
+	return isWoodenDoor(id);
 }
 
 bool DoorTile::use(Level *level, int x, int y, int z, shared_ptr<Player> player, int clickedFace, float clickX, float clickY, float clickZ, bool soundOnly/*=false*/) // 4J added soundOnly param

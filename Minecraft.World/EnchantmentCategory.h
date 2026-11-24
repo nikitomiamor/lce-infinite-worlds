@@ -15,6 +15,7 @@ public:
 	static const EnchantmentCategory *digger;
 	static const EnchantmentCategory *bow;
 	static const EnchantmentCategory *fishing_rod;
+	static const EnchantmentCategory *breakable;
 
 	bool canEnchant(Item *item) const;
 };

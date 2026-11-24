@@ -122,6 +122,10 @@ private:
 	int westFlip;
 	int upFlip;
 	int downFlip;
+
+	int faceUVOverride;
+	static const unsigned char GLAZED_FACE_CORNERS[4][6][4];
+	void getFaceUVOverride(int face, Icon *tex, float *u, float *v);
 	public:
 	void tesselatePistonBaseForceExtended( Tile* tile, int x, int y, int z, int forceData = -1 ); // 4J added data param
 	private:
@@ -172,6 +176,8 @@ private:
 	bool tesselateBlockInWorld( Tile* tt, int x, int y, int z, int faceFlags );
 	bool tesselateTreeInWorld(Tile *tt, int x, int y, int z);
 	bool tesselateQuartzInWorld(Tile *tt, int x, int y, int z);
+	bool tesselateGlazedTerracottaInWorld(Tile *tt, int x, int y, int z);
+	void renderPanePost(int x, int y, int z, Icon *sideTex, Icon *topTex);
 	bool tesselateCocoaInWorld(CocoaTile *tt, int x, int y, int z);
 
 	private:

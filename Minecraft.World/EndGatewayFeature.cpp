@@ -22,7 +22,7 @@ bool EndGatewayFeature::place(Level *level, Random *random, int x, int y, int z)
 				else if (edgeY && atX && atZ) tile = Tile::bedrock_Id;
 				else if ((!atX && !atZ) || edgeY) tile = 0;
 
-				placeBlock(level, xx, yy, zz, tile, 0);
+				placeBlock(level, xx, yy, zz, tile, tile == Tile::end_gateway_Id ? portalNumber : 0);
 			}
 		}
 	}

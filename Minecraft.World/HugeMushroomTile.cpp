@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "net.minecraft.world.h"
+#include "net.minecraft.world.item.h"
 #include "HugeMushroomTile.h"
 
 const wstring HugeMushroomTile::TEXTURE_STEM = L"skin_stem";
@@ -81,6 +82,11 @@ int HugeMushroomTile::getResource(int data, Random *random, int playerBonusLevel
 int HugeMushroomTile::cloneTileId(Level *level, int x, int y, int z)
 {
 	return Tile::mushroom_brown_Id + type;
+}
+
+shared_ptr<ItemInstance> HugeMushroomTile::getSilkTouchItemInstance(int data)
+{
+	return std::make_shared<ItemInstance>(id, 1, 14);
 }
 
 void HugeMushroomTile::registerIcons(IconRegister *iconRegister)

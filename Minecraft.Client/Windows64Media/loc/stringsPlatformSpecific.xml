@@ -286,6 +286,33 @@ If you try to save while using the trial version, you will be given the option t
   <data name="IDS_GAMEOPTION_WORLD_SIZE">
     <value>Select a world size to vary the amount of the world that you can explore.</value>
   </data>
+  <data name="IDS_TIME_SET_DAY">
+    <value>Set Day</value>
+  </data>
+  <data name="IDS_TIME_SET_NIGHT">
+    <value>Set Night</value>
+  </data>
+  <data name="IDS_SET_WORLD_SPAWN">
+    <value>Set World Spawn Point</value>
+  </data>
+  <data name="IDS_SET_PLAYER_SPAWN">
+    <value>Set Player Spawn Point</value>
+  </data>
+  <data name="IDS_WEATHER">
+    <value>Weather</value>
+  </data>
+  <data name="IDS_WEATHER_CLEAR">
+    <value>Clear</value>
+  </data>
+  <data name="IDS_WEATHER_RAIN">
+    <value>Rain</value>
+  </data>
+  <data name="IDS_WEATHER_THUNDER">
+    <value>Thunder</value>
+  </data>
+  <data name="IDS_WEATHER_CYCLE">
+    <value>Weather Cycle</value>
+  </data>
   <data name="IDS_DISABLE_SAVING">
     <value>Disable autosave</value>
   </data>

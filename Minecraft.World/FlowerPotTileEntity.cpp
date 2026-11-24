@@ -40,6 +40,7 @@ void FlowerPotTileEntity::load(CompoundTag *tag)
 {
 	TileEntity::load(tag);
 	flowerItemId = tag->getInt(L"Item");
+	if (flowerItemId == 0) flowerItemId = -1;
 	flowerAuxValue = tag->getInt(L"Data");
 }
 

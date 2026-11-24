@@ -21,6 +21,7 @@ private:
 private:
 	int teleportTime;
 	int aggroTime;
+	int targetChangeTime;
 	shared_ptr<Entity> lastAttackTarget;
 	bool aggroedByPlayer;
 

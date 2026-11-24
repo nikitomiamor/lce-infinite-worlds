@@ -24,7 +24,7 @@ bool DeadBushTile::mayPlaceOn(int tile)
 
 int DeadBushTile::getResource(int data, Random *random, int playerBonusLevel)
 {
-	return -1;
+	return Item::stick_Id;
 }
 
 void DeadBushTile::playerDestroy(Level *level, shared_ptr<Player> player, int x, int y, int z, int data)

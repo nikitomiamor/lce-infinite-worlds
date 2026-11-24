@@ -18,25 +18,13 @@ FishingHelper::FishingHelper()
 
 CatchType FishingHelper::getRandCatchType(int luckLevel, int lureLevel, Random* random)
 {
-	float randFloat = random->nextFloat();
-	float junkChance = 0.1F - (float)luckLevel * 0.025F - (float)lureLevel * 0.01F; // default 10% chance, affected by lure and luck of the sea
-	float treasureChance = 0.05F + (float)luckLevel * 0.01F - (float)lureLevel * 0.01F; // default 5% chance, affected by lure and luck of the sea
-	junkChance = clamp(junkChance, 0.0F, 1.0F);
-	treasureChance = clamp(treasureChance, 0.0F, 1.0F);
-
-	if (randFloat < junkChance)
-	{
-		return CatchType::JUNK;
-	}
-	else
-	{
-		randFloat -= junkChance;
-		if (randFloat < treasureChance)
-		{
-			return CatchType::TREASURE;
-		}
-		return CatchType::FISH;
-	}
+	int junkWeight = max(0, 10 - luckLevel * 2);
+	int treasureWeight = max(0, 5 + luckLevel * 2);
+	int fishWeight = max(0, 85 - luckLevel);
+	int roll = random->nextInt(junkWeight + treasureWeight + fishWeight);
+	if (roll < junkWeight) return CatchType::JUNK;
+	if (roll < junkWeight + treasureWeight) return CatchType::TREASURE;
+	return CatchType::FISH;
 }
 
 std::shared_ptr<ItemInstance> FishingHelper::handleCatch(const LootTableDropResult &drop, Random* random)

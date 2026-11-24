@@ -589,6 +589,13 @@ void Packet::writeNbt(CompoundTag *tag, DataOutputStream *dos)
 	else
 	{
 		byteArray buff = NbtIo::compress(tag);
+		if (buff.length <= 0 || buff.length > Short::MAX_VALUE)
+		{
+			app.DebugPrintf("Packet::writeNbt dropping tag of %d compressed bytes\n", buff.length);
+			dos->writeShort(-1);
+			delete [] buff.data;
+			return;
+		}
 		dos->writeShort(static_cast<short>(buff.length));
 		dos->write(buff);
 		delete [] buff.data;

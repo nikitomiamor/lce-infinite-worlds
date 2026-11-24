@@ -491,6 +491,16 @@ shared_ptr<ItemInstance> MultiPlayerGameMode::handleInventoryMouseClick(int cont
     return clicked;
 }
 
+shared_ptr<ItemInstance> MultiPlayerGameMode::handleInventorySwapClick(int containerId, int slotNum, int hotbarSlot, shared_ptr<Player> player)
+{
+    short changeUid = player->containerMenu->backup(player->inventory);
+
+    shared_ptr<ItemInstance> clicked = player->containerMenu->clicked(slotNum, hotbarSlot, AbstractContainerMenu::CLICK_SWAP, player);
+    connection->send(std::make_shared<ContainerClickPacket>(containerId, slotNum, hotbarSlot, AbstractContainerMenu::CLICK_SWAP, clicked, changeUid));
+
+    return clicked;
+}
+
 void MultiPlayerGameMode::handleInventoryButtonClick(int containerId, int buttonId)
 {
 	connection->send(std::make_shared<ContainerButtonClickPacket>(containerId, buttonId));
@@ -561,6 +571,20 @@ bool MultiPlayerGameMode::handleCraftBanner(shared_ptr<ItemInstance> craftingBan
 
 	connection->send(std::make_shared<CraftItemPacket>(craftingBanner, data, changeUid));
 
+	return true;
+}
+
+bool MultiPlayerGameMode::handleCopyBanner(shared_ptr<ItemInstance> sourceBanner, shared_ptr<Player> player)
+{
+	short changeUid = player->containerMenu->backup(player->inventory);
+	connection->send(std::make_shared<CraftItemPacket>(sourceBanner, changeUid));
+	return true;
+}
+
+bool MultiPlayerGameMode::handleCraftCustom(const vector<shared_ptr<ItemInstance> >& ingredients, shared_ptr<Player> player)
+{
+	short changeUid = player->containerMenu->backup(player->inventory);
+	connection->send(std::make_shared<CraftItemPacket>(ingredients, changeUid));
 	return true;
 }
 

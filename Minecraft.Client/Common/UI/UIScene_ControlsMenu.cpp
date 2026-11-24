@@ -84,7 +84,7 @@ UIScene_ControlsMenu::UIScene_ControlsMenu(int iPad, void *initData, UILayer *pa
 	m_iSchemeTextA[2]=IDS_CONTROLS_SCHEME2;
 
 	int iSelected=app.GetGameSettings(m_iPad,eGameSetting_ControlScheme);
-	if (controlType == 0)
+	if (controlType == 0 && iSelected < 3)
 	{
 		app.SetGameSettings(m_iPad,eGameSetting_ControlScheme,0);
 		iSelected = 0;
@@ -92,7 +92,7 @@ UIScene_ControlsMenu::UIScene_ControlsMenu(int iPad, void *initData, UILayer *pa
 
 #ifndef __PSVITA__
 	LPWSTR layoutString = new wchar_t[ 128 ];
-	swprintf( layoutString, 128, L"%ls : %ls", app.GetString( IDS_CURRENT_LAYOUT ),app.GetString(m_iSchemeTextA[iSelected]));
+	swprintf( layoutString, 128, L"%ls : %ls", app.GetString( IDS_CURRENT_LAYOUT ), iSelected < 3 ? app.GetString(m_iSchemeTextA[iSelected]) : L"Custom");
 #ifdef __ORBIS__
 	if (!InputManager.UsingRemoteVita())
 #endif
@@ -112,7 +112,7 @@ UIScene_ControlsMenu::UIScene_ControlsMenu(int iPad, void *initData, UILayer *pa
 		IggyDataValue result;
 		IggyDataValue value[1];
 		value[0].type = IGGY_DATATYPE_number;
-		value[0].number = static_cast<F64>(m_iCurrentNavigatedControlsLayout);
+		value[0].number = static_cast<F64>(m_iCurrentNavigatedControlsLayout < 3 ? m_iCurrentNavigatedControlsLayout : 0);
 		IggyResult out = IggyPlayerCallMethodRS ( getMovie() , &result, IggyPlayerRootPath( getMovie() ), m_funcSetControllerLayout , 1 , value );
 	}
 

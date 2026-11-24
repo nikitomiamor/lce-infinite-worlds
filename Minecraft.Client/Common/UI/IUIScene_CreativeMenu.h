@@ -110,6 +110,7 @@ public:
 
 	static void loadFromLocal();
 	static void loadFromPacket(byteArray packetData);
+	static const vector< shared_ptr<ItemInstance> > &GetCategoryGroup(int group) { return categoryGroups[group]; }
 
 	static std::shared_ptr<CustomPayloadPacket> createUpdatePacket();
 protected:

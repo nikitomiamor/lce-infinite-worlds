@@ -944,16 +944,6 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L'#', Item::stick,
 		L'T');
 
-	addShapedRecipy(new ItemInstance(Item::spectral_arrow, 2),
-		L"ssscicig",
-		L" # ",
-		L"#X#",
-		L" # ",
-
-		L'#', Item::glowstone_dust,
-		L'X', Item::arrow,
-		L'T');
-
 	{
 		static const int tippedArrowPotions[] =
 		{
@@ -1357,6 +1347,41 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L'#', Item::gold_ingot,
 		L'D');
 
+	addShapedRecipy(new ItemInstance(Item::iron_ingot),
+		L"ssscig",
+		L"###",
+		L"###",
+		L"###",
+
+		L'#', Item::iron_nugget,
+		L'D');
+
+	addShapedRecipy(new ItemInstance(Item::iron_nugget, 9),
+		L"scig",
+		L"#",
+		L'#', Item::iron_ingot,
+		L'D');
+
+	addShapedRecipy(new ItemInstance(Tile::shulker_box[10]),
+		L"ssscictg",
+		L"-",
+		L"#",
+		L"-",
+		L'-', Item::shulker_shell, L'#', Tile::chest,
+		L'S');
+
+	for (int i = 0; i < 16; i++)
+	{
+		if (i == 10) continue;
+		addShapedRecipy(new ItemInstance(Tile::shulker_box[i]),
+			L"ssczczg",
+			L"D",
+			L"G",
+			L'D', new ItemInstance(Item::dye, 1, 15 - i),
+			L'G', new ItemInstance(Tile::shulker_box[10], 1, 0),
+			L'D');
+	};
+
 	// 4J-PB - moving into decorations to make the structures list smaller
 	addShapedRecipy(new ItemInstance(Item::sign, 3), //
 		L"sssctcig",
@@ -1387,13 +1412,13 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 
 
 	// 4J Stu - Added some dummy firework recipes to allow us to navigate forward to the fireworks scene
-	addShapedRecipy(new ItemInstance(Item::fireworks, 1), //
+	addShapedRecipy(new ItemInstance(Item::fireworks, 3), //
 		L"sscicig",
 		L" P ", //
 		L" G ", //
 
 		L'P', Item::paper, L'G', Item::gunpowder,
-		L'D');
+		L'R');
 
 	addShapedRecipy(new ItemInstance(Item::firework_charge,1), //
 		L"sscicig",
@@ -1401,7 +1426,7 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L" G ", //
 
 		L'D', Item::dye, L'G', Item::gunpowder,
-		L'D');
+		L'R');
 
 	addShapedRecipy(new ItemInstance(Item::firework_charge,1), //
 		L"sscicig",
@@ -1409,7 +1434,7 @@ addShapedRecipy(new ItemInstance(Tile::red_nether_brick, 1), //
 		L" C ", //
 
 		L'D', Item::dye, L'C', Item::firework_charge,
-		L'D');
+		L'R');
 
 	buildRecipeIngredientsArray();
 }
@@ -1567,6 +1592,9 @@ ShapedRecipy *Recipes::addShapedRecipy(ItemInstance *result, ...)
 			case L'B':
 				group=ShapedRecipy::eGroupType_Banner_CustomLogic;
 				break;
+			case L'R':
+				group=ShapedRecipy::eGroupType_Fireworks;
+				break;
 			case L'D':
 			default:
 				group=ShapedRecipy::eGroupType_Decoration;
@@ -1665,6 +1693,9 @@ void Recipes::addShapelessRecipy(ItemInstance *result,... )
 				break;
 			case L'B':
 				group=Recipy::eGroupType_Banner_CustomLogic;
+				break;
+			case L'R':
+				group=Recipy::eGroupType_Fireworks;
 				break;
 			case L'D':
 			default:

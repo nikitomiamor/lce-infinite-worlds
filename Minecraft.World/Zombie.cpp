@@ -135,7 +135,7 @@ void Zombie::setProfession(int profession)
 
 void Zombie::aiStep()
 {
-	if (level->isDay() && !level->isClientSide && !isBaby() && !isHusk())
+	if (level->isDay() && !level->isClientSide && !isHusk())
 	{
 		float br = getBrightness(1);
 		if (br > 0.5f && random->nextFloat() * 30 < (br - 0.4f) * 2 && level->canSeeSky(Mth::floor(x), Mth::floor(y + getHeadHeight()), Mth::floor(z)))

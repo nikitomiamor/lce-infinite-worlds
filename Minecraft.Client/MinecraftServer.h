@@ -49,6 +49,7 @@ typedef struct _NetworkGameInitData
 	unsigned char hellScale;
 	ESavePlatform savePlatform;
 	wstring levelName;
+	wstring levelTypeOptions;
 
 	_NetworkGameInitData()
 	{

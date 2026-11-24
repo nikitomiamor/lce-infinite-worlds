@@ -23,22 +23,22 @@
 
 const float Sheep::COLOR[Sheep::COLOR_LENGTH][3] =
 {
-	{ 1.0f, 1.0f, 1.0f }, // white
-	{ 0.85f, 0.5f, 0.2f }, // orange
-	{ 0.7f, 0.3f, 0.85f }, // magenta
-	{ 0.4f, 0.6f, 0.85f }, // light blue
-	{ 0.9f, 0.9f, 0.2f }, // yellow
-	{ 0.5f, 0.8f, 0.1f }, // light green
-	{ 0.95f, 0.5f, 0.65f }, // pink
-	{ 0.3f, 0.3f, 0.3f }, // gray
-	{ 0.6f, 0.6f, 0.6f }, // silver
-	{ 0.3f, 0.5f, 0.65f }, // cyan
-	{ 0.5f, 0.25f, 0.7f }, // purple
-	{ 0.2f, 0.3f, 0.7f }, // blue
-	{ 0.4f, 0.3f, 0.2f }, // brown
-	{ 0.4f, 0.5f, 0.2f }, // green
-	{ 0.6f, 0.2f, 0.2f }, // red
-	{ 0.1f, 0.1f, 0.1f }, // black
+	{ 0.9765f, 1.0000f, 0.9961f }, // white
+	{ 0.9765f, 0.5020f, 0.1137f }, // orange
+	{ 0.7804f, 0.3059f, 0.7412f }, // magenta
+	{ 0.2275f, 0.7020f, 0.8549f }, // light blue
+	{ 0.9961f, 0.8471f, 0.2392f }, // yellow
+	{ 0.5020f, 0.7804f, 0.1216f }, // light green
+	{ 0.9529f, 0.5451f, 0.6667f }, // pink
+	{ 0.2784f, 0.3098f, 0.3216f }, // gray
+	{ 0.6157f, 0.6157f, 0.5922f }, // silver
+	{ 0.0863f, 0.6118f, 0.6118f }, // cyan
+	{ 0.5373f, 0.1961f, 0.7216f }, // purple
+	{ 0.2353f, 0.2667f, 0.6667f }, // blue
+	{ 0.5137f, 0.3294f, 0.1961f }, // brown
+	{ 0.3686f, 0.4863f, 0.0863f }, // green
+	{ 0.6902f, 0.1804f, 0.1490f }, // red
+	{ 0.1137f, 0.1137f, 0.1294f }, // black
 };
 
 Sheep::Sheep(Level *level) : Animal( level )

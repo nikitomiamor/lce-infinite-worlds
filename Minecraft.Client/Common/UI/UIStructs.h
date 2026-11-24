@@ -364,6 +364,7 @@ typedef struct _LaunchMoreOptionsMenuInitData
 	bool bDoTileDrops;
 	bool bNaturalRegeneration;
 	bool bDoDaylightCycle;
+	bool bDoWeatherCycle;
 
 	bool bOnlineSettingChangedBySystem;
 
@@ -372,6 +373,7 @@ typedef struct _LaunchMoreOptionsMenuInitData
 	DWORD dwTexturePack;
 
 	wstring seed;
+	wstring superflatOptions;
 	int worldSize;
 	bool bDisableSaving;
 
@@ -401,6 +403,7 @@ typedef struct _LaunchMoreOptionsMenuInitData
 		bDoTileDrops = true;
 		bNaturalRegeneration = true;
 		bDoDaylightCycle = true;
+		bDoWeatherCycle = true;
 	}
 } 
 LaunchMoreOptionsMenuInitData;

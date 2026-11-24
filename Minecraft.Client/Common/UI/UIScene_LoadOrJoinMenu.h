@@ -1,6 +1,9 @@
 #pragma once
 
 #include "UIScene.h"
+#ifdef _WINDOWS64
+#include "UIScene_EditServerMenu.h"
+#endif
 
 class LevelGenerationOptions;
 
@@ -185,6 +188,8 @@ private:
 	void BeginAddServer();
 	void AppendServerToFile(const wstring& ip, const wstring& port, const wstring& name);
 	static int AddServerKeyboardCallback(LPVOID lpParam, bool bRes);
+	EditServerInitData m_editServerData;
+	static int AddServerDoneCallback(LPVOID lpParam, bool confirmed, const wstring &name, const wstring &ip, const wstring &port);
 #endif
 
 #if defined(__PS3__) || defined(__PSVITA__) || defined(__ORBIS__)

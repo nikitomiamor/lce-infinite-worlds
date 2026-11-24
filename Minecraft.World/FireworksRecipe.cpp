@@ -125,8 +125,7 @@ bool FireworksRecipe::matches(shared_ptr<CraftingContainer> craftSlots, Level *l
 	// create fireworks
 	if (sulphurCount >= 1 && paperCount == 1 && chargeComponents == 0)
 	{
-		resultItem = std::make_shared<ItemInstance>(Item::fireworks);
-		if (chargeCount > 0)
+		resultItem = std::make_shared<ItemInstance>(Item::fireworks, 3);
 		{
 			CompoundTag *itemTag = new CompoundTag();
 			CompoundTag *fireTag = new CompoundTag(FireworksItem::TAG_FIREWORKS);
@@ -143,7 +142,8 @@ bool FireworksRecipe::matches(shared_ptr<CraftingContainer> craftSlots, Level *l
 				}
 			}
 
-			fireTag->put(FireworksItem::TAG_EXPLOSIONS, expTags);
+			if (expTags->size() > 0) fireTag->put(FireworksItem::TAG_EXPLOSIONS, expTags);
+			else delete expTags;
 			fireTag->putByte(FireworksItem::TAG_FLIGHT, static_cast<byte>(sulphurCount));
 			itemTag->put(FireworksItem::TAG_FIREWORKS, fireTag);
 

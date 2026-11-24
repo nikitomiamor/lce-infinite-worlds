@@ -1161,7 +1161,19 @@ bool Entity::isInWater()
 
 bool Entity::updateInWaterState()
 {
-	if(level->checkAndHandleWater(bb->grow(0, -0.4f, 0)->shrink(0.001, 0.001, 0.001), Material::water, shared_from_this()))
+	bool inWater = level->checkAndHandleWater(bb->grow(0, -0.4f, 0)->shrink(0.001, 0.001, 0.001), Material::water, shared_from_this());
+	if (!inWater)
+	{
+		int fx = Mth::floor(x);
+		int fy = Mth::floor(bb->y0 + 0.001);
+		int fz = Mth::floor(z);
+		if (level->getMaterial(fx, fy, fz) == Material::water)
+		{
+			float surface = static_cast<float>(fy + 1) - LiquidTile::getHeight(level->getData(fx, fy, fz));
+			inWater = bb->y0 < surface;
+		}
+	}
+	if(inWater)
 	{
 		if (!wasInWater && !firstTick && canCreateParticles())
 		{

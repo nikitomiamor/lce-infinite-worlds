@@ -346,7 +346,7 @@ bool Village::isDoor(int x, int y, int z)
 {
 	int tileId = level->getTile(x, y, z);
 	if (tileId <= 0) return false;
-	return tileId == Tile::wooden_door_Id;
+	return DoorTile::isWoodenDoor(tileId);
 }
 
 void Village::calcInfo()

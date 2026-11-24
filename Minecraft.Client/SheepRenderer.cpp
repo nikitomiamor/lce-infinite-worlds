@@ -11,6 +11,12 @@ SheepRenderer::SheepRenderer(Model *model, Model *armor, float shadow) : MobRend
 	setArmor(armor);
 }
 
+static float fleeceColor(int color, int channel)
+{
+	if (color == 0) return 0.9019608f;
+	return Sheep::COLOR[color][channel] * 0.75f;
+}
+
 int SheepRenderer::prepareArmor(shared_ptr<LivingEntity> _sheep, int layer, float a)
 {
 	shared_ptr<Sheep> sheep = dynamic_pointer_cast<Sheep>(_sheep);
@@ -30,9 +36,9 @@ int SheepRenderer::prepareArmor(shared_ptr<LivingEntity> _sheep, int layer, floa
 			int c2 = (value + 1) % Sheep::COLOR_LENGTH;
 			float subStep = ((sheep->tickCount % colorDuration) + a) / static_cast<float>(colorDuration);
 
-			float r = Sheep::COLOR[c1][0] * (1.0f - subStep) + Sheep::COLOR[c2][0] * subStep;
-			float g = Sheep::COLOR[c1][1] * (1.0f - subStep) + Sheep::COLOR[c2][1] * subStep;
-			float b = Sheep::COLOR[c1][2] * (1.0f - subStep) + Sheep::COLOR[c2][2] * subStep;
+			float r = fleeceColor(c1, 0) * (1.0f - subStep) + fleeceColor(c2, 0) * subStep;
+			float g = fleeceColor(c1, 1) * (1.0f - subStep) + fleeceColor(c2, 1) * subStep;
+			float b = fleeceColor(c1, 2) * (1.0f - subStep) + fleeceColor(c2, 2) * subStep;
 
 			float brightness = SharedConstants::TEXTURE_LIGHTING ? 1.0f : sheep->getBrightness(a);
 			glColor3f(r * brightness, g * brightness, b * brightness);
@@ -41,9 +47,9 @@ int SheepRenderer::prepareArmor(shared_ptr<LivingEntity> _sheep, int layer, floa
 		{
 			int color = sheep->getColor();
 
-			float r = Sheep::COLOR[color][0];
-			float g = Sheep::COLOR[color][1];
-			float b = Sheep::COLOR[color][2];
+			float r = fleeceColor(color, 0);
+			float g = fleeceColor(color, 1);
+			float b = fleeceColor(color, 2);
 
 			float brightness = SharedConstants::TEXTURE_LIGHTING ? 1.0f : sheep->getBrightness(a);
 			glColor3f(r * brightness, g * brightness, b * brightness);

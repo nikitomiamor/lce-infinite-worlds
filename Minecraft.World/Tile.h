@@ -214,8 +214,9 @@ public:
 	static const int SHAPE_END_ROD = 42;
 	static const int SHAPE_CHORUS_PLANT = 43;
 	static const int SHAPE_CHORUS_FLOWER = 44;
+	static const int SHAPE_GLAZED_TERRACOTTA = 45;
 
-	static const int SHAPE_COUNT = 45;
+	static const int SHAPE_COUNT = 46;
 
 	static  Tile **tiles;
 
@@ -462,6 +463,40 @@ public:
 	static const int nether_wart_block_Id = 214;
 	static const int red_nether_brick_Id = 215;
 	static const int bone_block_Id = 216;
+	static const int white_shulker_box_Id = 219;
+	static const int orange_shulker_box_Id = 220;
+	static const int magenta_shulker_box_Id = 221;
+	static const int light_blue_shulker_box_Id = 222;
+	static const int yellow_shulker_box_Id = 223;
+	static const int lime_shulker_box_Id = 224;
+	static const int pink_shulker_box_Id = 225;
+	static const int gray_shulker_box_Id = 226;
+	static const int silver_shulker_box_Id = 227;
+	static const int cyan_shulker_box_Id = 228;
+	static const int purple_shulker_box_Id = 229;
+	static const int blue_shulker_box_Id = 230;
+	static const int brown_shulker_box_Id = 231;
+	static const int green_shulker_box_Id = 232;
+	static const int red_shulker_box_Id = 233;
+	static const int black_shulker_box_Id = 234;
+	static const int white_glazed_terracotta_Id = 235;
+	static const int orange_glazed_terracotta_Id = 236;
+	static const int magenta_glazed_terracotta_Id = 237;
+	static const int light_blue_glazed_terracotta_Id = 238;
+	static const int yellow_glazed_terracotta_Id = 239;
+	static const int lime_glazed_terracotta_Id = 240;
+	static const int pink_glazed_terracotta_Id = 241;
+	static const int gray_glazed_terracotta_Id = 242;
+	static const int silver_glazed_terracotta_Id = 243;
+	static const int cyan_glazed_terracotta_Id = 244;
+	static const int purple_glazed_terracotta_Id = 245;
+	static const int blue_glazed_terracotta_Id = 246;
+	static const int brown_glazed_terracotta_Id = 247;
+	static const int green_glazed_terracotta_Id = 248;
+	static const int red_glazed_terracotta_Id = 249;
+	static const int black_glazed_terracotta_Id = 250;
+	static const int concrete_Id = 251;
+	static const int concrete_powder_Id = 252;
 	//structure_void    217
 	// 
 	//
@@ -683,6 +718,10 @@ public:
 	static Tile* nether_wart_block;
 	static Tile* red_nether_brick;
 	static BoneBlockTile* bone_block;
+	static Tile* shulker_box[16];
+	static Tile* glazed_terracotta[16];
+	static Tile* concrete;
+	static Tile* concrete_powder;
 	static EndRodTile* end_rod;
 	static EndGatewayTile* end_gateway;
 	static ChorusPlantTile* chorus_plant;
@@ -849,6 +888,7 @@ public:
 	virtual unsigned int getDescriptionId(int iData = -1);
 	virtual Tile *setUseDescriptionId(unsigned int id); // 4J Added
 	virtual unsigned int getUseDescriptionId(); // 4J Added
+	virtual unsigned int getUseDescriptionId(int iData);
 	virtual bool triggerEvent(Level *level, int x, int y, int z, int b0, int b1);
 	virtual bool isCollectStatistics();
 

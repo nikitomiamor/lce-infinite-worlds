@@ -5,6 +5,8 @@
 #include "BossMobGuiInfo.h"
 #include "../../Minecraft.h"
 #include "../../MultiPlayerLocalPlayer.h"
+#include "../../Textures.h"
+#include "../../Tesselator.h"
 #include "../../../Minecraft.World/net.minecraft.world.entity.boss.enderdragon.h"
 #include "../../EnderDragonRenderer.h"
 #include "../../../Minecraft.World/net.minecraft.world.inventory.h"
@@ -43,6 +45,18 @@ UIScene_HUD::UIScene_HUD(int iPad, void *initData, UILayer *parentLayer) : UISce
 			}
 		}
 	}*/
+
+	{
+		IggyValuePath classPath;
+		IggyValuePathMakeNameRef(&classPath, m_rootPath, "SelectedLabel");
+		const char *labelNames[5] = { "Label1", "Label2", "Label3", "Label4", "Label5" };
+		for (int i = 0; i < 5; i++)
+		{
+			IggyValuePath labelPath;
+			IggyValuePathMakeNameRef(&labelPath, &classPath, labelNames[i]);
+			IggyValueSetBooleanRS(&labelPath, 0, "m_bUseHtmlText", true);
+		}
+	}
 
 	//enable colors for boss bar
 	{
@@ -200,6 +214,12 @@ void UIScene_HUD::customDraw(IggyCustomDrawCallbackRegion *region)
 	Minecraft *pMinecraft = Minecraft::GetInstance();
 	if(pMinecraft->localplayers[m_iPad] == nullptr || pMinecraft->localgameModes[m_iPad] == nullptr) return;
 
+	if (wcscmp(static_cast<wchar_t *>(region->name), L"offhand") == 0)
+	{
+		customDrawOffhandSlot(region);
+		return;
+	}
+
 	int slot = -1;
 	swscanf(static_cast<wchar_t *>(region->name),L"slot_%d",&slot);
 	if (slot == -1)
@@ -307,6 +327,18 @@ void UIScene_HUD::handleReload()
 
 		IggyValueSetBooleanRS(&labelPath, 0, "m_bUseHtmlText", true);
 	}*/
+
+	{
+		IggyValuePath classPath;
+		IggyValuePathMakeNameRef(&classPath, m_rootPath, "SelectedLabel");
+		const char *labelNames[5] = { "Label1", "Label2", "Label3", "Label4", "Label5" };
+		for (int i = 0; i < 5; i++)
+		{
+			IggyValuePath labelPath;
+			IggyValuePathMakeNameRef(&labelPath, &classPath, labelNames[i]);
+			IggyValueSetBooleanRS(&labelPath, 0, "m_bUseHtmlText", true);
+		}
+	}
 
 	//enable colors for boss bar
 	{
@@ -1027,6 +1059,7 @@ void UIScene_HUD::handleGameTick()
 		m_parentLayer->showComponent(m_iPad, eUIScene_HUD,true);
 
 		updateFrameTick();
+		updateCrosshairVisibility(pMinecraft->localplayers[m_iPad]->ThirdPersonView() != 0);
 	}
 }
 
@@ -1047,4 +1080,75 @@ void UIScene_HUD::updateCrosshairVisibility(bool thirdPerson)
 		}
 	}
 	m_crosshairHidden = thirdPerson;
+}
+
+float UIScene_HUD::getHudSlotAlpha()
+{
+	unsigned char ucAlpha = app.GetGameSettings(ProfileManager.GetPrimaryPad(), eGameSetting_InterfaceOpacity);
+	if (ucAlpha >= 80)
+	{
+		return 0.01f * static_cast<float>(ucAlpha);
+	}
+	unsigned int uiOpacityTimer = app.GetOpacityTimer(m_iPad);
+	if (uiOpacityTimer == 0)
+	{
+		return 0.01f * static_cast<float>(ucAlpha);
+	}
+	if (uiOpacityTimer < 10)
+	{
+		float fStep = (80.0f - static_cast<float>(ucAlpha)) / 10.0f;
+		return 0.01f * (80.0f - ((10.0f - static_cast<float>(uiOpacityTimer)) * fStep));
+	}
+	return 0.01f * 80.0f;
+}
+
+void UIScene_HUD::customDrawOffhandSlot(IggyCustomDrawCallbackRegion *region)
+{
+	Minecraft *pMinecraft = Minecraft::GetInstance();
+	shared_ptr<MultiplayerLocalPlayer> player = pMinecraft->localplayers[m_iPad];
+	if (player == nullptr) return;
+
+	shared_ptr<ItemInstance> item = player->inventory->getOffhand();
+	if (item == nullptr) return;
+
+	float fAlpha = getHudSlotAlpha();
+
+	CustomDrawData *customDrawRegion = ui.setupCustomDraw(this, region);
+
+	shared_ptr<MultiplayerLocalPlayer> oldPlayer = pMinecraft->player;
+	pMinecraft->player = player;
+
+	RenderManager.StateSetBlendEnable(true);
+	RenderManager.StateSetBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	pMinecraft->textures->bindTexture(L"gui/offhand_slot.png");
+	glColor4f(1.0f, 1.0f, 1.0f, fAlpha);
+
+	float x0 = customDrawRegion->x0;
+	float y0 = customDrawRegion->y0;
+	float x1 = customDrawRegion->x1;
+	float y1 = customDrawRegion->y1;
+	float uv = 1.0f;
+
+	Tesselator *t = Tesselator::getInstance();
+	t->begin();
+	t->vertexUV(x0, y1, 0.0f, 0.0f, uv);
+	t->vertexUV(x1, y1, 0.0f, uv, uv);
+	t->vertexUV(x1, y0, 0.0f, uv, 0.0f);
+	t->vertexUV(x0, y0, 0.0f, 0.0f, 0.0f);
+	t->end();
+
+	float w = x1 - x0;
+	float h = y1 - y0;
+	CustomDrawData itemRegion = *customDrawRegion;
+	float itemW = floorf(w * 17.0f / 22.0f + 0.5f);
+	float itemH = floorf(h * 17.0f / 22.0f + 0.5f);
+	itemRegion.x0 = floorf(x0 + (w - itemW) * 0.5f + 0.5f);
+	itemRegion.y0 = floorf(y0 + (h - itemH) * 0.5f + 0.5f);
+	itemRegion.x1 = itemRegion.x0 + itemW;
+	itemRegion.y1 = itemRegion.y0 + itemH;
+	_customDrawSlotControl(&itemRegion, m_iPad, item, fAlpha, item->isFoil(), true, false);
+
+	pMinecraft->player = oldPlayer;
+	delete customDrawRegion;
+	ui.endCustomDraw(region);
 }

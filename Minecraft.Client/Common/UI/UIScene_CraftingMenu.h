@@ -48,6 +48,9 @@ private:
 	SlotInfo m_ingredientsSlotsInfo[m_iIngredients3x3SlotC];
 	SlotInfo m_craftingOutputSlotInfo;
 	SlotInfo m_ingredientsInfo[9];
+	SlotInfo m_specialSlotsInfo[3];
+	SlotInfo m_previewSlotInfo;
+	shared_ptr<ItemInstance> m_hTabItems[m_iMaxGroupH3x3];
 
 	typedef struct _GroupIcons {
 		SlotInfo VSlot;
@@ -256,7 +259,6 @@ protected:
 	virtual void setIngredientSlotItem(int iPad, int index, shared_ptr<ItemInstance> item);
 	virtual void setIngredientSlotRedBox(int index, bool show);
 	virtual void setIngredientDescriptionItem(int iPad, int index, shared_ptr<ItemInstance> item);
-	virtual void setSelectedBannerEdit(shared_ptr<ItemInstance> banner);
 	virtual void setIngredientDescriptionRedBox(int index, bool show);
 	virtual void setIngredientDescriptionText(int index, LPCWSTR text);
 	virtual void setShowCraftHSlot(int iIndex, bool show);
@@ -282,6 +284,12 @@ protected:
 	virtual void SetCraftingMenu();
 
 	virtual void EnableTab(int iIndex, bool enabled);
+
+	virtual void setSpecialSlotItem(int iIndex, shared_ptr<ItemInstance> item, unsigned int uiAlpha);
+	virtual void clearSpecialSlots();
+	virtual void setPreviewSlotItem(shared_ptr<ItemInstance> item);
+	virtual void setSpinnerTitle(LPCWSTR text);
+	virtual void setHTabItem(int iIndex, shared_ptr<ItemInstance> item);
 	
 	virtual void HandleMessage(EUIMessage message, void *data);
 	void handleInventoryUpdated(LPVOID data);

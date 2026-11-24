@@ -879,7 +879,16 @@ void ClientConnection::handleSetEntityData(shared_ptr<SetEntityDataPacket> packe
 	shared_ptr<Entity> e = getEntity(packet->id);
 	if (e != nullptr && packet->getUnpackedData() != nullptr)
 	{
+		shared_ptr<Player> localGlider = nullptr;
+		for (int i = 0; i < XUSER_MAX_COUNT; ++i)
+		{
+			if (minecraft->localplayers[i] != nullptr && minecraft->localplayers[i] == e)
+				localGlider = minecraft->localplayers[i];
+		}
+		bool wasGliding = localGlider != nullptr && localGlider->isElytraFlying();
 		e->getEntityData()->assignValues(packet->getUnpackedData());
+		if (localGlider != nullptr && localGlider->isElytraFlying() != wasGliding)
+			localGlider->setElytraFlag(wasGliding);
 	}
 }
 
@@ -3186,6 +3195,20 @@ void ClientConnection::handleContainerOpen(shared_ptr<ContainerOpenPacket> packe
 			}
 		}
 		break;
+	case ContainerOpenPacket::SHULKER_BOX:
+		{
+			shared_ptr<ShulkerBoxTileEntity> box = std::make_shared<ShulkerBoxTileEntity>();
+			if (packet->customName) box->setCustomName(packet->title);
+			if (player->openContainer(box))
+			{
+				player->containerMenu->containerId = packet->containerId;
+			}
+			else
+			{
+				failed = true;
+			}
+		}
+		break;
 	case ContainerOpenPacket::HOPPER:
 		{
 			shared_ptr<HopperTileEntity> hopper = std::make_shared<HopperTileEntity>();
@@ -3597,6 +3620,11 @@ void ClientConnection::handleGameEvent(shared_ptr<GameEventPacket> gameEventPack
 	{
 		level->getLevelData()->setRaining(false);
 		level->setRainLevel(0);
+	}
+	else if (event == GameEventPacket::THUNDER_LEVEL_CHANGE)
+	{
+		level->getLevelData()->setThundering(param != 0);
+		level->setThunderLevel(param != 0 ? 1.0f : 0.0f);
 	}
 	else if (event == GameEventPacket::CHANGE_GAME_MODE)
 	{

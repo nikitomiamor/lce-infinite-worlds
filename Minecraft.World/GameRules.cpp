@@ -13,6 +13,7 @@ const int GameRules::RULE_DOTILEDROPS = 5;
 //const int GameRules::RULE_COMMANDBLOCKOUTPUT = 6;
 const int GameRules::RULE_NATURAL_REGENERATION = 7;
 const int GameRules::RULE_DAYLIGHT = 8;
+const int GameRules::RULE_WEATHER_CYCLE = 9;
 
 bool GameRules::getBoolean(const int rule)
 {
@@ -34,6 +35,8 @@ bool GameRules::getBoolean(const int rule)
 		return app.GetGameHostOption(eGameHostOption_NaturalRegeneration);
 	case GameRules::RULE_DAYLIGHT:
 		return app.GetGameHostOption(eGameHostOption_DoDaylightCycle);
+	case GameRules::RULE_WEATHER_CYCLE:
+		return app.GetGameHostOption(eGameHostOption_DoWeatherCycle);
 	default:
 		assert(0);
 		return false;

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "UIScene.h"
+#ifdef _WINDOWS64
+#include "UIScene_EditServerMenu.h"
+#endif
 
 class UIScene_JoinMenu : public UIScene
 {
@@ -119,6 +122,9 @@ protected:
 	void BeginEditServer();
 	void BeginDeleteServer();
 	static int EditServerKeyboardCallback(LPVOID lpParam, bool bRes);
+	EditServerInitData m_editServerData;
+	bool m_bPendingEditClose;
+	static int EditServerDoneCallback(LPVOID lpParam, bool confirmed, const wstring &name, const wstring &ip, const wstring &port);
 	static int DeleteServerDialogReturned(void *pParam, int iPad, C4JStorage::EMessageResult result);
 	void UpdateServerInFile(const wstring& newIP, const wstring& newPort, const wstring& newName);
 	void RemoveServerFromFile();

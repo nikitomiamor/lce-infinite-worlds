@@ -44,5 +44,6 @@ public:
 
 	virtual unsigned int getDescriptionId(int iData = -1);
 	unsigned int getDescriptionId(shared_ptr<ItemInstance> instance);
+	virtual unsigned int getUseDescriptionId(shared_ptr<ItemInstance> instance);
 	void registerIcons(IconRegister* iconRegister);
 };

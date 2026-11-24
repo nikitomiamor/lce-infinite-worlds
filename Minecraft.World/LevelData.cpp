@@ -12,6 +12,7 @@ LevelData::LevelData()
 	m_endDragonKilled = false;
 	m_endPreviouslyKilled = false;
 	m_endGatewaySpawned = false;
+	m_endGatewayCount = 0;
 }
 
 LevelData::LevelData(CompoundTag *tag)
@@ -85,18 +86,21 @@ LevelData::LevelData(CompoundTag *tag)
 	m_endDragonKilled = false;
 	m_endPreviouslyKilled = false;
 	m_endGatewaySpawned = false;
+	m_endGatewayCount = 0;
 	if (tag->contains(L"DragonFight"))
 	{
 		CompoundTag *fight = tag->getCompound(L"DragonFight");
 		m_endDragonKilled = fight->getBoolean(L"DragonKilled");
 		m_endPreviouslyKilled = fight->getBoolean(L"PreviouslyKilled");
 		m_endGatewaySpawned = fight->getBoolean(L"GatewaySpawned");
+		m_endGatewayCount = fight->contains(L"GatewayCount") ? fight->getInt(L"GatewayCount") : (m_endGatewaySpawned ? 1 : 0);
 	}
 	if (app.GetResetEnd())
 	{
 		m_endDragonKilled = false;
 		m_endPreviouslyKilled = false;
 		m_endGatewaySpawned = false;
+	m_endGatewayCount = 0;
 	}
 
 	if (tag->contains(L"initialized"))
@@ -244,6 +248,7 @@ LevelData::LevelData(LevelSettings *levelSettings, const wstring& levelName)
 	m_endDragonKilled = false;
 	m_endPreviouslyKilled = false;
 	m_endGatewaySpawned = false;
+	m_endGatewayCount = 0;
 	generatorOptions = levelSettings->getLevelTypeOptions();
 	allowCommands = levelSettings->getAllowCommands();
 
@@ -328,6 +333,7 @@ LevelData::LevelData(LevelData *copy)
 	m_endDragonKilled = copy->m_endDragonKilled;
 	m_endPreviouslyKilled = copy->m_endPreviouslyKilled;
 	m_endGatewaySpawned = copy->m_endGatewaySpawned;
+	m_endGatewayCount = copy->m_endGatewayCount;
 	allowCommands = copy->allowCommands;
 	initialized = copy->initialized;
 	newSeaLevel = copy->newSeaLevel;
@@ -398,6 +404,7 @@ void LevelData::setTagData(CompoundTag *tag)
 		fight->putBoolean(L"DragonKilled", m_endDragonKilled);
 		fight->putBoolean(L"PreviouslyKilled", m_endPreviouslyKilled);
 		fight->putBoolean(L"GatewaySpawned", m_endGatewaySpawned);
+		fight->putInt(L"GatewayCount", m_endGatewayCount);
 		tag->putCompound(L"DragonFight", fight);
 	}
 	tag->putBoolean(L"allowCommands", allowCommands);
@@ -805,3 +812,5 @@ bool LevelData::isEndPreviouslyKilled() { return m_endPreviouslyKilled; }
 void LevelData::setEndPreviouslyKilled(bool killed) { m_endPreviouslyKilled = killed; }
 bool LevelData::isEndGatewaySpawned() { return m_endGatewaySpawned; }
 void LevelData::setEndGatewaySpawned(bool spawned) { m_endGatewaySpawned = spawned; }
+int LevelData::getEndGatewayCount() { return m_endGatewayCount; }
+void LevelData::setEndGatewayCount(int count) { m_endGatewayCount = count; }

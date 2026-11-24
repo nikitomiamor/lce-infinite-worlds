@@ -27,6 +27,7 @@
 #include "../GameMode.h"
 #include "../Xbox/Social/SocialManager.h"
 #include "Tutorial/TutorialMode.h"
+#include "UI/UICustomStrings.h"
 #ifdef _WINDOWS64
 #include "../Windows64/Network/WinsockNetLayer.h" // HUCKLE - added for quit on disconnect
 #endif
@@ -445,6 +446,12 @@ const wchar_t *ResolveStringKeyFromId(int iID)
 
 LPCWSTR CMinecraftApp::GetString(int iID)
 {
+    if(iID >= UICustomStrings::BASE_ID)
+    {
+        const wchar_t *custom = UICustomStrings::Lookup(iID);
+        return custom != nullptr ? custom : L"";
+    }
+
     if(app.m_stringTable == nullptr)
     {
         const wchar_t *key = ResolveStringKeyFromId(iID);
@@ -1132,6 +1139,7 @@ int CMinecraftApp::SetDefaultOptions(C_4JProfile::PROFILESETTINGS *pSettings,con
 	app.SetGameHostOption(eGameHostOption_DoTileDrops, 1 );
 	app.SetGameHostOption(eGameHostOption_NaturalRegeneration, 1 );
 	app.SetGameHostOption(eGameHostOption_DoDaylightCycle, 1 );
+	app.SetGameHostOption(eGameHostOption_DoWeatherCycle, 1 );
 
 	//TU25
 	SetGameSettings(iPad, eGameSetting_ClassicCrafting, 0);
@@ -8921,6 +8929,16 @@ void CMinecraftApp::SetGameHostOption(unsigned int &uiHostSettings, eGameHostOpt
 			uiHostSettings &= ~GAME_HOST_OPTION_BITMASK_DODAYLIGHTCYCLE;
 		}
 		break;
+	case eGameHostOption_DoWeatherCycle:
+		if(uiVal!=1)
+		{
+			uiHostSettings |= GAME_HOST_OPTION_BITMASK_DOWEATHERCYCLE;
+		}
+		else
+		{
+			uiHostSettings &= ~GAME_HOST_OPTION_BITMASK_DOWEATHERCYCLE;
+		}
+		break;
 	case eGameHostOption_WorldSize:
 		// clear the difficulty first
 		uiHostSettings&=~GAME_HOST_OPTION_BITMASK_WORLDSIZE;
@@ -9037,6 +9055,8 @@ unsigned int CMinecraftApp::GetGameHostOption(unsigned int uiHostSettings, eGame
 	case eGameHostOption_DoDaylightCycle:
 		return !(uiHostSettings&GAME_HOST_OPTION_BITMASK_DODAYLIGHTCYCLE);
 		break;
+	case eGameHostOption_DoWeatherCycle:
+		return !(uiHostSettings&GAME_HOST_OPTION_BITMASK_DOWEATHERCYCLE);
 	case eGameHostOption_Hardcore: // 4J Added - for hardcore mode
 		return (uiHostSettings&GAME_HOST_OPTION_BITMASK_HARDCORE) ? 1 : 0;
 		break;

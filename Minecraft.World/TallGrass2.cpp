@@ -509,6 +509,12 @@ unsigned int TallGrass2::getDescriptionId(int iData)
 	return DESCRIPTION_IDS[iData];
 }
 
+unsigned int TallGrass2::getUseDescriptionId(int iData)
+{
+	if (iData < 0 || iData >= VARIANT_COUNT) iData = 0;
+	return DESCRIPTION_IDS[iData];
+}
+
 int TallGrass2::getPistonPushReaction()
 {
 	return Material::PUSH_DESTROY;

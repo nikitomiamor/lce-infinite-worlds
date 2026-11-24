@@ -124,6 +124,8 @@ public:
 	virtual bool hidesLowerScenes() { return false; }
 
 	virtual void customDraw(IggyCustomDrawCallbackRegion *region);
+	void customDrawOffhandSlot(IggyCustomDrawCallbackRegion *region);
+	float getHudSlotAlpha();
 
 	virtual void handleReload();
 

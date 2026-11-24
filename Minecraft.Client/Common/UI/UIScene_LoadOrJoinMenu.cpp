@@ -4183,18 +4183,25 @@ int UIScene_LoadOrJoinMenu::CopySaveErrorDialogFinishedCallback(void *pParam,int
 
 void UIScene_LoadOrJoinMenu::BeginAddServer()
 {
-    m_addServerPhase = eAddServer_IP;
-    m_addServerIP.clear();
-    m_addServerPort.clear();
+    m_addServerPhase = eAddServer_Idle;
+    m_editServerData = EditServerInitData();
+    m_editServerData.name = L"Minecraft Server";
+    m_editServerData.address = L"";
+    m_editServerData.callback = &UIScene_LoadOrJoinMenu::AddServerDoneCallback;
+    m_editServerData.lpParam = this;
+    ui.NavigateToScene(m_iPad, eUIScene_EditServerMenu, &m_editServerData);
+}
 
-    UIKeyboardInitData kbData;
-    kbData.title       = L"Server Address";
-    kbData.defaultText = L"";
-    kbData.maxChars    = 128;
-    kbData.callback    = &UIScene_LoadOrJoinMenu::AddServerKeyboardCallback;
-    kbData.lpParam     = this;
-    kbData.pcMode      = g_KBMInput.IsKBMActive();
-    ui.NavigateToScene(m_iPad, eUIScene_Keyboard, &kbData);
+int UIScene_LoadOrJoinMenu::AddServerDoneCallback(LPVOID lpParam, bool confirmed, const wstring &name, const wstring &ip, const wstring &port)
+{
+    UIScene_LoadOrJoinMenu *pClass = static_cast<UIScene_LoadOrJoinMenu*>(lpParam);
+    pClass->m_bIgnoreInput = false;
+    if (confirmed && !ip.empty())
+    {
+        pClass->AppendServerToFile(ip, port, name);
+        g_NetworkManager.ForceFriendsSessionRefresh();
+    }
+    return 0;
 }
 
 int UIScene_LoadOrJoinMenu::AddServerKeyboardCallback(LPVOID lpParam, bool bRes)

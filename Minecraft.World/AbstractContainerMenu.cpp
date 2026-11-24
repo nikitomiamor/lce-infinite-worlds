@@ -757,7 +757,7 @@ bool AbstractContainerMenu::moveItemStackTo(shared_ptr<ItemInstance> itemStack, 
 			Slot *slot = slots.at(destSlot);
 			shared_ptr<ItemInstance> target = slot->getItem();
 
-			if (target == nullptr)
+			if (target == nullptr && slot->mayPlace(itemStack))
 			{
 				slot->set(itemStack->copy());
 				slot->setChanged();

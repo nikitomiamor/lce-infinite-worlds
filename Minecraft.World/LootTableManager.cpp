@@ -175,7 +175,8 @@ int ResolveSmeltedItemId(const std::string &itemName, int currentItemId)
     || normalized == "porkchop"
     || normalized == "chicken"
     || normalized == "mutton"
-    || normalized == "rabbit")
+    || normalized == "rabbit"
+    || normalized == "fish")
     {
         return GetItemIdByName("cooked_" + normalized);
     }

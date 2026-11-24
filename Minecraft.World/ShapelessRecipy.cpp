@@ -119,7 +119,8 @@ void ShapelessRecipy::reqs(INGREDIENTS_REQUIRED *pIngReq)
 
 	// shapeless doesn't have the 3x3 shape, but we'll just use this to store the ingredients anyway
 	TempIngReq.iIngC=0;
-	TempIngReq.iType = RECIPE_TYPE_2x2; // all the dyes can be made in a 2x2
+	bool needsLargeGrid = ingredients->size() > 4;
+	TempIngReq.iType = needsLargeGrid ? RECIPE_TYPE_3x3 : RECIPE_TYPE_2x2; // all the dyes can be made in a 2x2
 	TempIngReq.uiGridA = new unsigned int [9];
 	TempIngReq.iIngIDA= new int [3*3];
 	TempIngReq.iIngValA = new int [3*3];
@@ -137,7 +138,7 @@ void ShapelessRecipy::reqs(INGREDIENTS_REQUIRED *pIngReq)
 			int iAuxVal = expected->getAuxValue();
 			TempIngReq.uiGridA[iCount++]=expected->id | iAuxVal<<24;
 			// 4J-PB - put the ingredients in boxes 1,2,4,5 so we can see them in a 2x2 crafting screen
-			if(iCount==2) iCount=3;
+			if(iCount==2 && !needsLargeGrid) iCount=3;
 			bFound=false;
 			for(j=0;j<TempIngReq.iIngC;j++)
 			{

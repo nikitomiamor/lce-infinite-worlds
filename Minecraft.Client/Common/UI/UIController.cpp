@@ -305,6 +305,9 @@ UIController::UIController()
 	m_mouseDraggingSliderScene = eUIScene_COUNT;
 	m_mouseDraggingSliderId = -1;
 	m_mouseClickConsumedByScene = false;
+	m_mouseClickBlocked = false;
+	m_wheelScrollCtrl = nullptr;
+	m_wheelScrollY = 0.0f;
 	m_bMouseHoverHorizontalList = false;
 	m_lastHoverMouseX = -1;
 	m_lastHoverMouseY = -1;
@@ -1008,6 +1011,8 @@ void UIController::tickInput()
 		{
 #ifdef _WINDOWS64
             m_mouseClickConsumedByScene = false;
+            if (!g_KBMInput.IsMouseButtonDown(KeyboardMouseInput::MOUSE_LEFT) && !g_KBMInput.IsMouseButtonReleased(KeyboardMouseInput::MOUSE_LEFT))
+                m_mouseClickBlocked = false;
 			UIControl* currHitCtrl = NULL;
             if (!g_KBMInput.IsMouseGrabbed() && g_KBMInput.IsKBMActive())
             {
@@ -1128,7 +1133,10 @@ void UIController::tickInput()
 					// Simple controls use SetFocusToElement; list controls
 					// use their own SetTouchFocus for Flash-side hit testing.
 					if (mouseMoved)
+						pScene->handleMouseHover(sceneMouseX, sceneMouseY);
+					if (mouseMoved || leftPressed)
 					{
+						UIScene::s_bSuppressFocusSound = true;
 						m_bMouseHoverHorizontalList = false;
 						vector<UIControl *> *controls = pScene->GetControls();
 						if (controls)
@@ -1194,12 +1202,12 @@ void UIController::tickInput()
 											}
 
 											S32 localX = static_cast<S32>(sceneMouseX) - cx;
-											pMulti->SetTouchFocus(localX, adjustedY, leftDown);
+											pMulti->SetTouchFocus(localX, adjustedY, leftDown && !leftPressed);
 										}
 										else
 										{
 										static_cast<UIControl_ButtonList*>(ctrl)->SetTouchFocus(
-											static_cast<S32>(sceneMouseX), adjustedMouseY, leftDown);
+											static_cast<S32>(sceneMouseX), adjustedMouseY, leftDown && !leftPressed);
 										}
 										hitControlId = -1;
 										hitArea = INT_MAX;
@@ -1269,6 +1277,7 @@ void UIController::tickInput()
 							currHitCtrl = hitCtrl;
 							UpdateCursorIcon(currHitCtrl);
 						}
+						UIScene::s_bSuppressFocusSound = false;
 					}
 
 					if (m_mouseDraggingSliderScene != eUIScene_COUNT && m_mouseDraggingSliderScene != pScene->getSceneType())
@@ -1384,7 +1393,120 @@ void UIController::tickInput()
 					// Let the scene handle mouse clicks for custom navigation (e.g. crafting slots)
 					if (leftPressed && m_mouseDraggingSliderId < 0)
 					{
+						UIScene::s_bSuppressFocusSound = true;
 						m_mouseClickConsumedByScene = pScene->handleMouseClick(sceneMouseX, sceneMouseY);
+						UIScene::s_bSuppressFocusSound = false;
+						if (!m_mouseClickConsumedByScene && dynamic_cast<UIScene_AbstractContainerMenu*>(pScene) == nullptr)
+						{
+							bool sceneHasTargets = false;
+							bool pointerOnTarget = false;
+							vector<UIControl *> *targets = pScene->GetControls();
+							if (targets)
+							{
+								for (size_t i = 0; i < targets->size() && !pointerOnTarget; ++i)
+								{
+									UIControl *ctrl = (*targets)[i];
+									if (!ctrl || ctrl->getHidden() || !ctrl->getVisible())
+										continue;
+									UIControl::eUIControlType type = ctrl->getControlType();
+									if (type == UIControl::eNoControl || type == UIControl::eLabel || type == UIControl::eHTMLLabel
+										|| type == UIControl::eDynamicLabel || type == UIControl::eProgress || type == UIControl::eBitmapIcon
+										|| type == UIControl::eCursor || type == UIControl::eTouchControl)
+										continue;
+									ctrl->UpdateControl();
+									S32 offX = 0, offY = 0;
+									if (pMainPanel && ctrl->getParentPanel() == pMainPanel)
+									{
+										offX = panelOffsetX;
+										offY = panelOffsetY;
+									}
+									S32 cx = ctrl->getXPos() + offX;
+									S32 cy = ctrl->getYPos() + offY;
+									S32 cw = ctrl->getWidth();
+									S32 ch = ctrl->getHeight();
+									if (type == UIControl::eTexturePackList)
+										ch = static_cast<UIControl_TexturePackList*>(ctrl)->GetRealHeight();
+									if (cw <= 0 || ch <= 0)
+										continue;
+									sceneHasTargets = true;
+									if (sceneMouseX >= cx && sceneMouseX <= cx + cw && sceneMouseY >= cy && sceneMouseY <= cy + ch)
+									{
+										pointerOnTarget = true;
+										if (type == UIControl::eButtonList)
+										{
+											UIControl_MultiList *pMulti = dynamic_cast<UIControl_MultiList*>(ctrl);
+											S32 ty = static_cast<S32>(sceneMouseY);
+											if (pMulti)
+											{
+												if (pScene->getSceneType() == eUIScene_LoadMenu) ty -= (ch / 7) * 2;
+												pointerOnTarget = pMulti->CanTouchTrigger(static_cast<S32>(sceneMouseX) - cx, ty);
+											}
+											else
+											{
+												if (pScene->getSceneType() == eUIScene_LoadCreateJoinMenu) ty -= ch / 7;
+												pointerOnTarget = static_cast<UIControl_ButtonList*>(ctrl)->CanTouchTrigger(static_cast<S32>(sceneMouseX), ty);
+											}
+										}
+									}
+								}
+							}
+							if (sceneHasTargets && !pointerOnTarget)
+								m_mouseClickConsumedByScene = true;
+						}
+						if (m_mouseClickConsumedByScene)
+							m_mouseClickBlocked = true;
+					}
+
+					int wheelNotches = g_KBMInput.PeekMouseWheel();
+					if (wheelNotches != 0 && pScene->getSceneType() != eUIScene_JoinMenu && dynamic_cast<UIScene_AbstractContainerMenu*>(pScene) == nullptr)
+					{
+						vector<UIControl *> *lists = pScene->GetControls();
+						UIControl *wheelList = nullptr;
+						S32 wlx = 0, wlh = 0;
+						if (lists)
+						{
+							for (size_t i = 0; i < lists->size(); ++i)
+							{
+								UIControl *ctrl = (*lists)[i];
+								if (!ctrl || ctrl->getHidden() || !ctrl->getVisible() || ctrl->getControlType() != UIControl::eButtonList)
+									continue;
+								if (pMainPanel && ctrl->getParentPanel() != pMainPanel)
+									continue;
+								ctrl->UpdateControl();
+								S32 cx = ctrl->getXPos() + panelOffsetX;
+								S32 cy = ctrl->getYPos() + panelOffsetY;
+								S32 cw = ctrl->getWidth();
+								S32 ch = ctrl->getHeight();
+								if (cw <= 0 || ch <= 0)
+									continue;
+								bool inside = sceneMouseX >= cx && sceneMouseX <= cx + cw && sceneMouseY >= cy && sceneMouseY <= cy + ch;
+								if (inside || wheelList == nullptr)
+								{
+									wheelList = ctrl;
+									wlx = cx;
+									wlh = ch;
+								}
+								if (inside)
+									break;
+							}
+						}
+						if (wheelList != nullptr)
+						{
+							UIControl_MultiList *pMulti = dynamic_cast<UIControl_MultiList*>(wheelList);
+							S32 touchX = pMulti ? static_cast<S32>(sceneMouseX) - wlx : static_cast<S32>(sceneMouseX);
+							if (mouseMoved || leftDown || m_wheelScrollCtrl != wheelList)
+							{
+								m_wheelScrollCtrl = wheelList;
+								m_wheelScrollY = -100000.0f;
+								if (pMulti) pMulti->SetTouchFocus(touchX, static_cast<S32>(m_wheelScrollY), false);
+								else static_cast<UIControl_ButtonList*>(wheelList)->SetTouchFocus(touchX, static_cast<S32>(m_wheelScrollY), false);
+							}
+							float step = max(1.0f, wlh / 5.0f);
+							m_wheelScrollY += wheelNotches * step;
+							if (pMulti) pMulti->SetTouchFocus(touchX, static_cast<S32>(m_wheelScrollY), true);
+							else static_cast<UIControl_ButtonList*>(wheelList)->SetTouchFocus(touchX, static_cast<S32>(m_wheelScrollY), true);
+							g_KBMInput.ConsumeMouseWheel();
+						}
 					}
 				}
 			}
@@ -1662,6 +1784,11 @@ void UIController::handleKeyPress(unsigned int iPad, unsigned int key)
 		case ACTION_MENU_PAGEUP:   vk = VK_PRIOR; break;
 		case ACTION_MENU_PAGEDOWN: vk = VK_NEXT;  break;
 		}
+		if (key == ACTION_MENU_X)
+		{
+			UIScene* pXScene = GetTopScene(0);
+			if (pXScene && pXScene->getSceneType() == eUIScene_SuperflatMenu) vk = 'C';
+		}
 		if (vk != 0)
 		{
 			if (g_KBMInput.IsKeyPressed(vk))  { pressed = true; down = true; }
@@ -1671,7 +1798,7 @@ void UIController::handleKeyPress(unsigned int iPad, unsigned int key)
 
 		if ((key == ACTION_MENU_OK || key == ACTION_MENU_A) && !g_KBMInput.IsMouseGrabbed())
 		{
-			if (m_mouseDraggingSliderId < 0 && !m_mouseClickConsumedByScene)
+			if (m_mouseDraggingSliderId < 0 && !m_mouseClickConsumedByScene && !m_mouseClickBlocked)
 			{
 				if (g_KBMInput.IsMouseButtonPressed(KeyboardMouseInput::MOUSE_LEFT))  { pressed = true; down = true; }
 				if (g_KBMInput.IsMouseButtonReleased(KeyboardMouseInput::MOUSE_LEFT)) { released = true; down = false; }
@@ -1716,7 +1843,7 @@ void UIController::handleKeyPress(unsigned int iPad, unsigned int key)
 				{
 					if (m_bMouseHoverHorizontalList)
 						key = (key == ACTION_MENU_OTHER_STICK_UP) ? ACTION_MENU_LEFT : ACTION_MENU_RIGHT;
-					else
+					else if (dynamic_cast<UIScene_AbstractContainerMenu*>(pTopScene) != nullptr || pTopScene->getSceneType() == eUIScene_CraftingMenu)
 						key = (key == ACTION_MENU_OTHER_STICK_UP) ? ACTION_MENU_UP : ACTION_MENU_DOWN;
 				}
 			}
@@ -2769,7 +2896,22 @@ void UIController::SetTooltips( unsigned int iPad, int iA, int iB, int iX, int i
 	{
 		group = eUIGroup_Fullscreen;
 	}
-	if(m_groups[static_cast<int>(group)]->getTooltips()) m_groups[static_cast<int>(group)]->getTooltips()->SetTooltips(iA, iB, iX, iY, iLT, iRT, iLB, iRB, iLS, iRS, iBack, forceUpdate);
+	if(m_groups[static_cast<int>(group)]->getTooltips())
+	{
+		m_groups[static_cast<int>(group)]->getTooltips()->SetTooltips(iA, iB, iX, iY, iLT, iRT, iLB, iRB, iLS, iRS, iBack, forceUpdate);
+		m_groups[static_cast<int>(group)]->getTooltips()->ClearTooltipKeyIcons();
+	}
+}
+
+void UIController::SetGameplayTooltips( unsigned int iPad, int iA, int iB, int iX, int iY, int iLT, int iRT, int iLB, int iRB, int iLS, int iRS, int iBack, const int keyVk[eToolTipNumButtons])
+{
+	EUIGroup group = eUIGroup_Fullscreen;
+	if( app.GetGameStarted() && iPad != 255 ) group = static_cast<EUIGroup>(iPad + 1);
+
+	UIComponent_Tooltips *tooltips = m_groups[static_cast<int>(group)]->getTooltips();
+	if(tooltips == nullptr) return;
+	tooltips->SetTooltips(iA, iB, iX, iY, iLT, iRT, iLB, iRB, iLS, iRS, iBack, false);
+	tooltips->SetTooltipKeyIcons(keyVk);
 }
 
 void UIController::EnableTooltip( unsigned int iPad, unsigned int tooltip, bool enable )

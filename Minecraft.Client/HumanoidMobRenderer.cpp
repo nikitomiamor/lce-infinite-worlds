@@ -195,6 +195,12 @@ void HumanoidMobRenderer::additionalRendering(shared_ptr<LivingEntity> mob, floa
 		if((mob->getAnimOverrideBitmask()&(1<<HumanoidModel::eAnim_DontRenderArmour))==0)
 		{
 			glPushMatrix();
+			if (model->young && !mob->instanceof(eTYPE_VILLAGER))
+			{
+				glTranslatef(0.0f, 0.5f / 16.0f, 0.0f);
+				glScalef(0.7f, 0.7f, 0.7f);
+				glTranslatef(0.0f, 16.0f / 16.0f, 0.0f);
+			}
 			humanoidModel->head->translateTo(1 / 16.0f);
 
 			if (headGear->getItem()->id < 256)

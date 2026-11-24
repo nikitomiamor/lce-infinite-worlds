@@ -112,6 +112,7 @@ public:
 	virtual void updateSafeZone();
 
 	static bool SceneShouldUse1080p(const std::wstring &moviePath);
+	static bool s_bSuppressFocusSound;
 
 	int getRenderWidth() { return m_renderWidth; }
 	int getRenderHeight() { return m_renderHeight; }
@@ -204,6 +205,7 @@ public:
 	// Mouse click dispatch. Hit-tests C++ controls and picks the smallest-area
 	// match, then calls handlePress. Override for custom behaviour (e.g. crafting).
 	virtual bool handleMouseClick(F32 x, F32 y);
+	virtual void handleMouseHover(F32 x, F32 y) {}
 #endif
 
 	void removeControl( UIControl_Base *control, bool centreScene);
@@ -237,6 +239,7 @@ private:
 	} CachedSlotDrawData;
 	vector<CachedSlotDrawData *> m_cachedSlotDraw;
 
+protected:
 	void _customDrawSlotControl(CustomDrawData *region, int iPad, shared_ptr<ItemInstance> item, float fAlpha, bool isFoil, bool bDecorations, bool usingCommandBuffer);
 
 public:

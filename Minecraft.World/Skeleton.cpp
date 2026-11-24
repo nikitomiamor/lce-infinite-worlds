@@ -19,6 +19,7 @@
 #include "net.minecraft.stats.h"
 #include "net.minecraft.world.damagesource.h"
 #include "SharedConstants.h"
+#include "AABB.h"
 #include "Skeleton.h"
 #include "../Minecraft.Client/Textures.h"
 #include "SoundTypes.h"
@@ -28,6 +29,7 @@ Skeleton::Skeleton(Level *level) : Monster( level )
 	// 4J Stu - This function call had to be moved here from the Entity ctor to ensure that
 	// the derived version of the function is called
 	this->defineSynchedData();
+	setSize(0.6f, 1.99f);
 	registerAttributes();
 	setHealth(getMaxHealth());
 
@@ -162,7 +164,7 @@ void Skeleton::aiStep()
 	{
 		if (getSkeletonType() == TYPE_WITHER)
 		{
-			setSize(0.6f * 1.2f, 1.8f * 1.3f);
+			setSize(0.7f, 2.4f);
 		}
 	}
 
@@ -346,11 +348,11 @@ void Skeleton::setSkeletonType(int type)
 	fireImmune = type == TYPE_WITHER;
 	if (type == TYPE_WITHER)
 	{
-		setSize(0.6f * 1.2f, 1.8f * 1.3f);
+		setSize(0.7f, 2.4f);
 	}
 	else
 	{
-		setSize(0.6f, 1.8f);
+		setSize(0.6f, 1.99f);
 	}
 }
 
@@ -386,4 +388,21 @@ void Skeleton::setEquippedSlot(int slot, shared_ptr<ItemInstance> item)
 double Skeleton::getRidingHeight()
 {
 	return Monster::getRidingHeight() - .5;
+}
+bool Skeleton::canSpawn()
+{
+	if (!Monster::canSpawn()) return false;
+
+	if (dynamic_cast<HellDimension *>(level->dimension) != nullptr)
+	{
+		const double hw = 0.7 / 2.0;
+		AABB *witherBB = AABB::newTemp(x - hw, bb->y0, z - hw, x + hw, bb->y0 + 2.4, z + hw);
+		if (!level->getCubes(shared_from_this(), witherBB)->empty()) return false;
+	}
+	return true;
+}
+
+float Skeleton::getHeadHeight()
+{
+	return getSkeletonType() == TYPE_WITHER ? 2.1f : 1.62f;
 }

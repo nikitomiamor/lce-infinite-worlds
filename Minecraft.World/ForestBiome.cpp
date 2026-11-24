@@ -3,6 +3,7 @@
 #include "BiomeDecorator.h"
 #include "TreeFeature.h"
 #include "BirchFeature.h"
+#include "BasicTree.h"
 #include "FlowerFeature.h"
 #include "RoofTreeFeature.h"
 #include "Tile.h"
@@ -59,7 +60,7 @@ ForestBiome::ForestBiome(int id, int type)
     }
     else if (type == 3) // roofed forest
     {
-        decorator->hugeMushrooms = 2;
+        decorator->treeCount = -999;
     }
 }
 
@@ -74,6 +75,8 @@ Feature* ForestBiome::getTreeFeature(Random* random)
     }
     if (biomeType == 2 || random->nextInt(5) == 0)
         return new BirchFeature(false, false);
+    if (random->nextInt(10) == 0)
+        return new BasicTree(false);
     return new TreeFeature(false);
 }
 
@@ -279,12 +282,6 @@ Feature* ForestBiome::getFlowerFeature(Random* random, int x, int y, int z)
             case 8: return new FlowerFeature(Tile::red_flower_Id, Rose::OXEYE_DAISY); 
         }
     }
-    else if (biomeType == 2 || biomeType == 3) 
-    {
-        
-        return nullptr; 
-    }
-
    
     return Biome::getFlowerFeature(random, x, y, z);
 }

@@ -46,6 +46,7 @@ public:
 	static const int PUSH_DESTROY = 1;
 	static const int PUSH_BLOCK = 2;		// not pushable
 	static const int PUSH_SLIME = 3;        // slime block
+	static const int PUSH_ONLY = 4;
 
 	static void staticCtor();
 

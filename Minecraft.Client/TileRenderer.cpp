@@ -34,6 +34,7 @@ static inline void tessColor(Tesselator* t, float r, float g, float b, float a)
 
 void TileRenderer::_init()
 {
+	faceUVOverride = -1;
 	fixedTexture = nullptr;
 	xFlipTexture = false;
 	noCulling = false;
@@ -362,6 +363,9 @@ bool TileRenderer::tesselateInWorld( Tile* tt, int x, int y, int z, int forceDat
 		break;
 	case Tile::SHAPE_QUARTZ:
 		retVal = tesselateQuartzInWorld(tt, x, y, z);
+		break;
+	case Tile::SHAPE_GLAZED_TERRACOTTA:
+		retVal = tesselateGlazedTerracottaInWorld(tt, x, y, z);
 		break;
 	case Tile::SHAPE_WATER:
 		retVal = tesselateWaterInWorld( tt, x, y, z );
@@ -2398,7 +2402,6 @@ bool TileRenderer::tesselateTripwireInWorld(Tile *tt, int x, int y, int z)
 	Icon *tex = getTexture(tt, 0);
 	int data = level->getData(x, y, z);
 	bool attached = (data & TripWireTile::MASK_ATTACHED) == TripWireTile::MASK_ATTACHED;
-	bool suspended = (data & TripWireTile::MASK_SUSPENDED) == TripWireTile::MASK_SUSPENDED;
 
 	if (hasFixedTexture()) tex = fixedTexture;
 
@@ -2414,7 +2417,7 @@ bool TileRenderer::tesselateTripwireInWorld(Tile *tt, int x, int y, int z)
 	double wireY0 = tex->getV(attached ? 2 : 0);
 	double wireX1 = tex->getU1();
 	double wireY1 = tex->getV(attached ? 4 : 2);
-	double floating = (suspended ? 3.5f : 1.5f) / 16.0;
+	double floating = 1.5f / 16.0;
 
 	bool w = TripWireTile::shouldConnectTo(level, x, y, z, data, Direction::WEST);
 	bool e = TripWireTile::shouldConnectTo(level, x, y, z, data, Direction::EAST);
@@ -3294,6 +3297,32 @@ bool TileRenderer::tesselateVineInWorld( Tile* tt, int x, int y, int z )
 	return true;
 }
 
+void TileRenderer::renderPanePost(int x, int y, int z, Icon *sideTex, Icon *topTex)
+{
+	Tesselator *t = Tesselator::getInstance();
+	double x0 = x + 7.0 / 16.0;
+	double x1 = x + 9.0 / 16.0;
+	double z0 = z + 7.0 / 16.0;
+	double z1 = z + 9.0 / 16.0;
+	double y0 = y + 0.001;
+	double y1 = y + 0.999;
+	double u7 = sideTex->getU(7);
+	double u9 = sideTex->getU(9);
+	double v0 = sideTex->getV0();
+	double v16 = sideTex->getV1();
+	double eu7 = topTex->getU(7);
+	double eu9 = topTex->getU(9);
+	double ev7 = topTex->getV(7);
+	double ev9 = topTex->getV(9);
+
+	t->vertexUV(x0, y1, z0, u9, v0); t->vertexUV(x0, y0, z0, u9, v16); t->vertexUV(x0, y0, z1, u7, v16); t->vertexUV(x0, y1, z1, u7, v0);
+	t->vertexUV(x1, y1, z1, u9, v0); t->vertexUV(x1, y0, z1, u9, v16); t->vertexUV(x1, y0, z0, u7, v16); t->vertexUV(x1, y1, z0, u7, v0);
+	t->vertexUV(x1, y1, z0, u9, v0); t->vertexUV(x1, y0, z0, u9, v16); t->vertexUV(x0, y0, z0, u7, v16); t->vertexUV(x0, y1, z0, u7, v0);
+	t->vertexUV(x0, y1, z1, u9, v0); t->vertexUV(x0, y0, z1, u9, v16); t->vertexUV(x1, y0, z1, u7, v16); t->vertexUV(x1, y1, z1, u7, v0);
+	t->vertexUV(x1, y1, z0, eu9, ev7); t->vertexUV(x0, y1, z0, eu7, ev7); t->vertexUV(x0, y1, z1, eu7, ev9); t->vertexUV(x1, y1, z1, eu9, ev9);
+	t->vertexUV(x0, y0, z0, eu7, ev7); t->vertexUV(x1, y0, z0, eu9, ev7); t->vertexUV(x1, y0, z1, eu9, ev9); t->vertexUV(x0, y0, z1, eu7, ev9);
+}
+
 bool TileRenderer::tesselateThinPaneInWorld(Tile *tt, int x, int y, int z)
 {
 	int depth = level->getMaxBuildHeight();
@@ -3366,6 +3395,12 @@ bool TileRenderer::tesselateThinPaneInWorld(Tile *tt, int x, int y, int z)
 	double yb = 0.0 + noZFightingOffset;
 
 	bool none = !(n || s || w || e);
+
+	if (none)
+	{
+		renderPanePost(x, y, z, tex, edgeTex);
+		return true;
+	}
 
 	if (w || none)
 	{
@@ -3788,6 +3823,12 @@ bool TileRenderer::tesselateThinFenceInWorld( ThinFenceTile* tt, int x, int y, i
 
 	bool			up = tt->shouldRenderFace( level, x, y + 1, z, Facing::UP );
 	bool			down = tt->shouldRenderFace( level, x, y - 1, z, Facing::DOWN );
+
+	if (!n && !s && !w && !e)
+	{
+		renderPanePost(x, y, z, tex, edgeTex);
+		return true;
+	}
 
 	const float	noZFightingOffset = 0.01f;
 	const float noZFightingOffsetB = 0.005;
@@ -7455,6 +7496,32 @@ bool TileRenderer::tesselateDoorInWorld( Tile* tt, int x, int y, int z )
 	return changed;
 }
 
+const unsigned char TileRenderer::GLAZED_FACE_CORNERS[4][6][4] =
+{
+	{ { 0, 1, 3, 2 }, { 3, 2, 0, 1 }, { 0, 1, 3, 2 }, { 2, 0, 1, 3 }, { 2, 0, 1, 3 }, { 2, 0, 1, 3 } },
+	{ { 2, 0, 1, 3 }, { 2, 0, 1, 3 }, { 2, 0, 1, 3 }, { 3, 2, 0, 1 }, { 3, 2, 0, 1 }, { 3, 2, 0, 1 } },
+	{ { 3, 2, 0, 1 }, { 0, 1, 3, 2 }, { 3, 2, 0, 1 }, { 1, 3, 2, 0 }, { 1, 3, 2, 0 }, { 1, 3, 2, 0 } },
+	{ { 1, 3, 2, 0 }, { 1, 3, 2, 0 }, { 1, 3, 2, 0 }, { 0, 1, 3, 2 }, { 0, 1, 3, 2 }, { 0, 1, 3, 2 } }
+};
+
+void TileRenderer::getFaceUVOverride(int face, Icon *tex, float *u, float *v)
+{
+	const unsigned char *corners = GLAZED_FACE_CORNERS[faceUVOverride & 3][face];
+	for (int i = 0; i < 4; i++)
+	{
+		u[i] = (corners[i] & 2) ? tex->getU1(true) : tex->getU0(true);
+		v[i] = (corners[i] & 1) ? tex->getV1(true) : tex->getV0(true);
+	}
+}
+
+bool TileRenderer::tesselateGlazedTerracottaInWorld(Tile *tt, int x, int y, int z)
+{
+	faceUVOverride = level->getData(x, y, z) & 3;
+	bool result = tesselateBlockInWorld(tt, x, y, z);
+	faceUVOverride = -1;
+	return result;
+}
+
 void TileRenderer::renderFaceDown( Tile* tt, double x, double y, double z, Icon *tex )
 {
 	Tesselator* t = Tesselator::getInstance();
@@ -7522,6 +7589,20 @@ void TileRenderer::renderFaceDown( Tile* tt, double x, double y, double z, Icon 
 		u10 = u00;
 		v01 = v00;
 		v10 = v11;
+	}
+
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(0, tex, ou, ov);
+		u10 = ou[0];
+		v10 = ov[0];
+		u00 = ou[1];
+		v00 = ov[1];
+		u01 = ou[2];
+		v01 = ov[2];
+		u11 = ou[3];
+		v11 = ov[3];
 	}
 
 	double x0 = x + tileShapeX0;
@@ -7635,6 +7716,20 @@ void TileRenderer::renderFaceUp( Tile* tt, double x, double y, double z, Icon *t
 		v10 = v11;
 	}
 
+
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(1, tex, ou, ov);
+		u11 = ou[0];
+		v11 = ov[0];
+		u01 = ou[1];
+		v01 = ov[1];
+		u00 = ou[2];
+		v00 = ov[2];
+		u10 = ou[3];
+		v10 = ov[3];
+	}
 
 	double x0 = x + tileShapeX0;
 	double x1 = x + tileShapeX1;
@@ -7755,6 +7850,20 @@ void TileRenderer::renderNorth( Tile* tt, double x, double y, double z, Icon *te
 	}
 
 
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(2, tex, ou, ov);
+		u01 = ou[0];
+		v01 = ov[0];
+		u00 = ou[1];
+		v00 = ov[1];
+		u10 = ou[2];
+		v10 = ov[2];
+		u11 = ou[3];
+		v11 = ov[3];
+	}
+
 	double x0 = x + tileShapeX0;
 	double x1 = x + tileShapeX1;
 	double y0 = y + tileShapeY0;
@@ -7874,6 +7983,20 @@ void TileRenderer::renderSouth( Tile* tt, double x, double y, double z, Icon *te
 	}
 
 
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(3, tex, ou, ov);
+		u00 = ou[0];
+		v00 = ov[0];
+		u10 = ou[1];
+		v10 = ov[1];
+		u11 = ou[2];
+		v11 = ov[2];
+		u01 = ou[3];
+		v01 = ov[3];
+	}
+
 	double x0 = x + tileShapeX0;
 	double x1 = x + tileShapeX1;
 	double y0 = y + tileShapeY0;
@@ -7990,6 +8113,20 @@ void TileRenderer::renderWest( Tile* tt, double x, double y, double z, Icon *tex
 		u10 = u00;
 		v01 = v00;
 		v10 = v11;
+	}
+
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(4, tex, ou, ov);
+		u01 = ou[0];
+		v01 = ov[0];
+		u00 = ou[1];
+		v00 = ov[1];
+		u10 = ou[2];
+		v10 = ov[2];
+		u11 = ou[3];
+		v11 = ov[3];
 	}
 
 	double x0 = x + tileShapeX0;
@@ -8110,6 +8247,20 @@ void TileRenderer::renderEast( Tile* tt, double x, double y, double z, Icon *tex
 		v10 = v11;
 	}
 
+	if (faceUVOverride >= 0)
+	{
+		float ou[4], ov[4];
+		getFaceUVOverride(5, tex, ou, ov);
+		u10 = ou[0];
+		v10 = ov[0];
+		u11 = ou[1];
+		v11 = ov[1];
+		u01 = ou[2];
+		v01 = ov[2];
+		u00 = ou[3];
+		v00 = ov[3];
+	}
+
 	double x1 = x + tileShapeX1;
 	double y0 = y + tileShapeY0;
 	double y1 = y + tileShapeY1;
@@ -8215,11 +8366,16 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 	t->setMipmapEnable( Tile::mipmapEnable[tile->id] );	// 4J added
 
-	if ( shape == Tile::SHAPE_BLOCK || shape == Tile::SHAPE_TREE || shape == Tile::SHAPE_QUARTZ || shape == Tile::SHAPE_PISTON_BASE || shape == Tile::SHAPE_PORTAL_FRAME )
+	const bool liquid = tile->id == Tile::water_Id || tile->id == Tile::flowing_water_Id || tile->id == Tile::lava_Id || tile->id == Tile::flowing_lava_Id;
+	if ( shape == Tile::SHAPE_BLOCK || shape == Tile::SHAPE_TREE || shape == Tile::SHAPE_QUARTZ || shape == Tile::SHAPE_PISTON_BASE || shape == Tile::SHAPE_PORTAL_FRAME || shape == Tile::SHAPE_GLAZED_TERRACOTTA || liquid )
 	{
 		if ( shape == Tile::SHAPE_PISTON_BASE )
 		{
 			data = Facing::UP;
+		}
+		if ( shape == Tile::SHAPE_GLAZED_TERRACOTTA )
+		{
+			faceUVOverride = 2;
 		}
 
 		tile->updateDefaultShape();
@@ -8229,7 +8385,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 		glTranslatef( -0.5f, -0.5f, -0.5f );
 		t->begin();
 		t->normal( 0, -1, 0 );
-		renderFaceDown( tile, 0, 0, 0, getTexture(tile, 0, data ) );
+		renderFaceDown( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 0, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8244,7 +8400,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 		t->begin();
 		t->normal( 0, 1, 0 );
-		renderFaceUp( tile, 0, 0, 0, getTexture(tile, 1, data ) );
+		renderFaceUp( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 1, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8254,7 +8410,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 		t->begin();
 		t->normal( 0, 0, -1 );
-		renderNorth( tile, 0, 0, 0, getTexture(tile, 2, data ) );
+		renderNorth( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 2, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8276,7 +8432,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 		t->begin();
 		t->normal( 0, 0, 1 );
-		renderSouth( tile, 0, 0, 0, getTexture(tile, 3, data ) );
+		renderSouth( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 3, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8298,7 +8454,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 		t->begin();
 		t->normal( -1, 0, 0 );
-		renderWest( tile, 0, 0, 0, getTexture(tile, 4, data ) );
+		renderWest( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 4, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8320,7 +8476,7 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 		t->begin();
 		t->normal( 1, 0, 0 );
-		renderEast( tile, 0, 0, 0, getTexture(tile, 5, data ) );
+		renderEast( tile, 0, 0, 0, (liquid ? getTexture(tile, 1, data) : getTexture(tile, 5, data )) );
 		t->end();
 
 		if (isGrass && setColor)
@@ -8339,6 +8495,8 @@ void TileRenderer::renderTile( Tile* tile, int data, float brightness, float fAl
 
 			glColor4f(brightness, brightness, brightness, fAlpha);
 		}
+
+		faceUVOverride = -1;
 
 		glTranslatef( 0.5f, 0.5f, 0.5f );
 	}
@@ -8899,6 +9057,7 @@ bool TileRenderer::canRender( int renderShape )
 	if (renderShape == Tile::SHAPE_THIN_PANE) return true;
 	if (renderShape == Tile::SHAPE_WATER) return true;
 	if (renderShape == Tile::SHAPE_END_ROD) return true;
+	if (renderShape == Tile::SHAPE_GLAZED_TERRACOTTA) return true;
 	if (renderShape == Tile::SHAPE_CHORUS_PLANT) return true;
 	if (renderShape == Tile::SHAPE_CHORUS_FLOWER) return true;
 	return false;

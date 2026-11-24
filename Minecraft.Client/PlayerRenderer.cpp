@@ -239,6 +239,7 @@ void PlayerRenderer::render(shared_ptr<Entity> _mob, double x, double y, double 
 	shared_ptr<ItemInstance> item = mob->inventory->getSelected();
 
 	armorParts1->holdingRightHand = armorParts2->holdingRightHand = resModel->holdingRightHand = item != nullptr ? 1 : 0;
+	armorParts1->holdingLeftHand = armorParts2->holdingLeftHand = resModel->holdingLeftHand = mob->inventory->getOffhand() != nullptr ? 1 : 0;
 
 	if (item != nullptr)
 	{
@@ -364,6 +365,7 @@ void PlayerRenderer::render(shared_ptr<Entity> _mob, double x, double y, double 
 	armorParts1->elytraFlying = armorParts2->elytraFlying = resModel->elytraFlying = false;
 	armorParts1->elytraCrouching = armorParts2->elytraCrouching = resModel->elytraCrouching = false;
 	armorParts1->holdingRightHand = armorParts2->holdingRightHand = resModel->holdingRightHand = 0;
+	armorParts1->holdingLeftHand = armorParts2->holdingLeftHand = resModel->holdingLeftHand = 0;
 }
 
 void PlayerRenderer::additionalRendering(shared_ptr<LivingEntity> _mob, float a)
@@ -579,112 +581,127 @@ void PlayerRenderer::additionalRendering(shared_ptr<LivingEntity> _mob, float a)
 			glPushMatrix();
 			resModel->arm0->translateTo(1 / 16.0f);
 			glTranslatef(-1 / 16.0f, 7 / 16.0f, 1 / 16.0f);
+			renderHeldItem(mob, item, true);
+			glPopMatrix();
+		}
 
-			if (mob->fishing != nullptr)
-			{
-				item = std::make_shared<ItemInstance>(Item::stick);
-			}
-
-			UseAnim anim = UseAnim_none;//null;
-			if (mob->getUseItemDuration() > 0)
-			{
-				anim = item->getUseAnimation();
-			}
-
-			if (item->id < 256 && TileRenderer::canRender(Tile::tiles[item->id]->getRenderShape()) && item->id != Tile::barrier_Id)
-			{
-				float s = 8 / 16.0f;
-				glTranslatef(-0 / 16.0f, 3 / 16.0f, -5 / 16.0f);
-				s *= 0.75f;
-				glRotatef(20, 1, 0, 0);
-				glRotatef(45, 0, 1, 0);
-				glScalef(-s, -s, s);
-			}
-			else if (item->id == Item::bow->id)
-			{
-				float s = 10 / 16.0f;
-				glTranslatef(0 / 16.0f, 2 / 16.0f, 5 / 16.0f);
-				glRotatef(-20, 0, 1, 0);
-				glScalef(s, -s, s);
-				glRotatef(-100, 1, 0, 0);
-				glRotatef(45, 0, 1, 0);
-			}
-			else if (Item::items[item->id]->isHandEquipped())
-			{
-				float s = 10 / 16.0f;
-				if (Item::items[item->id]->isMirroredArt())
-				{
-					glRotatef(180, 0, 0, 1);
-					glTranslatef(0, -2 / 16.0f, 0);
-				}
-				if (mob->getUseItemDuration() > 0)
-				{
-					if (anim == UseAnim_block)
-					{
-						glTranslatef(0.05f, 0, -0.1f);
-						glRotatef(-50, 0, 1, 0);
-						glRotatef(-10, 1, 0, 0);
-						glRotatef(-60, 0, 0, 1);
-					}
-				}
-				glTranslatef(0, 3 / 16.0f, 0);
-				glScalef(s, -s, s);
-				glRotatef(-100, 1, 0, 0);
-				glRotatef(45, 0, 1, 0);
-			}
-			else if (item->id == Item::skull_Id)
-			{
-				float s = 0.5f;
-				glTranslatef(0, -3 / 16.0f, -4 / 16.0f);
-				glRotatef(45, 1, 0, 0);
-				glRotatef(45, 0, 1, 0);
-				glScalef(-s, -s, s);
-			}
-			else if (dynamic_cast<BannerItem*>(Item::items[item->id]) != nullptr)
-			{
-				glTranslatef(0 / 16.0f, 2 / 16.0f, -4 / 16.0f);
-				glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
-				glRotatef(90.0f, 0.0f, 0.0f, 1.0f);
-				glScalef(0.22f, 0.22f, 0.22f);
-			}
-			else
-			{
-				float s = 6 / 16.0f;
-				glTranslatef(+4 / 16.0f, +3 / 16.0f, -3 / 16.0f);
-				glScalef(s, s, s);
-				glRotatef(60, 0, 0, 1);
-				glRotatef(-90, 1, 0, 0);
-				glRotatef(20, 0, 0, 1);
-			}
-
-			if (item->getItem()->hasMultipleSpriteLayers())
-			{
-				for (int layer = 0; layer <= 1; layer++)
-				{
-					int col = item->getItem()->getColor(item, layer);
-					float red = ((col >> 16) & 0xff) / 255.0f;
-					float g = ((col >> 8) & 0xff) / 255.0f;
-					float b = ((col) & 0xff) / 255.0f;
-
-					glColor4f(red, g, b, 1);
-					this->entityRenderDispatcher->itemInHandRenderer->renderItem(mob, item, layer, false);
-				}
-			}
-			else
-			{
-				int col = item->getItem()->getColor(item, 0);
-				float red = ((col >> 16) & 0xff) / 255.0f;
-				float g = ((col >> 8) & 0xff) / 255.0f;
-				float b = ((col) & 0xff) / 255.0f;
-
-				glColor4f(red, g, b, 1);
-				this->entityRenderDispatcher->itemInHandRenderer->renderItem(mob, item, 0);
-			}
-
+		shared_ptr<ItemInstance> offhandItem = mob->inventory->getOffhand();
+		if (offhandItem != nullptr)
+		{
+			glPushMatrix();
+			resModel->arm1->translateTo(1 / 16.0f);
+			glTranslatef(1 / 16.0f, 7 / 16.0f, 1 / 16.0f);
+			renderHeldItem(mob, offhandItem, false);
 			glPopMatrix();
 		}
 	}
 }
+
+void PlayerRenderer::renderHeldItem(shared_ptr<Player> mob, shared_ptr<ItemInstance> item, bool mainHand)
+{
+	if (mainHand && mob->fishing != nullptr)
+	{
+		item = std::make_shared<ItemInstance>(Item::stick);
+	}
+
+	UseAnim anim = UseAnim_none;//null;
+	if (mainHand && mob->getUseItemDuration() > 0)
+	{
+		anim = item->getUseAnimation();
+	}
+
+	if (item->id < 256 && TileRenderer::canRender(Tile::tiles[item->id]->getRenderShape()) && item->id != Tile::barrier_Id)
+	{
+		float s = 8 / 16.0f;
+		glTranslatef(-0 / 16.0f, 3 / 16.0f, -5 / 16.0f);
+		s *= 0.75f;
+		glRotatef(20, 1, 0, 0);
+		glRotatef(45, 0, 1, 0);
+		glScalef(-s, -s, s);
+	}
+	else if (item->id == Item::bow->id)
+	{
+		float s = 10 / 16.0f;
+		glTranslatef(0 / 16.0f, 2 / 16.0f, 5 / 16.0f);
+		glRotatef(-20, 0, 1, 0);
+		glScalef(s, -s, s);
+		glRotatef(-100, 1, 0, 0);
+		glRotatef(45, 0, 1, 0);
+	}
+	else if (Item::items[item->id]->isHandEquipped())
+	{
+		float s = 10 / 16.0f;
+		if (Item::items[item->id]->isMirroredArt())
+		{
+			glRotatef(180, 0, 0, 1);
+			glTranslatef(0, -2 / 16.0f, 0);
+		}
+		if (anim != UseAnim_none)
+		{
+			if (anim == UseAnim_block)
+			{
+				glTranslatef(0.05f, 0, -0.1f);
+				glRotatef(-50, 0, 1, 0);
+				glRotatef(-10, 1, 0, 0);
+				glRotatef(-60, 0, 0, 1);
+			}
+		}
+		glTranslatef(0, 3 / 16.0f, 0);
+		glScalef(s, -s, s);
+		glRotatef(-100, 1, 0, 0);
+		glRotatef(45, 0, 1, 0);
+	}
+	else if (item->id == Item::skull_Id)
+	{
+		float s = 0.5f;
+		glTranslatef(0, -3 / 16.0f, -4 / 16.0f);
+		glRotatef(45, 1, 0, 0);
+		glRotatef(45, 0, 1, 0);
+		glScalef(-s, -s, s);
+	}
+	else if (dynamic_cast<BannerItem*>(Item::items[item->id]) != nullptr)
+	{
+		glTranslatef(0 / 16.0f, 2 / 16.0f, -4 / 16.0f);
+		glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
+		glRotatef(90.0f, 0.0f, 0.0f, 1.0f);
+		glScalef(0.22f, 0.22f, 0.22f);
+	}
+	else
+	{
+		float s = 6 / 16.0f;
+		glTranslatef(+4 / 16.0f, +3 / 16.0f, -3 / 16.0f);
+		glScalef(s, s, s);
+		glRotatef(60, 0, 0, 1);
+		glRotatef(-90, 1, 0, 0);
+		glRotatef(20, 0, 0, 1);
+	}
+
+	if (item->getItem()->hasMultipleSpriteLayers())
+	{
+		for (int layer = 0; layer <= 1; layer++)
+		{
+			int col = item->getItem()->getColor(item, layer);
+			float red = ((col >> 16) & 0xff) / 255.0f;
+			float g = ((col >> 8) & 0xff) / 255.0f;
+			float b = ((col) & 0xff) / 255.0f;
+
+			glColor4f(red, g, b, 1);
+			this->entityRenderDispatcher->itemInHandRenderer->renderItem(mob, item, layer, false);
+		}
+	}
+	else
+	{
+		int col = item->getItem()->getColor(item, 0);
+		float red = ((col >> 16) & 0xff) / 255.0f;
+		float g = ((col >> 8) & 0xff) / 255.0f;
+		float b = ((col) & 0xff) / 255.0f;
+
+		glColor4f(red, g, b, 1);
+		this->entityRenderDispatcher->itemInHandRenderer->renderItem(mob, item, 0);
+	}
+
+}
+
 
 void PlayerRenderer::renderNameTags(shared_ptr<LivingEntity> player, double x, double y, double z, const wstring& msg, float scale, double dist)
 {
@@ -827,21 +844,9 @@ void PlayerRenderer::setupRotations(shared_ptr<LivingEntity> _mob, float bob, fl
 
 		float f = (float)mob->ticksElytraFlying + a;
 		float f1 = Mth::clamp(f * f / 100.0f, 0.0f, 1.0f);
-		glRotatef(f1 * (-90.0f - mob->xRot), 1.0f, 0.0f, 0.0f);
-
-		Vec3* look = mob->getLookAngle();
-		double d0 = mob->xd * mob->xd + mob->zd * mob->zd; 
-		double d1 = look->x * look->x + look->z * look->z;
-
-		if (d0 > 0.0 && d1 > 0.0)
-		{
-			double d2 = (mob->xd * look->x + mob->zd * look->z) / (sqrt(d0) * sqrt(d1));
-			if (d2 > 1.0)  d2 = 1.0;
-			if (d2 < -1.0) d2 = -1.0;
-			double d3 = mob->xd * look->z - mob->zd * look->x; 
-			float sign = (d3 >= 0.0) ? 1.0f : -1.0f;
-			glRotatef(sign * (float)(acos(d2) * 180.0 / PI), 0.0f, 1.0f, 0.0f);
-		}
+		float xRotA = mob->xRotO + (mob->xRot - mob->xRotO) * a;
+		glRotatef(f1 * (-90.0f - xRotA), 1.0f, 0.0f, 0.0f);
+		glRotatef(mob->fallFlyYawO + (mob->fallFlyYaw - mob->fallFlyYawO) * a, 0.0f, 1.0f, 0.0f);
 
 	}
 	else
@@ -873,4 +878,20 @@ ResourceLocation* PlayerRenderer::getTextureLocation(shared_ptr<Entity> entity)
 {
 	shared_ptr<Player> player = dynamic_pointer_cast<Player>(entity);
 	return new ResourceLocation(static_cast<_TEXTURE_NAME>(player->getTexture()));
+}
+void PlayerRenderer::renderLeftHand()
+{
+	shared_ptr<Player> player = dynamic_pointer_cast<Player>(Minecraft::GetInstance()->player);
+	setModelType(player);
+
+	glColor3f(1.0f, 1.0f, 1.0f);
+
+	resModel->m_uiAnimOverrideBitmask = player->getAnimOverrideBitmask();
+	armorParts1->eating = armorParts2->eating = resModel->eating = resModel->idle = false;
+	resModel->attackTime = 0;
+	resModel->setupAnim(0, 0, 0, 0, 0, 1 / 16.0f, Minecraft::GetInstance()->player);
+	if ((resModel->m_uiAnimOverrideBitmask & (1 << HumanoidModel::eAnim_DisableRenderArm1)) == 0)
+		resModel->arm1->render(1 / 16.0f, true);
+	if ((resModel->m_uiAnimOverrideBitmask & (1 << HumanoidModel::eAnim_DisableRenderSleeve1)) == 0 && resModel->sleeve1 != nullptr)
+		resModel->sleeve1->render(1 / 16.0f, true);
 }

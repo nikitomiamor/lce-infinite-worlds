@@ -415,7 +415,7 @@ void LocalPlayer::aiStep()
 		// snap y rotation to nearest 90 degree axis aligned value
 		float yRotSnapped = floorf((yRot / 90.0f) + 0.5f) * 90.0f;
 
-		if(InputManager.GetJoypadMapVal(m_iPad) == 0)
+		if(InputManager.GetJoypadMapVal(m_iPad) == 0 || InputManager.GetJoypadMapVal(m_iPad) == 3)
 		{
 			if( ullDpad_filtered & (1LL<<MINECRAFT_ACTION_DPAD_RIGHT))
 			{
@@ -1262,7 +1262,8 @@ bool LocalPlayer::checkInTile(double x, double y, double z)
 	double xd = x - xTile;
 	double zd = z - zTile;
 
-	if (isSolidBlock(xTile, yTile, zTile) || isSolidBlock(xTile, yTile + 1, zTile))
+	bool tall = (bb->y1 - bb->y0) > 1.0;
+	if (isSolidBlock(xTile, yTile, zTile) || (tall && isSolidBlock(xTile, yTile + 1, zTile)))
 	{
 		bool west = !isSolidBlock(xTile - 1, yTile, zTile) && !isSolidBlock(xTile - 1, yTile + 1, zTile);
 		bool east = !isSolidBlock(xTile + 1, yTile, zTile) && !isSolidBlock(xTile + 1, yTile + 1, zTile);

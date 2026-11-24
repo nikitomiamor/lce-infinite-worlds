@@ -280,16 +280,20 @@ int BannerPatternRecipe::getBannerPatternCount(shared_ptr<ItemInstance> banner)
 vector<const wchar_t*> BannerPatternRecipe::getBannerPatternIds(shared_ptr<ItemInstance> banner) {
     vector<const wchar_t*> returnVector;
 
-    CompoundTag* tag = banner->getTag();
+    CompoundTag* tag = banner != nullptr ? banner->getTag() : nullptr;
     if (tag != nullptr && tag->contains(L"BlockEntityTag", Tag::TAG_Compound)) {
         CompoundTag* bet = tag->getCompound(L"BlockEntityTag");
         if (bet->contains(L"Patterns")) {
-            ListTag<Tag>* list = bet->getList(L"Patterns");
-
-            for (int i = 0; i < list->size(); i++) {
-                Tag* tag = list->get(i);
-                if (tag->getId() == Tag::TAG_String) { //we could also check for "Pattern" string but thats string comp
-                    returnVector.push_back(dynamic_cast<StringTag*>(tag)->data.c_str());
+            ListTag<CompoundTag>* list = static_cast<ListTag<CompoundTag>*>(static_cast<void*>(bet->getList(L"Patterns")));
+            for (int i = 0; list != nullptr && i < list->size(); i++) {
+                CompoundTag* entry = list->get(i);
+                if (entry == nullptr || !entry->contains(L"Pattern")) continue;
+                wstring id = entry->getString(L"Pattern");
+                for (int p = 0; p < PATTERN_COUNT; p++) {
+                    if (id == PATTERNS[p].id) {
+                        returnVector.push_back(PATTERNS[p].id);
+                        break;
+                    }
                 }
             }
         }
@@ -316,20 +320,61 @@ vector<char> BannerPatternRecipe::getBannerPatternIndexs(shared_ptr<ItemInstance
 vector<char> BannerPatternRecipe::getBannerColorIndexs(shared_ptr<ItemInstance> banner) {
     vector<char> returnVector;
 
-    CompoundTag* tag = banner->getTag();
+    CompoundTag* tag = banner != nullptr ? banner->getTag() : nullptr;
     if (tag != nullptr && tag->contains(L"BlockEntityTag", Tag::TAG_Compound)) {
         CompoundTag* bet = tag->getCompound(L"BlockEntityTag");
         if (bet->contains(L"Patterns")) {
-            ListTag<Tag>* list = bet->getList(L"Patterns");
-
-            for (int i = 0; i < list->size(); i++) {
-                Tag* tag = list->get(i);
-                if (tag->getId() == Tag::TAG_Int) { //we could also check for "Color" string but thats string comp
-                    returnVector.push_back(dynamic_cast<IntTag*>(tag)->data);
-                }
+            ListTag<CompoundTag>* list = static_cast<ListTag<CompoundTag>*>(static_cast<void*>(bet->getList(L"Patterns")));
+            for (int i = 0; list != nullptr && i < list->size(); i++) {
+                CompoundTag* entry = list->get(i);
+                if (entry == nullptr || !entry->contains(L"Pattern")) continue;
+                returnVector.push_back(static_cast<char>(entry->getInt(L"Color")));
             }
         }
     }
 
     return returnVector;
+}
+
+namespace
+{
+    struct CraftRows { const wchar_t* id; const char* rows[3]; };
+    const CraftRows s_craftRows[] =
+    {
+        { L"cr",  { "# #", " # ", "#*#" } }, { L"ss",  { "# #", "#*#", "   " } }, { L"sc",  { " # ", "###", "*# " } },
+        { L"bs",  { "   ", " * ", "###" } }, { L"cs",  { " # ", " #*", " # " } }, { L"dls", { "  #", " #*", "#  " } },
+        { L"drs", { "#  ", " #*", "  #" } }, { L"ls",  { "#  ", "#* ", "#  " } }, { L"ms",  { "   ", "###", " * " } },
+        { L"rs",  { "  #", " *#", "  #" } }, { L"ts",  { "###", " * ", "   " } }, { L"ld",  { "## ", "#* ", "   " } },
+        { L"rud", { " ##", " *#", "   " } }, { L"lud", { "   ", "#* ", "## " } }, { L"rd",  { "   ", " *#", " ##" } },
+        { L"hh",  { "###", "###", " * " } }, { L"hhb", { " * ", "###", "###" } }, { L"vh",  { "## ", "##*", "## " } },
+        { L"vhr", { " ##", "*##", " ##" } }, { L"mc",  { "   ", " # ", " * " } }, { L"mr",  { " # ", "#*#", " # " } },
+        { L"bl",  { "   ", " * ", "#  " } }, { L"br",  { "   ", " * ", "  #" } }, { L"tl",  { "#  ", " * ", "   " } },
+        { L"tr",  { "  #", " * ", "   " } }, { L"bt",  { " * ", " # ", "# #" } }, { L"tt",  { "# #", " # ", " * " } },
+        { L"bts", { "   ", "#*#", " # " } }, { L"tts", { " # ", "#*#", "   " } }, { L"bo",  { "###", "#*#", "###" } },
+        { L"gra", { "#*#", " # ", " # " } }, { L"gru", { " # ", " # ", "#*#" } },
+    };
+}
+
+const char* BannerPatternRecipe::getCraftRow(int patternIndex, int row)
+{
+    if (patternIndex < 0 || patternIndex >= PATTERN_COUNT || row < 0 || row > 2) return nullptr;
+    for (const CraftRows& entry : s_craftRows)
+    {
+        if (wcscmp(entry.id, PATTERNS[patternIndex].id) == 0) return entry.rows[row];
+    }
+    return nullptr;
+}
+
+int BannerPatternRecipe::getCraftDyeCount(int patternIndex)
+{
+    if (patternIndex < 0 || patternIndex >= PATTERN_COUNT) return 0;
+    if (PATTERNS[patternIndex].specialItemId != 0) return 1;
+    int count = 0;
+    for (int row = 0; row < 3; row++)
+    {
+        const char* line = getCraftRow(patternIndex, row);
+        if (line == nullptr) return 0;
+        for (int col = 0; col < 3; col++) if (line[col] == '#') count++;
+    }
+    return count;
 }

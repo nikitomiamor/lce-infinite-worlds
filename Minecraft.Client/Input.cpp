@@ -100,13 +100,13 @@ void Input::tick(LocalPlayer *player)
 		{
 			if (!player->abilities.flying)
 			{
-				sneaking = g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_SNEAK);
+				sneaking = g_KBMInput.IsBindDown(KeyboardMouseInput::KB_SNEAK);
 			}
 		}
 
 		// Ctrl + forward = sprint (hold to sprint, including while flying)
 		{
-			bool ctrlHeld = g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_SPRINT);
+			bool ctrlHeld = g_KBMInput.IsBindDown(KeyboardMouseInput::KB_SPRINT);
 			bool movingForward = (kbYA > 0.0f);
 
 			if (ctrlHeld && movingForward)
@@ -122,6 +122,16 @@ void Input::tick(LocalPlayer *player)
 	else if (iPad == 0)
 	{
 		sprinting = false;
+	}
+
+	if (iPad != 0)
+	{
+		sprinting = false;
+	}
+
+	if (controllerYA > 0.0f && InputManager.ButtonDown(iPad, MINECRAFT_ACTION_SPRINT))
+	{
+		sprinting = true;
 	}
 #endif
 
@@ -188,7 +198,7 @@ void Input::tick(LocalPlayer *player)
 	unsigned int jump = InputManager.GetValue(iPad, MINECRAFT_ACTION_JUMP);
 	bool kbJump = false;
 #ifdef _WINDOWS64
-	kbJump = (iPad == 0) && g_KBMInput.IsMouseGrabbed() && g_KBMInput.IsKBMActive() && g_KBMInput.IsKeyDown(KeyboardMouseInput::KEY_JUMP);
+	kbJump = (iPad == 0) && g_KBMInput.IsMouseGrabbed() && g_KBMInput.IsKBMActive() && g_KBMInput.IsBindDown(KeyboardMouseInput::KB_JUMP);
 #endif
 	if( (jump > 0 || kbJump) && pMinecraft->localgameModes[iPad]->isInputAllowed(MINECRAFT_ACTION_JUMP) )
 		jumping = true;

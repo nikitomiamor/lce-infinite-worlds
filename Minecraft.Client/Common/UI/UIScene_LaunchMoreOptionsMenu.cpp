@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "UI.h"
 #include "UIScene_LaunchMoreOptionsMenu.h"
+#include "SuperflatData.h"
 
 #define GAME_CREATE_ONLINE_TIMER_ID 0
 #define GAME_CREATE_ONLINE_TIMER_TIME 100
@@ -96,6 +97,13 @@ UIScene_LaunchMoreOptionsMenu::UIScene_LaunchMoreOptionsMenu(int iPad, void *ini
 	m_checkboxes[eLaunchCheckbox_Structures].init(app.GetString(IDS_GENERATE_STRUCTURES),eLaunchCheckbox_Structures,m_params->bStructures);
 	m_checkboxes[eLaunchCheckbox_FlatWorld].init(app.GetString(IDS_SUPERFLAT_WORLD),eLaunchCheckbox_FlatWorld,m_params->bFlatWorld);
 	m_checkboxes[eLaunchCheckbox_BonusChest].init(app.GetString(IDS_BONUS_CHEST),eLaunchCheckbox_BonusChest,m_params->bBonusChest);
+#ifdef _WINDOWS64
+	if (m_params->bGenerateOptions)
+	{
+		m_buttonCustomiseSuperflat.init(L"Customize Superflat", eControl_CustomiseSuperflat);
+	}
+	m_iCustomiseEnabled = -1;
+#endif
 
 	m_checkboxes[eLaunchCheckbox_KeepInventory].init(app.GetString(IDS_KEEP_INVENTORY), eLaunchCheckbox_KeepInventory, m_params->bKeepInventory);
 	m_checkboxes[eLaunchCheckbox_MobSpawning].init(app.GetString(IDS_MOB_SPAWNING), eLaunchCheckbox_MobSpawning, m_params->bDoMobSpawning);
@@ -195,6 +203,15 @@ void UIScene_LaunchMoreOptionsMenu::updateTooltips()
 	ui.SetTooltips( DEFAULT_XUI_MENU_USER, IDS_TOOLTIPS_SELECT, IDS_TOOLTIPS_BACK, -1, -1, -1, -1, lb, changeTabTooltip);
 }
 
+void UIScene_LaunchMoreOptionsMenu::openSuperflatCustomise()
+{
+#ifdef _WINDOWS64
+	if (!m_params->bGenerateOptions || !m_params->bFlatWorld) return;
+	ui.PlayUISFX(eSFX_Press);
+	ui.NavigateToScene(m_iPad, eUIScene_SuperflatMenu, m_params);
+#endif
+}
+
 void UIScene_LaunchMoreOptionsMenu::updateComponents()
 {
 	m_parentLayer->showComponent(m_iPad,eUIComponent_Panorama,true);
@@ -213,6 +230,22 @@ wstring UIScene_LaunchMoreOptionsMenu::getMoviePath()
 void UIScene_LaunchMoreOptionsMenu::tick()
 {
 	UIScene::tick();
+
+#ifdef _WINDOWS64
+	if (m_params->bGenerateOptions)
+	{
+		int enabled = m_params->bFlatWorld ? 1 : 0;
+		if (enabled != m_iCustomiseEnabled)
+		{
+			m_iCustomiseEnabled = enabled;
+			IggyDataValue result;
+			IggyDataValue value[1];
+			value[0].type = IGGY_DATATYPE_boolean;
+			value[0].boolval = enabled != 0;
+			IggyPlayerCallMethodRS(getMovie(), &result, IggyPlayerRootPath(getMovie()), m_funcSetCustomiseEnabled, 1, value);
+		}
+	}
+#endif
 
 	bool bMultiplayerAllowed = ProfileManager.IsSignedInLive(m_params->iPad) && ProfileManager.AllowedToPlayMultiplayer(m_params->iPad);
 
@@ -478,8 +511,23 @@ void UIScene_LaunchMoreOptionsMenu::handleCheckboxToggled(F64 controlId, bool se
 void UIScene_LaunchMoreOptionsMenu::handleFocusChange(F64 controlId, F64 childId)
 {
 	int stringId = 0;
+	wstring customText;
 	switch(static_cast<int>(controlId))
 	{
+#ifdef _WINDOWS64
+	case eControl_CustomiseSuperflat:
+		{
+			customText = L"Customise the layers, biome and structures of your Superflat world.";
+			if (m_params->bFlatWorld)
+			{
+				FlatGeneratorInfo info = m_params->superflatOptions.empty() ? FlatGeneratorInfo::getDefault() : FlatGeneratorInfo::fromValue(m_params->superflatOptions);
+				customText += L"\n\n" + SuperflatData::Describe(info);
+			}
+			for (size_t pos = customText.find(L'\n'); pos != wstring::npos; pos = customText.find(L'\n', pos))
+				customText.replace(pos, 1, L"<br />");
+		}
+		break;
+#endif
 	case eLaunchCheckbox_Online:
 		stringId = IDS_GAMEOPTION_ONLINE;
 		break;
@@ -559,7 +607,7 @@ void UIScene_LaunchMoreOptionsMenu::handleFocusChange(F64 controlId, F64 childId
 #endif
 	};
 
-	wstring wsText=app.GetString(stringId);	
+	wstring wsText = customText.empty() ? wstring(app.GetString(stringId)) : customText;
 	EHTMLFontSize size = eHTMLSize_Normal;
 	if(!RenderManager.IsHiDef() && !RenderManager.IsWidescreen())
 	{
@@ -650,6 +698,9 @@ void UIScene_LaunchMoreOptionsMenu::handlePress(F64 controlId, F64 childId)
 
 	switch(static_cast<int>(controlId))
 	{
+	case eControl_CustomiseSuperflat:
+		openSuperflatCustomise();
+		break;
 	case eControl_EditSeed:
 		{
 #ifdef _WINDOWS64

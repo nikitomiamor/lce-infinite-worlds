@@ -81,15 +81,15 @@ bool BonusChestFeature::place(Level *level, Random *random, int x, int y, int z,
 				{
 					level->setTileAndData(x2 - 1, y2, z2, Tile::torch_Id, 0, Tile::UPDATE_CLIENTS);
 				}
-				if (level->isEmptyTile(x2 + 1, y2, z2) && level->isTopSolidBlocking(x2 - 1, y2 - 1, z2))
+				if (level->isEmptyTile(x2 + 1, y2, z2) && level->isTopSolidBlocking(x2 + 1, y2 - 1, z2))
 				{
 					level->setTileAndData(x2 + 1, y2, z2, Tile::torch_Id, 0, Tile::UPDATE_CLIENTS);
 				}
-				if (level->isEmptyTile(x2, y2, z2 - 1) && level->isTopSolidBlocking(x2 - 1, y2 - 1, z2))
+				if (level->isEmptyTile(x2, y2, z2 - 1) && level->isTopSolidBlocking(x2, y2 - 1, z2 - 1))
 				{
 					level->setTileAndData(x2, y2, z2 - 1, Tile::torch_Id, 0, Tile::UPDATE_CLIENTS);
 				}
-				if (level->isEmptyTile(x2, y2, z2 + 1) && level->isTopSolidBlocking(x2 - 1, y2 - 1, z2))
+				if (level->isEmptyTile(x2, y2, z2 + 1) && level->isTopSolidBlocking(x2, y2 - 1, z2 + 1))
 				{
 					level->setTileAndData(x2, y2, z2 + 1, Tile::torch_Id, 0, Tile::UPDATE_CLIENTS);
 				}

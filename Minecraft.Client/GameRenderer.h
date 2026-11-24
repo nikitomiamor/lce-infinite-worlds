@@ -61,13 +61,14 @@ private:
 	float fovOffsetO;
 
     // roll modification
-    float cameraRoll;
-    float cameraRollO;
+    float cameraRoll[4];
+    float cameraRollO[4];
 
-	float m_yBob;
-	float m_yBobO;
+	float m_yBob[4];
+	float m_yBobO[4];
 
-	float m_elytaCamShift;
+	float m_elytaCamShift[4];
+	int camIdx();
 
 
 

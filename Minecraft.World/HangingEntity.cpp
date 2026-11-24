@@ -372,6 +372,12 @@ void HangingEntity::readAdditionalSaveData(CompoundTag *tag)
 
 	if (hasDir)
 	{
+		if (placedByTutorial && dir >= 0 && dir < 4)
+		{
+			xTile -= Direction::STEP_X[dir];
+			zTile -= Direction::STEP_Z[dir];
+			placedByTutorial = false;
+		}
 		setDir(dir);
 	}
 }

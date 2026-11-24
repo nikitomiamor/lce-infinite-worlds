@@ -16,6 +16,7 @@ private:
 
 	void updateEffectsDisplay();
 	void SetClassicCrafting(bool m_bIsClassicCrafting);
+	void positionOffhandSlot();
 
 public:
 	UIScene_InventoryMenu(int iPad, void* initData, UILayer* parentLayer);
@@ -23,7 +24,7 @@ public:
 	virtual EUIScene getSceneType() { return eUIScene_InventoryMenu; }
 
 protected:
-	UIControl_SlotList m_slotListArmor, m_slotListCrafting, m_slotListResult;
+	UIControl_SlotList m_slotListArmor, m_slotListCrafting, m_slotListResult, m_slotListOffhand;
 	UIControl_MinecraftPlayer m_playerPreview;
 	UIControl_Label m_labelCrafting;
 
@@ -32,6 +33,7 @@ protected:
 	UI_BEGIN_MAP_ELEMENTS_AND_NAMES(UIScene_AbstractContainerMenu)
 		UI_BEGIN_MAP_CHILD_ELEMENTS(m_controlMainPanel)
 		UI_MAP_ELEMENT(m_slotListArmor, "armorList")
+		UI_MAP_ELEMENT(m_slotListOffhand, "offhandList")
 		UI_MAP_ELEMENT(m_playerPreview, "iggy_player")
 		UI_MAP_ELEMENT(m_slotListCrafting, "craftingList")
 		UI_MAP_ELEMENT(m_slotListResult, "Result")

@@ -45,9 +45,10 @@ void StrongholdFeature::_init()
 {
 	distance = 32;
 	spread = 3;
+	strongholdPos_length = 1;
 
 	// 4J added initialisers
-	for (int i = 0; i < strongholdPos_length; i++)
+	for (int i = 0; i < strongholdPos_max; i++)
 	{
 		strongholdPos[i] = nullptr;
 	}
@@ -71,9 +72,9 @@ StrongholdFeature::StrongholdFeature(unordered_map<wstring, wstring> options)
 		}
 		else if (option.first.compare(OPTION_COUNT) == 0)
 		{
-			// 4J-JEV: Removed, we only have the one stronghold.
-			//strongholdPos = new ChunkPos[ Mth::getInt(it->second, strongholdPos_length, 1) ];
-			assert(false);
+			strongholdPos_length = Mth::getInt(option.second, strongholdPos_length, 1);
+			if (strongholdPos_length > strongholdPos_max)
+				strongholdPos_length = strongholdPos_max;
 		}
 		else if (option.first.compare(OPTION_SPREAD) == 0)
 		{
@@ -84,7 +85,7 @@ StrongholdFeature::StrongholdFeature(unordered_map<wstring, wstring> options)
 
 StrongholdFeature::~StrongholdFeature()
 {
-	for (int i = 0; i < strongholdPos_length; i++)
+	for (int i = 0; i < strongholdPos_max; i++)
 	{
 		delete strongholdPos[i];
 	}

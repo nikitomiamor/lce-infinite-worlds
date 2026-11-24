@@ -33,6 +33,8 @@ public:
     static vector<const wchar_t*> getBannerPatternIds(shared_ptr<ItemInstance> banner);
     static vector<char> getBannerPatternIndexs(shared_ptr<ItemInstance> banner);
     static vector<char> getBannerColorIndexs(shared_ptr<ItemInstance> banner);
+    static const char* getCraftRow(int patternIndex, int row);
+    static int getCraftDyeCount(int patternIndex);
 
 private:
     const wchar_t*      matchPattern(shared_ptr<CraftingContainer> craftSlots, int& outDyeColor);

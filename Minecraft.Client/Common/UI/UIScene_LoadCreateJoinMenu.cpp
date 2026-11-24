@@ -4655,12 +4655,9 @@ void UIScene_LoadCreateJoinMenu::RebuildJoinGamesListVisual(bool syncFocus)
 
 #ifdef _WINDOWS64
 
-    m_buttonListGames.addItem(wstring(L"Add Server"));
-    TrySetButtonListIcon(
-        m_buttonListGames,
-        m_buttonListGames.getItemCount() - 1,
-        L"lceheadwer.png",
-        L"lceheadwer");
+    TrySetButtonListIcon(m_buttonListGames, -1, L"lceheadwer.png", L"lceheadwer");
+    TrySetButtonListIcon(m_buttonListGames, -1, L"CreateWorldIcon.png", L"CreateWorldIcon");
+    m_buttonListGames.addItem(wstring(L"Add Server"), wstring(L"lceheadwer"), wstring(L"CreateWorldIcon"));
     RefreshServerListHtmlPatch();
 #endif
 
@@ -8952,36 +8949,27 @@ int UIScene_LoadCreateJoinMenu::CopySaveErrorDialogFinishedCallback(void *pParam
 
 
 void UIScene_LoadCreateJoinMenu::BeginAddServer()
-
 {
-
-    m_addServerPhase = eAddServer_IP;
-
-    m_addServerIP.clear();
-
-    m_addServerPort.clear();
-
-
-
-    UIKeyboardInitData kbData;
-
-    kbData.title       = L"Server Address";
-
-    kbData.defaultText = L"";
-
-    kbData.maxChars    = 128;
-
-    kbData.callback    = &UIScene_LoadCreateJoinMenu::AddServerKeyboardCallback;
-
-    kbData.lpParam     = this;
-
-    kbData.pcMode      = g_KBMInput.IsKBMActive();
-
-    ui.NavigateToScene(m_iPad, eUIScene_Keyboard, &kbData);
-
+    m_addServerPhase = eAddServer_Idle;
+    m_editServerData = EditServerInitData();
+    m_editServerData.name = L"Minecraft Server";
+    m_editServerData.address = L"";
+    m_editServerData.callback = &UIScene_LoadCreateJoinMenu::AddServerDoneCallback;
+    m_editServerData.lpParam = this;
+    ui.NavigateToScene(m_iPad, eUIScene_EditServerMenu, &m_editServerData);
 }
 
-
+int UIScene_LoadCreateJoinMenu::AddServerDoneCallback(LPVOID lpParam, bool confirmed, const wstring &name, const wstring &ip, const wstring &port)
+{
+    UIScene_LoadCreateJoinMenu *pClass = static_cast<UIScene_LoadCreateJoinMenu*>(lpParam);
+    pClass->m_bIgnoreInput = false;
+    if (confirmed && !ip.empty())
+    {
+        pClass->AppendServerToFile(ip, port, name);
+        g_NetworkManager.ForceFriendsSessionRefresh();
+    }
+    return 0;
+}
 
 int UIScene_LoadCreateJoinMenu::AddServerKeyboardCallback(LPVOID lpParam, bool bRes)
 

@@ -238,22 +238,73 @@ void IUIScene_CreativeMenu::staticCtor()
 		ITEM(Tile::purpur_stairs_Id)
 
 		ITEM(Tile::hardened_clay_Id)
-		ITEM_AUX(Tile::stained_hardened_clay_Id,14)	// Red
-		ITEM_AUX(Tile::stained_hardened_clay_Id,1)	// Orange
-		ITEM_AUX(Tile::stained_hardened_clay_Id,4)	// Yellow
-		ITEM_AUX(Tile::stained_hardened_clay_Id,5)	// Lime
+		ITEM_AUX(Tile::stained_hardened_clay_Id,15)	// Black
+		ITEM_AUX(Tile::stained_hardened_clay_Id,11)	// Blue
 		ITEM_AUX(Tile::stained_hardened_clay_Id,3)	// Light Blue
 		ITEM_AUX(Tile::stained_hardened_clay_Id,9)	// Cyan
-		ITEM_AUX(Tile::stained_hardened_clay_Id,11)	// Blue
-		ITEM_AUX(Tile::stained_hardened_clay_Id,10)	// Purple
-		ITEM_AUX(Tile::stained_hardened_clay_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_hardened_clay_Id,13)	// Green
+		ITEM_AUX(Tile::stained_hardened_clay_Id,5)	// Lime
 		ITEM_AUX(Tile::stained_hardened_clay_Id,6)	// Pink
+		ITEM_AUX(Tile::stained_hardened_clay_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_hardened_clay_Id,10)	// Purple
+		ITEM_AUX(Tile::stained_hardened_clay_Id,14)	// Red
+		ITEM_AUX(Tile::stained_hardened_clay_Id,12)	// Brown
+		ITEM_AUX(Tile::stained_hardened_clay_Id,1)	// Orange
+		ITEM_AUX(Tile::stained_hardened_clay_Id,4)	// Yellow
 		ITEM_AUX(Tile::stained_hardened_clay_Id,0)	// White
 		ITEM_AUX(Tile::stained_hardened_clay_Id,8)	// Light Gray
 		ITEM_AUX(Tile::stained_hardened_clay_Id,7)	// Gray
-		ITEM_AUX(Tile::stained_hardened_clay_Id,15)	// Black
-		ITEM_AUX(Tile::stained_hardened_clay_Id,13)	// Green
-		ITEM_AUX(Tile::stained_hardened_clay_Id,12)	// Brown
+
+		ITEM(Tile::black_glazed_terracotta_Id)
+		ITEM(Tile::blue_glazed_terracotta_Id)
+		ITEM(Tile::light_blue_glazed_terracotta_Id)
+		ITEM(Tile::cyan_glazed_terracotta_Id)
+		ITEM(Tile::green_glazed_terracotta_Id)
+		ITEM(Tile::lime_glazed_terracotta_Id)
+		ITEM(Tile::pink_glazed_terracotta_Id)
+		ITEM(Tile::magenta_glazed_terracotta_Id)
+		ITEM(Tile::purple_glazed_terracotta_Id)
+		ITEM(Tile::red_glazed_terracotta_Id)
+		ITEM(Tile::brown_glazed_terracotta_Id)
+		ITEM(Tile::orange_glazed_terracotta_Id)
+		ITEM(Tile::yellow_glazed_terracotta_Id)
+		ITEM(Tile::white_glazed_terracotta_Id)
+		ITEM(Tile::silver_glazed_terracotta_Id)
+		ITEM(Tile::gray_glazed_terracotta_Id)
+
+		ITEM_AUX(Tile::concrete_Id,15)
+		ITEM_AUX(Tile::concrete_Id,11)
+		ITEM_AUX(Tile::concrete_Id,3)
+		ITEM_AUX(Tile::concrete_Id,9)
+		ITEM_AUX(Tile::concrete_Id,13)
+		ITEM_AUX(Tile::concrete_Id,5)
+		ITEM_AUX(Tile::concrete_Id,6)
+		ITEM_AUX(Tile::concrete_Id,2)
+		ITEM_AUX(Tile::concrete_Id,10)
+		ITEM_AUX(Tile::concrete_Id,14)
+		ITEM_AUX(Tile::concrete_Id,12)
+		ITEM_AUX(Tile::concrete_Id,1)
+		ITEM_AUX(Tile::concrete_Id,4)
+		ITEM_AUX(Tile::concrete_Id,0)
+		ITEM_AUX(Tile::concrete_Id,8)
+		ITEM_AUX(Tile::concrete_Id,7)
+
+		ITEM_AUX(Tile::concrete_powder_Id,15)
+		ITEM_AUX(Tile::concrete_powder_Id,11)
+		ITEM_AUX(Tile::concrete_powder_Id,3)
+		ITEM_AUX(Tile::concrete_powder_Id,9)
+		ITEM_AUX(Tile::concrete_powder_Id,13)
+		ITEM_AUX(Tile::concrete_powder_Id,5)
+		ITEM_AUX(Tile::concrete_powder_Id,6)
+		ITEM_AUX(Tile::concrete_powder_Id,2)
+		ITEM_AUX(Tile::concrete_powder_Id,10)
+		ITEM_AUX(Tile::concrete_powder_Id,14)
+		ITEM_AUX(Tile::concrete_powder_Id,12)
+		ITEM_AUX(Tile::concrete_powder_Id,1)
+		ITEM_AUX(Tile::concrete_powder_Id,4)
+		ITEM_AUX(Tile::concrete_powder_Id,0)
+		ITEM_AUX(Tile::concrete_powder_Id,8)
+		ITEM_AUX(Tile::concrete_powder_Id,7)
 
 	// Decoration
 	DEF(eCreativeInventory_Decoration)
@@ -320,87 +371,93 @@ void IUIScene_CreativeMenu::staticCtor()
 		ITEM(Tile::chorus_flower_Id)
 		ITEM(Tile::chorus_plant_Id)
 		ITEM(Tile::end_rod_Id)
-		ITEM_AUX(Tile::standing_banner_Id, 14)	// Red
-		ITEM_AUX(Tile::standing_banner_Id, 1)	// Orange
-		ITEM_AUX(Tile::standing_banner_Id, 4)	// Yellow
-		ITEM_AUX(Tile::standing_banner_Id, 5)	// Green
-		ITEM_AUX(Tile::standing_banner_Id, 3)	// Light Blue
-		ITEM_AUX(Tile::standing_banner_Id, 9)	// Cyan
-		ITEM_AUX(Tile::standing_banner_Id, 11)	// Blue
-		ITEM_AUX(Tile::standing_banner_Id, 10)	// Purple
-		ITEM_AUX(Tile::standing_banner_Id, 2)	// Magenta
-		ITEM_AUX(Tile::standing_banner_Id, 6)	// Pink
-		ITEM_AUX(Tile::standing_banner_Id, 0)	// White
-		ITEM_AUX(Tile::standing_banner_Id, 7)	// Dark Grey
-		ITEM_AUX(Tile::standing_banner_Id, 8)	// Light Grey
-		ITEM_AUX(Tile::standing_banner_Id, 15)	// Black
-		ITEM_AUX(Tile::wool_Id,14)	// Red
-		ITEM_AUX(Tile::wool_Id,1)	// Orange
-		ITEM_AUX(Tile::wool_Id,4)	// Yellow
-		ITEM_AUX(Tile::wool_Id,5)	// Lime
+		ITEM_AUX(Tile::standing_banner_Id, 14)
+		ITEM_AUX(Tile::standing_banner_Id, 1)
+		ITEM_AUX(Tile::standing_banner_Id, 4)
+		ITEM_AUX(Tile::standing_banner_Id, 5)
+		ITEM_AUX(Tile::standing_banner_Id, 3)
+		ITEM_AUX(Tile::standing_banner_Id, 9)
+		ITEM_AUX(Tile::standing_banner_Id, 11)
+		ITEM_AUX(Tile::standing_banner_Id, 10)
+		ITEM_AUX(Tile::standing_banner_Id, 2)
+		ITEM_AUX(Tile::standing_banner_Id, 6)
+		ITEM_AUX(Tile::standing_banner_Id, 0)
+		ITEM_AUX(Tile::standing_banner_Id, 7)
+		ITEM_AUX(Tile::standing_banner_Id, 8)
+		ITEM_AUX(Tile::standing_banner_Id, 15)
+		ITEM_AUX(Tile::standing_banner_Id, 13)
+		ITEM_AUX(Tile::standing_banner_Id, 12)
+		ITEM_AUX(Tile::wool_Id,15)	// Black
+		ITEM_AUX(Tile::wool_Id,11)	// Blue
 		ITEM_AUX(Tile::wool_Id,3)	// Light Blue
 		ITEM_AUX(Tile::wool_Id,9)	// Cyan
-		ITEM_AUX(Tile::wool_Id,11)	// Blue
-		ITEM_AUX(Tile::wool_Id,10)	// Purple
-		ITEM_AUX(Tile::wool_Id,2)	// Magenta
+		ITEM_AUX(Tile::wool_Id,13)	// Green
+		ITEM_AUX(Tile::wool_Id,5)	// Lime
 		ITEM_AUX(Tile::wool_Id,6)	// Pink
+		ITEM_AUX(Tile::wool_Id,2)	// Magenta
+		ITEM_AUX(Tile::wool_Id,10)	// Purple
+		ITEM_AUX(Tile::wool_Id,14)	// Red
+		ITEM_AUX(Tile::wool_Id,12)	// Brown
+		ITEM_AUX(Tile::wool_Id,1)	// Orange
+		ITEM_AUX(Tile::wool_Id,4)	// Yellow
 		ITEM_AUX(Tile::wool_Id,0)	// White
 		ITEM_AUX(Tile::wool_Id,8)	// Light Gray
 		ITEM_AUX(Tile::wool_Id,7)	// Gray
-		ITEM_AUX(Tile::wool_Id,15)	// Black
-		ITEM_AUX(Tile::wool_Id,13)	// Green
-		ITEM_AUX(Tile::wool_Id,12)	// Brown
 
-		ITEM_AUX(Tile::carpet_Id,14)	// Red
-		ITEM_AUX(Tile::carpet_Id,1)	// Orange
-		ITEM_AUX(Tile::carpet_Id,4)	// Yellow
-		ITEM_AUX(Tile::carpet_Id,5)	// Lime
+		ITEM_AUX(Tile::carpet_Id,15)	// Black
+		ITEM_AUX(Tile::carpet_Id,11)	// Blue
 		ITEM_AUX(Tile::carpet_Id,3)	// Light Blue
 		ITEM_AUX(Tile::carpet_Id,9)	// Cyan
-		ITEM_AUX(Tile::carpet_Id,11)	// Blue
-		ITEM_AUX(Tile::carpet_Id,10)	// Purple
-		ITEM_AUX(Tile::carpet_Id,2)	// Magenta
+		ITEM_AUX(Tile::carpet_Id,13)	// Green
+		ITEM_AUX(Tile::carpet_Id,5)	// Lime
 		ITEM_AUX(Tile::carpet_Id,6)	// Pink
+		ITEM_AUX(Tile::carpet_Id,2)	// Magenta
+		ITEM_AUX(Tile::carpet_Id,10)	// Purple
+		ITEM_AUX(Tile::carpet_Id,14)	// Red
+		ITEM_AUX(Tile::carpet_Id,12)	// Brown
+		ITEM_AUX(Tile::carpet_Id,1)	// Orange
+		ITEM_AUX(Tile::carpet_Id,4)	// Yellow
 		ITEM_AUX(Tile::carpet_Id,0)	// White
 		ITEM_AUX(Tile::carpet_Id,8)	// Light Gray
 		ITEM_AUX(Tile::carpet_Id,7)	// Gray
-		ITEM_AUX(Tile::carpet_Id,15)	// Black
-		ITEM_AUX(Tile::carpet_Id,13)	// Green
-		ITEM_AUX(Tile::carpet_Id,12)	// Brown
 
-		ITEM_AUX(Tile::stained_glass_Id,14)	// Red
-		ITEM_AUX(Tile::stained_glass_Id,1)	// Orange
-		ITEM_AUX(Tile::stained_glass_Id,4)	// Yellow
-		ITEM_AUX(Tile::stained_glass_Id,5)	// Lime
+		ITEM_AUX(Tile::stained_glass_Id,15)	// Black
+		ITEM_AUX(Tile::stained_glass_Id,11)	// Blue
 		ITEM_AUX(Tile::stained_glass_Id,3)	// Light Blue
 		ITEM_AUX(Tile::stained_glass_Id,9)	// Cyan
-		ITEM_AUX(Tile::stained_glass_Id,11)	// Blue
-		ITEM_AUX(Tile::stained_glass_Id,10)	// Purple
-		ITEM_AUX(Tile::stained_glass_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_glass_Id,13)	// Green
+		ITEM_AUX(Tile::stained_glass_Id,5)	// Lime
 		ITEM_AUX(Tile::stained_glass_Id,6)	// Pink
+		ITEM_AUX(Tile::stained_glass_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_glass_Id,10)	// Purple
+		ITEM_AUX(Tile::stained_glass_Id,14)	// Red
+		ITEM_AUX(Tile::stained_glass_Id,12)	// Brown
+		ITEM_AUX(Tile::stained_glass_Id,1)	// Orange
+		ITEM_AUX(Tile::stained_glass_Id,4)	// Yellow
 		ITEM_AUX(Tile::stained_glass_Id,0)	// White
 		ITEM_AUX(Tile::stained_glass_Id,8)	// Light Gray
 		ITEM_AUX(Tile::stained_glass_Id,7)	// Gray
-		ITEM_AUX(Tile::stained_glass_Id,15)	// Black
-		ITEM_AUX(Tile::stained_glass_Id,13)	// Green
-		ITEM_AUX(Tile::stained_glass_Id,12)	// Brown
 
-		ITEM_AUX(Tile::stained_glass_pane_Id,14)	// Red
-		ITEM_AUX(Tile::stained_glass_pane_Id,1)	// Orange
-		ITEM_AUX(Tile::stained_glass_pane_Id,4)	// Yellow
-		ITEM_AUX(Tile::stained_glass_pane_Id,5)	// Lime
+		ITEM_AUX(Tile::stained_glass_pane_Id,15)	// Black
+		ITEM_AUX(Tile::stained_glass_pane_Id,11)	// Blue
 		ITEM_AUX(Tile::stained_glass_pane_Id,3)	// Light Blue
 		ITEM_AUX(Tile::stained_glass_pane_Id,9)	// Cyan
-		ITEM_AUX(Tile::stained_glass_pane_Id,11)	// Blue
-		ITEM_AUX(Tile::stained_glass_pane_Id,10)	// Purple
-		ITEM_AUX(Tile::stained_glass_pane_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_glass_pane_Id,13)	// Green
+		ITEM_AUX(Tile::stained_glass_pane_Id,5)	// Lime
 		ITEM_AUX(Tile::stained_glass_pane_Id,6)	// Pink
+		ITEM_AUX(Tile::stained_glass_pane_Id,2)	// Magenta
+		ITEM_AUX(Tile::stained_glass_pane_Id,10)	// Purple
+		ITEM_AUX(Tile::stained_glass_pane_Id,14)	// Red
+		ITEM_AUX(Tile::stained_glass_pane_Id,12)	// Brown
+		ITEM_AUX(Tile::stained_glass_pane_Id,1)	// Orange
+		ITEM_AUX(Tile::stained_glass_pane_Id,4)	// Yellow
 		ITEM_AUX(Tile::stained_glass_pane_Id,0)	// White
 		ITEM_AUX(Tile::stained_glass_pane_Id,8)	// Light Gray
 		ITEM_AUX(Tile::stained_glass_pane_Id,7)	// Gray
-		ITEM_AUX(Tile::stained_glass_pane_Id,15)	// Black
-		ITEM_AUX(Tile::stained_glass_pane_Id,13)	// Green
-		ITEM_AUX(Tile::stained_glass_pane_Id,12)	// Brown
+		ITEM_AUX(Tile::red_mushroom_block_Id,14)
+		ITEM_AUX(Tile::brown_mushroom_block_Id,14)
+		ITEM_AUX(Tile::brown_mushroom_block_Id,0)
+		ITEM_AUX(Tile::brown_mushroom_block_Id,10)
 
 
 #ifndef _CONTENT_PACKAGE
@@ -476,6 +533,22 @@ void IUIScene_CreativeMenu::staticCtor()
 	DEF(eCreativeInventory_Misc)
 		ITEM(Tile::chest_Id)
 		ITEM(Tile::ender_chest_Id)
+		ITEM(Tile::black_shulker_box_Id)
+		ITEM(Tile::blue_shulker_box_Id)
+		ITEM(Tile::light_blue_shulker_box_Id)
+		ITEM(Tile::cyan_shulker_box_Id)
+		ITEM(Tile::green_shulker_box_Id)
+		ITEM(Tile::lime_shulker_box_Id)
+		ITEM(Tile::pink_shulker_box_Id)
+		ITEM(Tile::magenta_shulker_box_Id)
+		ITEM(Tile::purple_shulker_box_Id)
+		ITEM(Tile::red_shulker_box_Id)
+		ITEM(Tile::brown_shulker_box_Id)
+		ITEM(Tile::orange_shulker_box_Id)
+		ITEM(Tile::yellow_shulker_box_Id)
+		ITEM(Tile::white_shulker_box_Id)
+		ITEM(Tile::silver_shulker_box_Id)
+		ITEM(Tile::gray_shulker_box_Id)
 		ITEM(Tile::crafting_table_Id)
 		ITEM(Tile::furnace_Id)
 		ITEM(Item::brewing_stand_Id)
@@ -774,6 +847,8 @@ void IUIScene_CreativeMenu::staticCtor()
 		ITEM(Item::slime_ball_Id)
 		ITEM(Item::blaze_rod_Id)
 		ITEM(Item::gold_nugget_Id)
+		ITEM(Item::iron_nugget_Id)
+		ITEM(Item::shulker_shell_Id)
 		ITEM(Item::netherwart_seeds_Id)
 		ITEM(Item::chorus_fruit_popped_Id)
 		ITEM_AUX(Item::dye_Id,1)		// Red

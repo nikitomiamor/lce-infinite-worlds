@@ -102,7 +102,10 @@ int TheEndDimension::AREA_COUNT = 2;
 void TheEndDimension::setWorldSize(int overworldXZSize)
 {
 #ifdef _LARGE_WORLDS
-	AREA_COUNT = overworldXZSize >= LEVEL_WIDTH_LARGE ? AREA_MAX : 2;
+	if (overworldXZSize >= LEVEL_WIDTH_LARGE) AREA_COUNT = AREA_MAX;
+	else if (overworldXZSize >= LEVEL_WIDTH_MEDIUM) AREA_COUNT = 4;
+	else if (overworldXZSize >= LEVEL_WIDTH_SMALL) AREA_COUNT = 3;
+	else AREA_COUNT = 2;
 #else
 	AREA_COUNT = 2;
 #endif
@@ -138,7 +141,7 @@ bool TheEndDimension::isChunkInArea(int chunkX, int chunkZ)
 	int area = closestArea(chunkX, chunkZ);
 	int dx = chunkX - AREA_CHUNK_X[area];
 	int dz = chunkZ - AREA_CHUNK_Z[area];
-	return dx >= -AREA_HALF_CHUNKS && dx < AREA_HALF_CHUNKS && dz >= -AREA_HALF_CHUNKS && dz < AREA_HALF_CHUNKS;
+	return dx >= -AREA_HALF_CHUNKS - 1 && dx < AREA_HALF_CHUNKS && dz >= -AREA_HALF_CHUNKS - 1 && dz < AREA_HALF_CHUNKS;
 }
 
 bool TheEndDimension::isModernEnd() const

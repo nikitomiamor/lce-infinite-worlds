@@ -91,7 +91,11 @@ void UIScene_ReinstallMenu::handlePress(F64 controlId, F64 childId)
 		ui.NavigateToScene(m_iPad, eUIScene_HowToPlayMenu);
 		break;
 	case BUTTON_HAO_CONTROLS:
+#ifdef _WINDOWS64
+		ui.NavigateToScene(m_iPad, eUIScene_BindingsTypeMenu);
+#else
 		ui.NavigateToScene(m_iPad, eUIScene_ControlsMenu);
+#endif
 		break;
 	case BUTTON_HAO_SETTINGS:
 		ui.NavigateToScene(m_iPad, eUIScene_SettingsMenu);

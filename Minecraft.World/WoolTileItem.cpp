@@ -104,6 +104,46 @@ const unsigned int WoolTileItem::GLASS_PANE_COLOR_DESCS[] =
 	IDS_TILE_STAINED_GLASS_PANE_WHITE
 };
 
+const unsigned int WoolTileItem::CONCRETE_COLOR_DESCS[] = 
+{ 
+	IDS_TILE_CONCRETE_BLACK,
+	IDS_TILE_CONCRETE_RED,
+	IDS_TILE_CONCRETE_GREEN,
+	IDS_TILE_CONCRETE_BROWN,
+	IDS_TILE_CONCRETE_BLUE,
+	IDS_TILE_CONCRETE_PURPLE,
+	IDS_TILE_CONCRETE_CYAN,
+	IDS_TILE_CONCRETE_SILVER,
+	IDS_TILE_CONCRETE_GRAY,
+	IDS_TILE_CONCRETE_PINK,
+	IDS_TILE_CONCRETE_LIME,
+	IDS_TILE_CONCRETE_YELLOW,
+	IDS_TILE_CONCRETE_LIGHT_BLUE,
+	IDS_TILE_CONCRETE_MAGENTA,
+	IDS_TILE_CONCRETE_ORANGE,
+	IDS_TILE_CONCRETE_WHITE
+};
+
+const unsigned int WoolTileItem::CONCRETE_POWDER_COLOR_DESCS[] = 
+{ 
+	IDS_TILE_CONCRETE_POWDER_BLACK,
+	IDS_TILE_CONCRETE_POWDER_RED,
+	IDS_TILE_CONCRETE_POWDER_GREEN,
+	IDS_TILE_CONCRETE_POWDER_BROWN,
+	IDS_TILE_CONCRETE_POWDER_BLUE,
+	IDS_TILE_CONCRETE_POWDER_PURPLE,
+	IDS_TILE_CONCRETE_POWDER_CYAN,
+	IDS_TILE_CONCRETE_POWDER_SILVER,
+	IDS_TILE_CONCRETE_POWDER_GRAY,
+	IDS_TILE_CONCRETE_POWDER_PINK,
+	IDS_TILE_CONCRETE_POWDER_LIME,
+	IDS_TILE_CONCRETE_POWDER_YELLOW,
+	IDS_TILE_CONCRETE_POWDER_LIGHT_BLUE,
+	IDS_TILE_CONCRETE_POWDER_MAGENTA,
+	IDS_TILE_CONCRETE_POWDER_ORANGE,
+	IDS_TILE_CONCRETE_POWDER_WHITE
+};
+
 WoolTileItem::WoolTileItem(int id) : TileItem(id)
 {
 	setMaxDamage(0);
@@ -145,6 +185,10 @@ unsigned int WoolTileItem::getDescriptionId(shared_ptr<ItemInstance> instance)
 		return GLASS_PANE_COLOR_DESCS[ColoredTile::getTileDataForItemAuxValue(instance->getAuxValue())];
 	case Tile::stained_hardened_clay_Id:
 		return CLAY_COLOR_DESCS[ColoredTile::getTileDataForItemAuxValue(instance->getAuxValue())];
+	case Tile::concrete_Id:
+		return CONCRETE_COLOR_DESCS[ColoredTile::getTileDataForItemAuxValue(instance->getAuxValue())];
+	case Tile::concrete_powder_Id:
+		return CONCRETE_POWDER_COLOR_DESCS[ColoredTile::getTileDataForItemAuxValue(instance->getAuxValue())];
 	case Tile::carpet_Id:
 		return CARPET_COLOR_DESCS[ColoredTile::getTileDataForItemAuxValue(instance->getAuxValue())];
 	case Tile::wool_Id:

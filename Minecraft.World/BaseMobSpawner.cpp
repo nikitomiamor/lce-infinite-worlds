@@ -213,7 +213,7 @@ void BaseMobSpawner::delay()
 
 void BaseMobSpawner::load(CompoundTag *tag)
 {
-	entityId = tag->getString(L"EntityId");
+	entityId = EntityIO::getLegacyId(tag->getString(L"EntityId"));
 	spawnDelay = tag->getShort(L"Delay");
 
 	if (tag->contains(L"SpawnPotentials"))
@@ -350,6 +350,7 @@ BaseMobSpawner::SpawnData::SpawnData(CompoundTag *base) : WeighedRandomItem(base
 		tag = entityTag != nullptr ? static_cast<CompoundTag *>(entityTag->copy()) : nullptr;
 		_type = entityTag != nullptr ? entityTag->getString(L"id") : L"";
 	}
+	_type = EntityIO::getLegacyId(_type, tag);
 
 	if (_type.compare(L"Minecart") == 0)
 	{
@@ -384,6 +385,7 @@ BaseMobSpawner::SpawnData::SpawnData(CompoundTag *tag, wstring _type) : WeighedR
 	{
 		_type = tag->getString(L"id");
 	}
+	_type = EntityIO::getLegacyId(_type, tag);
 
 	if (_type.compare(L"Minecart") == 0)
 	{

@@ -35,7 +35,8 @@ FoodItem::FoodItem(int id, int nutrition, bool isMeat)
 
 shared_ptr<ItemInstance> FoodItem::useTimeDepleted(shared_ptr<ItemInstance> instance, Level *level, shared_ptr<Player> player)
 {
-	instance->count--;
+	if (!player->abilities.instabuild)
+		instance->count--;
 	player->getFoodData()->eat(this);
 	// 4J - new sound brought forward from 1.2.3
 	level->playEntitySound(player, eSoundType_RANDOM_BURP, 0.5f, level->random->nextFloat() * 0.1f + 0.9f);

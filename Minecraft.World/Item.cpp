@@ -273,6 +273,8 @@ Item* Item::prismarine_crystal = nullptr;
 Item* Item::prismarine_shard = nullptr;
 
 Item* Item::elytra = nullptr;
+Item* Item::shulker_shell = nullptr;
+Item* Item::iron_nugget = nullptr;
 Item* Item::chorus_fruit = nullptr;
 Item* Item::chorus_fruit_popped = nullptr;
 Item* Item::end_crystal = nullptr;
@@ -376,7 +378,7 @@ void Item::staticCtor()
 	Item::diamond = ( new Item(8) )													->setBaseItemTypeAndMaterial(eBaseItemType_treasure,	eMaterial_diamond)->setIconName(L"diamond")->setDescriptionId(IDS_ITEM_DIAMOND)->setUseDescriptionId(IDS_DESC_DIAMONDS);
 	Item::stick = ( new Item(24) )													->setBaseItemTypeAndMaterial(Item::eBaseItemType_stick, Item::eMaterial_wood)->setIconName(L"stick")->handEquipped()->setDescriptionId(IDS_ITEM_STICK)->setUseDescriptionId(IDS_DESC_STICK);
 	Item::mushroom_stew = ( new BowlFoodItem(26, 6) )								->setIconName(L"mushroom_stew")->setDescriptionId(IDS_ITEM_MUSHROOM_STEW)->setUseDescriptionId(IDS_DESC_MUSHROOMSTEW);
-	Item::rabbit_stew = ( new BowlFoodItem(157, 10) )								->setIconName(L"rabbit_stew")->setDescriptionId(IDS_ITEM_MUSHROOM_STEW)->setUseDescriptionId(IDS_DESC_MUSHROOMSTEW);
+	Item::rabbit_stew = ( new BowlFoodItem(157, 10) )								->setIconName(L"rabbit_stew")->setDescriptionId(IDS_ITEM_RABBIT_STEW)->setUseDescriptionId(IDS_DESC_RABBIT_STEW);
 
 	Item::string = ( new TilePlanterItem(31, Tile::tripWire) )						->setIconName(L"string")->setDescriptionId(IDS_ITEM_STRING)->setUseDescriptionId(IDS_DESC_STRING);
 	Item::feather = ( new Item(32) )												->setIconName(L"feather")->setDescriptionId(IDS_ITEM_FEATHER)->setUseDescriptionId(IDS_DESC_FEATHER);
@@ -405,7 +407,7 @@ void Item::staticCtor()
 	Item::redstone = ( new RedStoneItem(75) )							->setBaseItemTypeAndMaterial(eBaseItemType_treasure,	eMaterial_redstone)->setIconName(L"redstone")->setDescriptionId(IDS_ITEM_REDSTONE)->setUseDescriptionId(IDS_DESC_REDSTONE_DUST)->setPotionBrewingFormula(PotionBrewing::MOD_REDSTONE);
 	Item::snowball = ( new SnowballItem(76) )							->setIconName(L"snowball")->setDescriptionId(IDS_ITEM_SNOWBALL)->setUseDescriptionId(IDS_DESC_SNOWBALL);
 
-	Item::boat = ( new BoatItem(77) )									->setIconName(L"boat")->setDescriptionId(IDS_ITEM_BOAT)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::boat = ( new BoatItem(77) )->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)									->setIconName(L"boat")->setDescriptionId(IDS_ITEM_BOAT)->setUseDescriptionId(IDS_DESC_BOAT);
 
 	Item::leather = ( new Item(78) )									->setIconName(L"leather")->setDescriptionId(IDS_ITEM_LEATHER)->setUseDescriptionId(IDS_DESC_LEATHER)->setBaseItemTypeAndMaterial(Item::eBaseItemType_decoration,Item::eMaterial_cloth); 
 	Item::brick = ( new Item(80) )										->setIconName(L"brick")->setDescriptionId(IDS_ITEM_BRICK)->setUseDescriptionId(IDS_DESC_BRICK);
@@ -556,7 +558,9 @@ void Item::staticCtor()
 	Item::armor_stand = (new ArmorStandItem(160))							->setBaseItemTypeAndMaterial(eBaseItemType_HangingItem,eMaterial_cloth)->setIconName(L"armorStand")->setDescriptionId(IDS_ITEM_ARMOR_STAND)->setUseDescriptionId(IDS_DESC_ARMOR_STAND);
 	Item::prismarine_crystal = (new Item(154))->setIconName(L"prismarineCrystal")->setDescriptionId(IDS_ITEM_PRISMARINE_CRYSTAL)->setUseDescriptionId(IDS_ITEM_PRISMARINE_CRYSTAL_DESC);
 	Item::prismarine_shard = (new Item(153))->setIconName(L"prismarineShard")->setDescriptionId(IDS_ITEM_PRISMARINE_SHARD)->setUseDescriptionId(IDS_ITEM_PRISMARINE_SHARD_DESC);
-	Item::elytra = (new ElytraItem())->setBaseItemTypeAndMaterial(eBaseItemType_chestplate, eMaterial_cloth)->setIconName(L"elytra")->setDescriptionId(IDS_ITEM_ELYTRA)->setUseDescriptionId(IDS_ITEM_ELYTRA);
+	Item::elytra = (new ElytraItem())->setBaseItemTypeAndMaterial(eBaseItemType_chestplate, eMaterial_cloth)->setIconName(L"elytra")->setDescriptionId(IDS_ITEM_ELYTRA)->setUseDescriptionId(IDS_DESC_ITEM_ELYTRA);
+	Item::shulker_shell = (new Item(shulker_shell_Id - 256))->setBaseItemTypeAndMaterial(eBaseItemType_undefined, eMaterial_purpur)->setIconName(L"shulker_shell")->setDescriptionId(IDS_ITEM_SHULKER_SHELL)->setUseDescriptionId(IDS_DESC_SHULKER_SHELL);
+	Item::iron_nugget = (new Item(iron_nugget_Id - 256))->setBaseItemTypeAndMaterial(eBaseItemType_treasure, eMaterial_iron)->setIconName(L"iron_nugget")->setDescriptionId(IDS_ITEM_IRON_NUGGET)->setUseDescriptionId(IDS_DESC_IRON_NUGGET);
 	Item::chorus_fruit = static_cast<FoodItem*>((new ChorusFruitItem(chorus_fruit_Id - 256, 4, FoodConstants::FOOD_SATURATION_LOW))->setIconName(L"chorus_fruit")->setDescriptionId(IDS_ITEM_CHORUS_FRUIT)->setUseDescriptionId(IDS_DESC_ITEM_CHORUS_FRUIT))->setCanAlwaysEat();
 	Item::chorus_fruit_popped = (new Item(chorus_fruit_popped_Id - 256))->setBaseItemTypeAndMaterial(eBaseItemType_undefined, eMaterial_purpur)->setIconName(L"chorus_fruit_popped")->setDescriptionId(IDS_ITEM_CHORUS_FRUIT_POPPED)->setUseDescriptionId(IDS_DESC_ITEM_CHORUS_FRUIT_POPPED);
 	Item::end_crystal = (new EndCrystalItem(end_crystal_Id - 256))->setIconName(L"end_crystal")->setDescriptionId(IDS_ITEM_END_CRYSTAL)->setUseDescriptionId(IDS_DESC_ITEM_END_CRYSTAL);
@@ -564,11 +568,11 @@ void Item::staticCtor()
 	Item::spectral_arrow = (new Item(spectral_arrow_Id - 256))->setIconName(L"spectral_arrow")->setBaseItemTypeAndMaterial(eBaseItemType_bow, eMaterial_arrow)->setDescriptionId(IDS_ITEM_SPECTRAL_ARROW)->setUseDescriptionId(IDS_DESC_SPECTRAL_ARROW);
 	Item::tipped_arrow = (new TippedArrowItem(tipped_arrow_Id - 256))->setIconName(L"tipped_arrow_base")->setBaseItemTypeAndMaterial(eBaseItemType_bow, eMaterial_arrow)->setDescriptionId(IDS_ITEM_TIPPED_ARROW)->setUseDescriptionId(IDS_DESC_TIPPED_ARROW);
 	Item::lingering_potion = static_cast<PotionItem *>((new LingeringPotionItem(lingering_potion_Id - 256))->setIconName(L"potion_bottle_lingering")->setDescriptionId(IDS_ITEM_LINGERING_POTION)->setUseDescriptionId(IDS_DESC_POTION));
-	Item::spruce_boat = (new BoatItem(spruce_boat_Id - 256, Boat::SPRUCE))->setIconName(L"spruce_boat")->setDescriptionId(IDS_ITEM_BOAT_SPRUCE)->setUseDescriptionId(IDS_DESC_BOAT);
-	Item::birch_boat = (new BoatItem(birch_boat_Id - 256, Boat::BIRCH))->setIconName(L"birch_boat")->setDescriptionId(IDS_ITEM_BOAT_BIRCH)->setUseDescriptionId(IDS_DESC_BOAT);
-	Item::jungle_boat = (new BoatItem(jungle_boat_Id - 256, Boat::JUNGLE))->setIconName(L"jungle_boat")->setDescriptionId(IDS_ITEM_BOAT_JUNGLE)->setUseDescriptionId(IDS_DESC_BOAT);
-	Item::acacia_boat = (new BoatItem(acacia_boat_Id - 256, Boat::ACACIA))->setIconName(L"acacia_boat")->setDescriptionId(IDS_ITEM_BOAT_ACACIA)->setUseDescriptionId(IDS_DESC_BOAT);
-	Item::dark_oak_boat = (new BoatItem(dark_oak_boat_Id - 256, Boat::DARK_OAK))->setIconName(L"dark_oak_boat")->setDescriptionId(IDS_ITEM_BOAT_DARK_OAK)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::spruce_boat = (new BoatItem(spruce_boat_Id - 256, Boat::SPRUCE))->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)->setIconName(L"spruce_boat")->setDescriptionId(IDS_ITEM_BOAT_SPRUCE)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::birch_boat = (new BoatItem(birch_boat_Id - 256, Boat::BIRCH))->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)->setIconName(L"birch_boat")->setDescriptionId(IDS_ITEM_BOAT_BIRCH)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::jungle_boat = (new BoatItem(jungle_boat_Id - 256, Boat::JUNGLE))->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)->setIconName(L"jungle_boat")->setDescriptionId(IDS_ITEM_BOAT_JUNGLE)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::acacia_boat = (new BoatItem(acacia_boat_Id - 256, Boat::ACACIA))->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)->setIconName(L"acacia_boat")->setDescriptionId(IDS_ITEM_BOAT_ACACIA)->setUseDescriptionId(IDS_DESC_BOAT);
+	Item::dark_oak_boat = (new BoatItem(dark_oak_boat_Id - 256, Boat::DARK_OAK))->setBaseItemTypeAndMaterial(eBaseItemType_boat, eMaterial_wood)->setIconName(L"dark_oak_boat")->setDescriptionId(IDS_ITEM_BOAT_DARK_OAK)->setUseDescriptionId(IDS_DESC_BOAT);
 
 	Item::beetroot = (new FoodItem(178, 1, 0.6f, false))->setIconName(L"beetroot")->setDescriptionId(IDS_BEETROOT)->setUseDescriptionId(IDS_DESC_BEETROOT);
 	Item::beetroot_seeds = (new SeedItem(179, Tile::beetroots_Id, Tile::farmland_Id))->setIconName(L"beetroot_seeds")->setDescriptionId(IDS_BEETROOT_SEEDS)->setUseDescriptionId(IDS_DESC_BEETROOT_SEEDS);
@@ -1242,5 +1246,7 @@ const int Item::birch_boat_Id;
 const int Item::jungle_boat_Id;
 const int Item::acacia_boat_Id;
 const int Item::dark_oak_boat_Id;
+const int Item::shulker_shell_Id;
+const int Item::iron_nugget_Id;
 #endif
 

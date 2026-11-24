@@ -85,6 +85,8 @@ void Player::_init()
 
 	jumpTriggerTime = 0;
 	ticksElytraFlying = 0;
+	fallFlyYaw = 0.0f;
+	fallFlyYawO = 0.0f;
 	rotateElytraX = 0.2617994f;
 	rotateElytraY = 0.0f;
 	rotateElytraZ = -0.2617994f;
@@ -92,8 +94,7 @@ void Player::_init()
 	m_wasElytraFlying = false;
 	m_elytraFallProtectTicks = 0;
 	m_elytraMaxY = 0.0f;
-	m_fireworkBoostTicks = 0;
-	m_elytraRocketCooldown = 0;
+	m_fireworkBoosts.clear();
 
 	takeXpDelay = 0;
 	experienceLevel = totalExperience = 0;
@@ -330,6 +331,26 @@ void Player::tick()
 	}
 
 	LivingEntity::tick();
+
+	fallFlyYawO = fallFlyYaw;
+	fallFlyYaw = 0.0f;
+	if (level->isClientSide && isElytraFlying())
+	{
+		double mx = x - xo;
+		double mz = z - zo;
+		Vec3 *look = getViewVector(1.0f);
+		double horizontalMotion = mx * mx + mz * mz;
+		double horizontalLook = look->x * look->x + look->z * look->z;
+		if (horizontalMotion > 0.0001 && horizontalLook > 0.0001)
+		{
+			double dot = (mx * look->x + mz * look->z) / (sqrt(horizontalMotion) * sqrt(horizontalLook));
+			if (dot > 1.0) dot = 1.0;
+			if (dot < -1.0) dot = -1.0;
+			double cross = mx * look->z - mz * look->x;
+			double sign = (cross > 0.0) ? 1.0 : ((cross < 0.0) ? -1.0 : 0.0);
+			fallFlyYaw = static_cast<float>(sign * acos(dot) * 180.0 / PI);
+		}
+	}
 
 	updatePlayerSize();
 
@@ -1037,7 +1058,13 @@ void Player::aiStep()
 {
 	if (jumpTriggerTime > 0) jumpTriggerTime--;
 	if (m_elytraFallProtectTicks > 0) m_elytraFallProtectTicks--;
-	if (m_elytraRocketCooldown > 0) m_elytraRocketCooldown--;
+	for (size_t i = 0; i < m_fireworkBoosts.size();)
+	{
+		if (--m_fireworkBoosts[i] <= 0)
+			m_fireworkBoosts.erase(m_fireworkBoosts.begin() + i);
+		else
+			++i;
+	}
 
 
 	if (level->difficulty == Difficulty::PEACEFUL && getHealth() < getMaxHealth() && level->getGameRules()->getBoolean(GameRules::RULE_NATURAL_REGENERATION))
@@ -1047,7 +1074,7 @@ void Player::aiStep()
 	inventory->tick();
 	oBob = bob;
 
-	if (jumping && !onGround && yd < 0.0 && fallDistance > 0.0f && !isElytraFlying() && !abilities.flying && jumpTriggerTime == 0)
+	if (jumping && !onGround && yd < 0.0 && !isElytraFlying() && !abilities.flying && jumpTriggerTime == 0)
 	{
 		shared_ptr<ItemInstance> chestItem = inventory->armor[LivingEntity::SLOT_CHEST - 1];
 		if (chestItem != nullptr && chestItem->getItem() != nullptr)
@@ -1061,6 +1088,9 @@ void Player::aiStep()
 
 
 	LivingEntity::aiStep();
+
+	if (isElytraFlying() && (isInWater() || riding != nullptr))
+		setElytraFlying(false);
 
 	if (isElytraFlying() && !onGround)
 	{
@@ -1440,7 +1470,26 @@ bool Player::openFireworks(int x, int y, int z)
 
 float Player::getHeadHeight()
 {
-	return 0.12f;
+	return 0.12f - getLowProfileEyeDrop();
+}
+
+bool Player::isLowProfile()
+{
+	return !isSleeping() && (isElytraFlying() || bbHeight < 1.0f);
+}
+
+float Player::getLowProfileEyeDrop()
+{
+	return isLowProfile() ? 1.22f : 0.0f;
+}
+
+HitResult *Player::pick(double range, float a)
+{
+	Vec3 *from = getPos(a);
+	from->y -= getLowProfileEyeDrop();
+	Vec3 *b = getViewVector(a);
+	Vec3 *to = from->add(b->x * range, b->y * range, b->z * range);
+	return level->clip(from, to);
 }
 
 
@@ -2235,20 +2284,16 @@ void Player::travel(float xa, float ya)
 		yd *= 0.98;
 		zd *= 0.99;
 
-		if (jumping && abilities.instabuild)
-			yd += (double)abilities.getFlyingSpeed() * 3.0;
-
-		if (m_fireworkBoostTicks > 0)
+		for (size_t i = 0; i < m_fireworkBoosts.size(); ++i)
 		{
 			Vec3 *look = getLookAngle();
 			xd += look->x * 0.1 + (look->x * 1.5 - xd) * 0.5;
 			yd += look->y * 0.1 + (look->y * 1.5 - yd) * 0.5;
 			zd += look->z * 0.1 + (look->z * 1.5 - zd) * 0.5;
-			m_fireworkBoostTicks--;
 		}
 
 		m_elytraImpactYd = (float)yd;
-		move(xd, yd, zd);
+		move(xd, (jumping && abilities.instabuild) ? 0.57 : yd, zd);
 
 		if (horizontalCollision)
 		{
@@ -2260,21 +2305,8 @@ void Player::travel(float xa, float ya)
 				onElytraKineticDamage(damage);
 		}
 
-		if (onGround)
-		{
-			bool canStandUp = true;
-			if (level != nullptr)
-			{
-				float halfW = bbWidth / 2.0f;
-				AABB* standingBB = AABB::newTemp(
-					x - halfW, bb->y0, z - halfW,
-					x + halfW, bb->y0 + 1.8, z + halfW);
-				AABBList* collisions = level->getCubes(shared_from_this(), standingBB, true);
-				canStandUp = collisions->empty();
-			}
-			if (canStandUp)
-				setElytraFlying(false);
-		}
+		if (onGround && level->isClientSide)
+			setElytraFlying(false);
 	}
 	else if (abilities.flying && riding == nullptr)
 
@@ -2841,6 +2873,7 @@ shared_ptr<PlayerEnderChestContainer> Player::getEnderChestInventory()
 shared_ptr<ItemInstance> Player::getCarried(int slot)
 {
 	if (slot == 0) return inventory->getSelected();
+	if (slot == 5) return inventory->getOffhand();
 	return inventory->armor[slot - 1];
 }
 
@@ -2873,7 +2906,7 @@ bool Player::isElytraFlying()
 	return getPlayerFlag(FLAG_ELYTRA_FLYING);
 }
 
-void Player::startFireworkBoost(shared_ptr<ItemInstance> firework)
+int Player::startFireworkBoost(shared_ptr<ItemInstance> firework)
 {
 	int flight = 0;
 	if (firework != nullptr && firework->hasTag())
@@ -2882,17 +2915,24 @@ void Player::startFireworkBoost(shared_ptr<ItemInstance> firework)
 		if (fw != nullptr && fw->contains(FireworksItem::TAG_FLIGHT))
 			flight = fw->getByte(FireworksItem::TAG_FLIGHT);
 	}
-	m_fireworkBoostTicks = (SharedConstants::TICKS_PER_SECOND / 2) * (flight + 1) + random->nextInt(6) + random->nextInt(7);
+	int lifetime = (SharedConstants::TICKS_PER_SECOND / 2) * (flight + 1) + random->nextInt(6) + random->nextInt(7);
+	m_fireworkBoosts.push_back(lifetime + 1);
+	return lifetime;
 }
 
 void Player::onElytraKineticDamage(float damage)
 {
-	hurt(DamageSource::flyIntoWall, damage);
+	hurt(DamageSource::fall, damage);
 }
 
 void Player::onElytraFallDamage(int amount)
 {
 	hurt(DamageSource::fall, (float)amount);
+}
+
+void Player::setElytraFlag(bool flying)
+{
+	setPlayerFlag(FLAG_ELYTRA_FLYING, flying);
 }
 
 void Player::setElytraFlying(bool flying)
@@ -2911,9 +2951,7 @@ void Player::setElytraFlying(bool flying)
 
 		m_wasElytraFlying = true;
 		m_elytraFallProtectTicks = 60;
-		m_fireworkBoostTicks = 0;
-		m_elytraRocketCooldown = 0;
-		setSize(0.6f, 1.8f);
+		updatePlayerSize();
 	}
 }
 

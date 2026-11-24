@@ -100,11 +100,17 @@ void EndDragonFight::onDragonKilled()
 	LevelData *data = level->getLevelData();
 	spawnExitPortal(level, true, !data->isEndPreviouslyKilled());
 
-	if (!data->isEndGatewaySpawned())
+	TheEndDimension::setWorldSize(data->getXZSize());
+	int gatewayIndex = data->getEndGatewayCount();
+	if (gatewayIndex < TheEndDimension::AREA_COUNT - 1)
 	{
+		static const int GATEWAY_DIR[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+		int gx = GATEWAY_DIR[gatewayIndex & 3][0] * GATEWAY_X;
+		int gz = GATEWAY_DIR[gatewayIndex & 3][1] * GATEWAY_X;
 		Random random;
-		EndGatewayFeature().place(level, &random, GATEWAY_X, GATEWAY_Y, GATEWAY_Z);
-		level->levelEvent(LevelEvent::ANIMATION_END_GATEWAY_SPAWN, GATEWAY_X, GATEWAY_Y, GATEWAY_Z, 0);
+		EndGatewayFeature(gatewayIndex).place(level, &random, gx, GATEWAY_Y, gz);
+		level->levelEvent(LevelEvent::ANIMATION_END_GATEWAY_SPAWN, gx, GATEWAY_Y, gz, 0);
+		data->setEndGatewayCount(gatewayIndex + 1);
 		data->setEndGatewaySpawned(true);
 	}
 

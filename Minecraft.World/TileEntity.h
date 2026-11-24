@@ -55,6 +55,7 @@ public:
 	virtual void save(CompoundTag *tag);
 	virtual void tick();
 	static shared_ptr<TileEntity> loadStatic(CompoundTag *tag);
+	static wstring getLegacyId(const wstring &id);
 	virtual int getData();
 	virtual void setData(int data, int updateFlags);
 	virtual void setChanged();

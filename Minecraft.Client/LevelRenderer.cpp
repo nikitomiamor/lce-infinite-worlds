@@ -78,6 +78,7 @@
 #include "PS3/SPU_Tasks/LevelRenderer_cull/LevelRenderer_cull.h"
 #include "PS3/SPU_Tasks/LevelRenderer_FindNearestChunk/LevelRenderer_FindNearestChunk.h"
 #include "C4JSpursJob.h"
+#include "../Minecraft.World/net.minecraft.world.level.biome.h"
 
 static LevelRenderer_cull_DataIn g_cullDataIn[4] __attribute__((__aligned__(16)));
 static LevelRenderer_FindNearestChunk_DataIn g_findNearestChunkDataIn __attribute__((__aligned__(16)));
@@ -445,6 +446,7 @@ void LevelRenderer::allChanged(int playerIndex)
 	Minecraft::GetInstance()->gameRenderer->DisableUpdateThread();
 
 	Tile::leaves->setFancy(mc->options->fancyGraphics);
+	Tile::leaves2->setFancy(mc->options->fancyGraphics);
 	lastViewDistance = mc->options->viewDistance;
 
 	int realviewDistance = UIScene_SettingsGraphicsMenu::LevelToDistance(3 - mc->options->viewDistance) + 2;
@@ -1202,7 +1204,7 @@ void LevelRenderer::renderSky(float alpha)
 		return;
 	}
 
-	if (!mc->level->dimension->isNaturalDimension()) return;
+	if (!mc->level->dimension->isNaturalDimension() || (mc->player != nullptr && !mc->level->getBiome(Mth::floor(mc->player->x), Mth::floor(mc->player->z))->isNatural())) return;
 
 	glDisable(GL_TEXTURE_2D);
 
@@ -1417,7 +1419,7 @@ void LevelRenderer::renderSky(float alpha)
 void LevelRenderer::renderHaloRing(float alpha)
 {
 #if !defined(__PS3__) && !defined(__ORBIS__) && !defined(__PSVITA__)
-	if (!mc->level->dimension->isNaturalDimension()) return;
+	if (!mc->level->dimension->isNaturalDimension() || (mc->player != nullptr && !mc->level->getBiome(Mth::floor(mc->player->x), Mth::floor(mc->player->z))->isNatural())) return;
 
 	glDisable(GL_ALPHA_TEST);
 	glDisable(GL_TEXTURE_2D);
@@ -1476,7 +1478,7 @@ void LevelRenderer::renderClouds(float alpha)
 	}
 
 	// debug setting added to keep it at day time
-	if (!mc->level->dimension->isNaturalDimension()) return;
+	if (!mc->level->dimension->isNaturalDimension() || (mc->player != nullptr && !mc->level->getBiome(Mth::floor(mc->player->x), Mth::floor(mc->player->z))->isNatural())) return;
 
 	if (mc->options->fancyGraphics)
 	{

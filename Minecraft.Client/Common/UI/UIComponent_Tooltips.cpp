@@ -2,12 +2,24 @@
 #include "UI.h"
 #include "UIComponent_Tooltips.h"
 #include "UISplitScreenHelpers.h"
+#ifdef _WINDOWS64
+#include "../../Windows64/KeyboardMouseInput.h"
+#endif
 
 UIComponent_Tooltips::UIComponent_Tooltips(int iPad, void *initData, UILayer *parentLayer) : UIScene(iPad, parentLayer)
 {
 	m_lastResizeAwareScreenW = -1.0;
 	m_lastResizeAwareScreenH = -1.0;
 	m_lastResizeAwareNudgeActive = false;
+
+	static unsigned int s_tooltipKeyIconGeneration = 0;
+	wchar_t keyIconPrefix[64];
+	swprintf(keyIconPrefix, 64, L"TipKey_%u_", ++s_tooltipKeyIconGeneration);
+	m_keyIconPrefix = keyIconPrefix;
+	for(unsigned int i = 0; i < eToolTipNumButtons; ++i)
+	{
+		m_keyIconVk[i] = 0;
+	}
 
 	for(int i=0;i<XUSER_MAX_COUNT;i++)
 	{
@@ -380,6 +392,106 @@ void UIComponent_Tooltips::EnableTooltip( unsigned int tooltip, bool enable )
 {
 }
 
+void UIComponent_Tooltips::SetTooltipKeyIcons( const int keyVk[eToolTipNumButtons] )
+{
+	bool changed = false;
+	for(unsigned int i = 0; i < eToolTipNumButtons; ++i)
+	{
+		int vk = keyVk[i];
+#ifdef _WINDOWS64
+		if(vk == 0 && i == eToolTipButtonRS)
+		{
+			int pad = (m_iPad >= 0 && m_iPad < XUSER_MAX_COUNT) ? m_iPad : ProfileManager.GetPrimaryPad();
+			int controlType = app.GetGameSettings(pad, eGameSetting_ControlType);
+			if(controlType == 1 || controlType == 3 || controlType == 4) vk = -controlType;
+		}
+#endif
+		if(m_keyIconVk[i] != vk)
+		{
+			m_keyIconVk[i] = vk;
+			_ApplyKeyIcon(i);
+			changed = true;
+		}
+	}
+	if(changed) _Relayout();
+}
+
+void UIComponent_Tooltips::ClearTooltipKeyIcons()
+{
+	int none[eToolTipNumButtons];
+	for(unsigned int i = 0; i < eToolTipNumButtons; ++i)
+	{
+		none[i] = 0;
+	}
+	SetTooltipKeyIcons(none);
+}
+
+void UIComponent_Tooltips::_ApplyKeyIcon(unsigned int iToolTip)
+{
+	wstring textureName;
+	double widthScale = 1.0;
+#ifdef _WINDOWS64
+	if(m_keyIconVk[iToolTip] < 0)
+	{
+		const wchar_t *folder = m_keyIconVk[iToolTip] == -3 ? L"PS3" : (m_keyIconVk[iToolTip] == -4 ? L"PS4" : L"xboxOne");
+		textureName = m_keyIconPrefix + L"Pad_" + folder + L"_ButtonRightStick";
+		if(!hasRegisteredSubstitutionTexture(textureName))
+		{
+			wstring path = wstring(L"Graphics\\PadIcons\\") + folder + L"\\ButtonRightStick.png";
+			byteArray data;
+			if(app.hasArchiveFile(path)) data = app.getArchiveFile(path);
+			if(data.data != nullptr && data.length > 0)
+			{
+				registerSubstitutionTexture(textureName, data.data, data.length, true);
+			}
+			else
+			{
+				textureName.clear();
+			}
+		}
+	}
+	else if(m_keyIconVk[iToolTip] != 0)
+	{
+		bool wide = false;
+		const wchar_t *icon = KeyboardMouseInput::GetKeyIconName(m_keyIconVk[iToolTip], &wide);
+		if(icon != nullptr)
+		{
+			textureName = m_keyIconPrefix + icon;
+			if(!hasRegisteredSubstitutionTexture(textureName))
+			{
+				wstring path = wstring(L"Graphics\\KeyIcons\\") + icon + L".png";
+				byteArray data;
+				if(app.hasArchiveFile(path)) data = app.getArchiveFile(path);
+				if(data.data != nullptr && data.length > 0)
+				{
+					registerSubstitutionTexture(textureName, data.data, data.length, true);
+				}
+				else
+				{
+					textureName.clear();
+				}
+			}
+			if(wide) widthScale = 2.0;
+		}
+	}
+#endif
+
+	IggyDataValue result;
+	IggyDataValue value[3];
+	value[0].type = IGGY_DATATYPE_number;
+	value[0].number = iToolTip;
+
+	IggyStringUTF16 stringVal;
+	stringVal.string = (IggyUTF16*)textureName.c_str();
+	stringVal.length = textureName.length();
+	value[1].type = IGGY_DATATYPE_string_UTF16;
+	value[1].string16 = stringVal;
+
+	value[2].type = IGGY_DATATYPE_number;
+	value[2].number = widthScale;
+	IggyPlayerCallMethodRS( getMovie(), &result, IggyPlayerRootPath( getMovie() ), m_funcSetToolTipIcon, 3, value );
+}
+
 bool UIComponent_Tooltips::_SetTooltip(unsigned int iToolTip, int iTextID)
 {
 	bool changed = false;
@@ -525,6 +637,10 @@ void UIComponent_Tooltips::handleReload()
 	for(unsigned int i = 0; i < eToolTipNumButtons; ++i)
 	{
 		_SetTooltip(i, m_tooltipValues[i].iString, m_tooltipValues[i].show, true);
+	}
+	for(unsigned int i = 0; i < eToolTipNumButtons; ++i)
+	{
+		if(m_keyIconVk[i] != 0) _ApplyKeyIcon(i);
 	}
 	_Relayout();
 }

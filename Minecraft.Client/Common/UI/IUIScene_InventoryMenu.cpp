@@ -25,13 +25,20 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_InventoryMenu::GetSection
         {
             if (app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting) && *piTargetX >= 3)
             {
-                if (*piTargetX < 7) {
+                if (*piTargetX <= 5) {
+                    newSection = eSectionInventoryOffhand;
+                }
+                else if (*piTargetX < 7) {
                     newSection = eSectionInventoryCraftingGrid;
                     xOffset = 5;
                 }
                 else {
                     newSection = eSectionInventoryCraftingResult;
                 }
+            }
+            else if (!app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting) && *piTargetX >= 4)
+            {
+                newSection = eSectionInventoryOffhand;
             }
             else
             {
@@ -57,6 +64,10 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_InventoryMenu::GetSection
                     newSection = eSectionInventoryCraftingResult;
                 }
             }
+            else if (!app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting) && *piTargetX >= 4)
+            {
+                newSection = eSectionInventoryOffhand;
+            }
             else
             {
                 newSection = eSectionInventoryArmor;
@@ -77,11 +88,67 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_InventoryMenu::GetSection
         {
             newSection = eSectionInventoryCraftingResult;
         }
+        else if (eTapDirection == eTapStateRight && (!app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting) || *piTargetY >= 3))
+        {
+            newSection = eSectionInventoryOffhand;
+        }
         else if (eTapDirection == eTapStateRight && app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting))
         {
             newSection = eSectionInventoryCraftingGrid;
             xOffset = 1;
             yOffset = 1;
+        }
+        break;
+
+    case eSectionInventoryOffhand:
+        if (app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting))
+        {
+            if (eTapDirection == eTapStateDown)
+            {
+                newSection = eSectionInventoryInventory;
+                xOffset = -5;
+            }
+            else if (eTapDirection == eTapStateUp)
+            {
+                newSection = eSectionInventoryCraftingGrid;
+            }
+            else if (eTapDirection == eTapStateLeft)
+            {
+                newSection = eSectionInventoryArmor;
+                yOffset = -3;
+            }
+            else if (eTapDirection == eTapStateRight)
+            {
+                newSection = eSectionInventoryCraftingResult;
+            }
+        }
+        else if (eTapDirection == eTapStateDown)
+        {
+            newSection = eSectionInventoryInventory;
+            xOffset = -4;
+        }
+        else if (eTapDirection == eTapStateUp)
+        {
+            newSection = eSectionInventoryUsing;
+            xOffset = -4;
+        }
+        else if (eTapDirection == eTapStateLeft)
+        {
+            newSection = eSectionInventoryArmor;
+            yOffset = -3;
+        }
+        else if (eTapDirection == eTapStateRight)
+        {
+            if (app.GetGameSettings(getPad(), eGameSetting_ClassicCrafting))
+            {
+                newSection = eSectionInventoryCraftingGrid;
+                yOffset = -1;
+            }
+            else
+            {
+                newSection = eSectionInventoryArmor;
+                yOffset = -3;
+            }
         }
         break;
     case eSectionInventoryCraftingGrid:
@@ -91,6 +158,10 @@ IUIScene_AbstractContainerMenu::ESceneSection IUIScene_InventoryMenu::GetSection
             {
                 newSection = eSectionInventoryUsing;
                 xOffset = -5;
+            }
+            else if (eTapDirection == eTapStateDown && *piTargetX == 0)
+            {
+                newSection = eSectionInventoryOffhand;
             }
             else if (eTapDirection == eTapStateDown)
             {
@@ -162,6 +233,9 @@ int IUIScene_InventoryMenu::getSectionStartOffset(ESceneSection eSection)
         break;
     case eSectionInventoryCraftingResult:
         offset = InventoryMenu::RESULT_SLOT;
+        break;
+    case eSectionInventoryOffhand:
+        offset = InventoryMenu::OFFHAND_SLOT;
         break;
     default:
         assert(false);

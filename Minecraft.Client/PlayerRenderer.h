@@ -52,6 +52,8 @@ protected:
     virtual void scale(shared_ptr<LivingEntity> _player, float a);
 public:
 	void renderHand();
+	void renderLeftHand();
+	void renderHeldItem(shared_ptr<Player> mob, shared_ptr<ItemInstance> item, bool mainHand);
 
 protected:
 	virtual void setupPosition(shared_ptr<LivingEntity> _mob, double x, double y, double z);

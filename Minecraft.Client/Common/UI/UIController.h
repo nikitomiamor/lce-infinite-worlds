@@ -177,6 +177,9 @@ private:
 	EUIScene m_mouseDraggingSliderScene;
 	int m_mouseDraggingSliderId;
 	bool m_mouseClickConsumedByScene;
+	bool m_mouseClickBlocked;
+	UIControl *m_wheelScrollCtrl;
+	float m_wheelScrollY;
 	bool m_bMouseHoverHorizontalList;
 	int m_lastHoverMouseX;
 	int m_lastHoverMouseY;
@@ -367,6 +370,7 @@ public:
 	virtual void SetEnableTooltips( unsigned int iPad, BOOL bVal );
 	virtual void ShowTooltip( unsigned int iPad, unsigned int tooltip, bool show );
 	virtual void SetTooltips( unsigned int iPad, int iA, int iB=-1, int iX=-1, int iY=-1 , int iLT=-1, int iRT=-1, int iLB=-1, int iRB=-1, int iLS=-1, int iRS=-1, int iBack=-1, bool forceUpdate = false);
+	void SetGameplayTooltips( unsigned int iPad, int iA, int iB, int iX, int iY, int iLT, int iRT, int iLB, int iRB, int iLS, int iRS, int iBack, const int keyVk[eToolTipNumButtons]);
 	virtual void EnableTooltip( unsigned int iPad, unsigned int tooltip, bool enable );
 	virtual void RefreshTooltips(unsigned int iPad);
 

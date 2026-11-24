@@ -26,12 +26,18 @@ bool UIControl_MultiList::setupControl(UIScene *scene, IggyValuePath *parent, co
 	m_funcGetCheckBox           = registerFastName(L"GetCheckBox");           
 	m_funcSetSliderValue        = registerFastName(L"SetSliderValue");        
 	m_funcGetSliderValue        = registerFastName(L"GetSliderValue");        
-	m_funcSetItemLabel          = registerFastName(L"SetItemLabel");          
+	m_funcSetItemLabel          = registerFastName(L"SetItemLabel");
+	m_funcSetItemIcons          = registerFastName(L"SetItemIcons");
+	m_funcSetItemLabelLeft      = registerFastName(L"SetItemLabelLeft");
+	m_funcSetItemEnabled        = registerFastName(L"SetItemEnabled");
+	m_funcSetItemFlat           = registerFastName(L"SetItemFlat");
+	m_funcSetItemFlatLabel      = registerFastName(L"SetItemFlatLabel");
 	// these use the same pattern as UIControl_ButtonList
 	m_funcHighlightItem         = registerFastName(L"HighlightItem");
 	m_funcEnableItem            = registerFastName(L"EnableItem");
 	m_funcCheckElementExists    = registerFastName(L"CheckElementExists");
 	m_funcSetTouchFocus          = registerFastName(L"SetTouchFocus");
+	m_funcCanTouchTrigger        = registerFastName(L"CanTouchTrigger");
 	m_removeAllItemsFunc         = registerFastName(L"removeAllItems");
 
 	return success;
@@ -73,7 +79,7 @@ int UIControl_MultiList::getIdFromIndex(int index) const
 	return -1;
 }
 
-void UIControl_MultiList::AddNewLabel(const wstring &label)
+void UIControl_MultiList::AddNewLabel(const wstring &label, int id)
 {
 	IggyDataValue result;
 	IggyDataValue value[1];
@@ -87,8 +93,32 @@ void UIControl_MultiList::AddNewLabel(const wstring &label)
 	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
 		getIggyValuePath(), m_funcAddNewItem_Label, 1, value);
 
-	m_itemIds.push_back(-1); 
+	m_itemIds.push_back(id);
 	++m_itemCount;
+}
+
+void UIControl_MultiList::SetItemFlatLabel(int id, int referenceId, const wstring &label)
+{
+	int listIndex = getListIndex(id);
+	int referenceIndex = getListIndex(referenceId);
+	if (listIndex < 0 || referenceIndex < 0)
+		return;
+
+	IggyDataValue result;
+	IggyDataValue args[3];
+	args[0].type   = IGGY_DATATYPE_number;
+	args[0].number = (double)listIndex;
+	args[1].type   = IGGY_DATATYPE_number;
+	args[1].number = (double)referenceIndex;
+
+	IggyStringUTF16 stringVal;
+	stringVal.string = (IggyUTF16*)label.c_str();
+	stringVal.length = label.length();
+	args[2].type     = IGGY_DATATYPE_string_UTF16;
+	args[2].string16 = stringVal;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		IggyPlayerRootPath(m_parentScene->getMovie()), m_funcSetItemFlatLabel, 3, args);
 }
 
 void UIControl_MultiList::AddNewButton(const wstring &label, int id)
@@ -303,6 +333,87 @@ void UIControl_MultiList::SetSliderLabel(int id, const wstring &label, bool bImm
 		getIggyValuePath(), m_funcSetItemLabel, 2, args);
 }
 
+void UIControl_MultiList::SetItemEnabled(int id, bool enabled)
+{
+	int listIndex = getListIndex(id);
+	if (listIndex < 0)
+		return;
+
+	IggyDataValue result;
+	IggyDataValue args[2];
+
+	args[0].type   = IGGY_DATATYPE_number;
+	args[0].number = (double)listIndex;
+
+	args[1].type    = IGGY_DATATYPE_boolean;
+	args[1].boolval = enabled ? 1 : 0;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		IggyPlayerRootPath(m_parentScene->getMovie()), m_funcSetItemEnabled, 2, args);
+}
+
+void UIControl_MultiList::SetItemFlat(int id)
+{
+	int listIndex = getListIndex(id);
+	if (listIndex < 0)
+		return;
+
+	IggyDataValue result;
+	IggyDataValue args[1];
+	args[0].type   = IGGY_DATATYPE_number;
+	args[0].number = (double)listIndex;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		IggyPlayerRootPath(m_parentScene->getMovie()), m_funcSetItemFlat, 1, args);
+}
+
+void UIControl_MultiList::SetItemLabelLeft(int id, const wstring &label)
+{
+	int listIndex = getListIndex(id);
+	if (listIndex < 0)
+		return;
+
+	IggyDataValue result;
+	IggyDataValue args[2];
+
+	args[0].type   = IGGY_DATATYPE_number;
+	args[0].number = (double)listIndex;
+
+	IggyStringUTF16 stringVal;
+	stringVal.string = (IggyUTF16*)label.c_str();
+	stringVal.length = label.length();
+	args[1].type     = IGGY_DATATYPE_string_UTF16;
+	args[1].string16 = stringVal;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		IggyPlayerRootPath(m_parentScene->getMovie()), m_funcSetItemLabelLeft, 2, args);
+}
+
+void UIControl_MultiList::SetItemIcons(int id, const wstring &iconNames, int size)
+{
+	int listIndex = getListIndex(id);
+	if (listIndex < 0)
+		return;
+
+	IggyDataValue result;
+	IggyDataValue args[3];
+
+	args[0].type   = IGGY_DATATYPE_number;
+	args[0].number = (double)listIndex;
+
+	IggyStringUTF16 stringVal;
+	stringVal.string = (IggyUTF16*)iconNames.c_str();
+	stringVal.length = iconNames.length();
+	args[1].type     = IGGY_DATATYPE_string_UTF16;
+	args[1].string16 = stringVal;
+
+	args[2].type   = IGGY_DATATYPE_number;
+	args[2].number = (double)size;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		IggyPlayerRootPath(m_parentScene->getMovie()), m_funcSetItemIcons, 3, args);
+}
+
 void UIControl_MultiList::HighlightItem(int id, bool animate)
 {
 	IggyDataValue result;
@@ -386,4 +497,29 @@ void UIControl_MultiList::SetTouchFocus(S32 iX, S32 iY, bool bRepeat)
 
 	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
 		getIggyValuePath(), m_funcSetTouchFocus, 3, value);
+}
+
+int UIControl_MultiList::GetActiveItemIndex()
+{
+	S32 index = -1;
+	if (IggyValueGetS32RS(getIggyValuePath(), 0, "iActiveItem", &index) == IGGY_RESULT_SUCCESS) return index;
+	F64 fIndex = -1;
+	if (IggyValueGetF64RS(getIggyValuePath(), 0, "iActiveItem", &fIndex) == IGGY_RESULT_SUCCESS) return static_cast<int>(fIndex);
+	if (IggyValueGetS32RS(getIggyValuePath(), 0, "m_iActiveItem", &index) == IGGY_RESULT_SUCCESS) return index;
+	return -1;
+}
+
+bool UIControl_MultiList::CanTouchTrigger(S32 iX, S32 iY)
+{
+	IggyDataValue result;
+	IggyDataValue value[2];
+
+	value[0].type = IGGY_DATATYPE_number;
+	value[0].number = iX;
+	value[1].type = IGGY_DATATYPE_number;
+	value[1].number = iY;
+
+	IggyPlayerCallMethodRS(m_parentScene->getMovie(), &result,
+		getIggyValuePath(), m_funcCanTouchTrigger, 2, value);
+	return result.type == IGGY_DATATYPE_boolean && result.boolval;
 }

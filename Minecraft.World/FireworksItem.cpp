@@ -21,14 +21,12 @@ FireworksItem::FireworksItem(int id) : Item(id)
 
 shared_ptr<ItemInstance> FireworksItem::use(shared_ptr<ItemInstance> instance, Level *level, shared_ptr<Player> player)
 {
-	if (player->isElytraFlying() && player->m_elytraRocketCooldown == 0)
+	if (player->isElytraFlying())
 	{
-		player->m_elytraRocketCooldown = 20;
-		player->startFireworkBoost(instance);
-		player->playSound(eSoundType_FIREWORKS_LAUNCH, 3.0f, 1.0f);
+		int lifetime = player->startFireworkBoost(instance);
 		if (!level->isClientSide)
 		{
-			shared_ptr<FireworksRocketEntity> rocket(new FireworksRocketEntity(level, player->x, player->y, player->z, instance));
+			shared_ptr<FireworksRocketEntity> rocket(new FireworksRocketEntity(level, instance, player, lifetime));
 			level->addEntity(rocket);
 			if (!player->abilities.instabuild)
 				instance->count--;

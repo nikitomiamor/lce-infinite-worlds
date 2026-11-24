@@ -33,6 +33,7 @@ public:
 	static const int RULE_COMMANDBLOCKOUTPUT;
 	static const int RULE_NATURAL_REGENERATION;
 	static const int RULE_DAYLIGHT;
+	static const int RULE_WEATHER_CYCLE;
 
 public:
 	GameRules() = default;

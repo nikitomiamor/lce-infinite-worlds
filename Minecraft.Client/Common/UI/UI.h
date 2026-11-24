@@ -89,6 +89,14 @@
 #include "UIScene_SkinSelectMenu.h"
 #include "UIScene_HowToPlayMenu.h"
 #include "UIScene_LanguageSelector.h"
+#ifdef _WINDOWS64
+#include "UIScene_KeybindsMenu.h"
+#include "UIScene_BindingsTypeMenu.h"
+#include "UIScene_SuperflatMenu.h"
+#include "UIScene_SuperflatEditLayerMenu.h"
+#include "UIScene_SuperflatPresetsMenu.h"
+#include "UIScene_EditServerMenu.h"
+#endif
 #include "UIScene_HowToPlay.h"
 #include "UIScene_ControlsMenu.h"
 #include "UIScene_Credits.h"

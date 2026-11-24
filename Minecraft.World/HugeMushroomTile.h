@@ -30,5 +30,6 @@ public:
 	int getResourceCount(Random *random);
 	int getResource(int data, Random *random, int playerBonusLevel);
 	int cloneTileId(Level *level, int x, int y, int z);
+	virtual shared_ptr<ItemInstance> getSilkTouchItemInstance(int data);
 	void registerIcons(IconRegister *iconRegister);
 };

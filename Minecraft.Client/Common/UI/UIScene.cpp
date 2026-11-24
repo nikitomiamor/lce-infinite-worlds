@@ -1539,6 +1539,8 @@ bool UIScene::hasRegisteredSubstitutionTexture(const wstring &textureName)
     return  it != m_registeredTextures.end();
 }
 
+bool UIScene::s_bSuppressFocusSound = false;
+
 void UIScene::_handleFocusChange(F64 controlId, F64 childId)
 {
 	int newControl = static_cast<int>(controlId);
@@ -1549,7 +1551,8 @@ void UIScene::_handleFocusChange(F64 controlId, F64 childId)
 		m_iFocusChild = newChild;
 
 		handleFocusChange(controlId, childId);
-		ui.PlayUISFX(eSFX_Focus);
+		if (!s_bSuppressFocusSound)
+			ui.PlayUISFX(eSFX_Focus);
 	}
 }
 

@@ -3,6 +3,9 @@
 #include "UIScene_SkinSelectMenu.h"
 #include "../../../Minecraft.World/StringHelpers.h"
 #include "TexturePackRepository.h"
+#ifdef _WINDOWS64
+#include "../../Windows64/KeyboardMouseInput.h"
+#endif
 #ifdef __ORBIS__
 #include <error_dialog.h>
 #elif defined __PSVITA__
@@ -64,6 +67,10 @@ UIScene_SkinSelectMenu::UIScene_SkinSelectMenu(int iPad, void *initData, UILayer
 
 	m_bSlidingSkins = false;
 	m_bAnimatingMove = false;
+	m_bMouseDragging = false;
+	m_bMouseDragMoved = false;
+	m_iMouseDragLastX = 0;
+	m_dwLastMouseClickTime = 0;
 	m_bSkinIndexChanged = false;
 	m_bFocusDirty = false;
 	m_bNeedButtonListRefresh = true;
@@ -196,6 +203,8 @@ void UIScene_SkinSelectMenu::tick()
 		m_bFocusDirty = false;
 		handlePackIndexChanged();
 	}
+
+	tickMouseDrag();
 
 	if(m_bSkinIndexChanged)
 	{
@@ -389,6 +398,124 @@ void UIScene_SkinSelectMenu::handleInput(int iPad, int key, bool repeat, bool pr
 		}
 		break;
 	}
+}
+
+bool UIScene_SkinSelectMenu::handleMouseClick(F32 x, F32 y)
+{
+	if (m_bIgnoreInput) return true;
+
+	S32 offX = 0, offY = 0;
+	UIControl *pMainPanel = GetMainPanel();
+	if (pMainPanel && m_controlSkinButtonList.getParentPanel() == pMainPanel)
+	{
+		pMainPanel->UpdateControl();
+		offX = pMainPanel->getXPos();
+		offY = pMainPanel->getYPos();
+	}
+
+	m_controlSkinButtonList.UpdateControl();
+	S32 cx = m_controlSkinButtonList.getXPos() + offX;
+	S32 cy = m_controlSkinButtonList.getYPos() + offY;
+	S32 cw = m_controlSkinButtonList.getWidth();
+	S32 ch = m_controlSkinButtonList.getHeight();
+	if (cw > 0 && ch > 0 && x >= cx && x <= cx + cw && y >= cy && y <= cy + ch)
+	{
+		S32 localX = static_cast<S32>(x) - cx;
+		S32 itemY = static_cast<S32>(y) - offY;
+		m_controlSkinButtonList.SetTouchFocus(localX, itemY, false);
+		if (m_controlSkinButtonList.CanTouchTrigger(localX, itemY))
+		{
+			int selection = m_controlSkinButtonList.getCurrentSelection();
+			int activeIndex = m_controlSkinButtonList.GetActiveItemIndex();
+			int activeId = m_controlSkinButtonList.getIdFromIndex(activeIndex);
+			if (activeId >= 0) selection = activeId;
+			if (selection != static_cast<int>(m_packIndex))
+			{
+				m_bFocusDirty = false;
+				ui.PlayUISFX(eSFX_Press);
+				m_controlSkinButtonList.updateChildFocus(selection);
+				handlePackIndexChanged();
+			}
+		}
+		return true;
+	}
+
+#ifdef _WINDOWS64
+	m_bMouseDragging = true;
+	m_bMouseDragMoved = false;
+	m_iMouseDragLastX = g_KBMInput.GetMouseX();
+#else
+	InputActionOK(m_iPad);
+#endif
+	return true;
+}
+
+bool UIScene_SkinSelectMenu::slideSkin(bool next)
+{
+	if (m_bAnimatingMove) return false;
+	ui.PlayUISFX(eSFX_Scroll);
+	m_skinIndex = next ? getNextSkinIndex(m_skinIndex) : getPreviousSkinIndex(m_skinIndex);
+	m_bSlidingSkins = true;
+	m_bAnimatingMove = true;
+	if (next)
+	{
+		m_characters[eCharacter_Current].SetFacing(UIControl_PlayerSkinPreview::e_SkinPreviewFacing_Right, true);
+		m_characters[eCharacter_Next1].SetFacing(UIControl_PlayerSkinPreview::e_SkinPreviewFacing_Forward, true);
+		sendInputToMovie(ACTION_MENU_LEFT, false, true, false);
+	}
+	else
+	{
+		m_characters[eCharacter_Current].SetFacing(UIControl_PlayerSkinPreview::e_SkinPreviewFacing_Left, true);
+		m_characters[eCharacter_Previous1].SetFacing(UIControl_PlayerSkinPreview::e_SkinPreviewFacing_Forward, true);
+		sendInputToMovie(ACTION_MENU_RIGHT, false, true, false);
+	}
+	return true;
+}
+
+void UIScene_SkinSelectMenu::tickMouseDrag()
+{
+#ifdef _WINDOWS64
+	if (!m_bMouseDragging) return;
+	if (m_bIgnoreInput)
+	{
+		m_bMouseDragging = false;
+		return;
+	}
+	if (g_KBMInput.IsMouseButtonDown(KeyboardMouseInput::MOUSE_LEFT))
+	{
+		S32 threshold = 60;
+		extern HWND g_hWnd;
+		RECT rc;
+		if (g_hWnd && GetClientRect(g_hWnd, &rc) && rc.right - rc.left > 0)
+			threshold = max(20, static_cast<int>((rc.right - rc.left) / 20));
+		S32 dx = g_KBMInput.GetMouseX() - m_iMouseDragLastX;
+		if (dx <= -threshold || dx >= threshold)
+		{
+			if (slideSkin(dx < 0))
+			{
+				m_bMouseDragMoved = true;
+				m_iMouseDragLastX = g_KBMInput.GetMouseX();
+			}
+		}
+		return;
+	}
+	m_bMouseDragging = false;
+	if (m_bMouseDragMoved)
+	{
+		m_dwLastMouseClickTime = 0;
+		return;
+	}
+	DWORD now = GetTickCount();
+	if (m_dwLastMouseClickTime != 0 && now - m_dwLastMouseClickTime <= GetDoubleClickTime())
+	{
+		m_dwLastMouseClickTime = 0;
+		InputActionOK(m_iPad);
+	}
+	else
+	{
+		m_dwLastMouseClickTime = now;
+	}
+#endif
 }
 
 void UIScene_SkinSelectMenu::InputActionOK(unsigned int iPad)

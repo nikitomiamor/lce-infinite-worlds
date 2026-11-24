@@ -49,6 +49,35 @@ FurnaceRecipes::FurnaceRecipes()
 	addFurnaceRecipy(Tile::quartz_ore_Id, new ItemInstance(Item::nether_quartz), .2f);
 
 	addFurnaceRecipy(Tile::log2_Id, new ItemInstance(Item::coal, 1, CoalItem::CHAR_COAL), .15f);
+	addFurnaceRecipy(Item::chainmail_helmet_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::chainmail_chestplate_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::chainmail_leggings_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::chainmail_boots_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_pickaxe_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_shovel_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_axe_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_hoe_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_sword_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_helmet_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_chestplate_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_leggings_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_boots_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::iron_horse_armor_Id, new ItemInstance(Item::iron_nugget), .1f);
+	addFurnaceRecipy(Item::golden_pickaxe_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_shovel_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_axe_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_hoe_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_sword_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_helmet_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_chestplate_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_leggings_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_boots_Id, new ItemInstance(Item::gold_nugget), .1f);
+	addFurnaceRecipy(Item::golden_horse_armor_Id, new ItemInstance(Item::gold_nugget), .1f);
+	for (int i = 0; i < 16; i++)
+	{
+		addFurnaceRecipy(new ItemInstance(Tile::stained_hardened_clay, 1, i), new ItemInstance(Tile::glazed_terracotta[i]), .1f);
+	}
+
 }
 
 void FurnaceRecipes::addFurnaceRecipy(int itemId, ItemInstance *result, float value)
@@ -67,6 +96,7 @@ void FurnaceRecipes::addFurnaceRecipy(ItemInstance* input, ItemInstance* result,
 
 bool FurnaceRecipes::isFurnaceItem(int itemId, int data)
 {
+	if (itemId == Item::fish_Id && data >= 0 && data < FISH_COUNT && !FISH_TYPES[data].cookable) return false;
 	int key = itemId | (data << 12);
 	if (recipies.find(key) != recipies.end()) return true;
 	return recipies.find(itemId) != recipies.end();
@@ -74,6 +104,7 @@ bool FurnaceRecipes::isFurnaceItem(int itemId, int data)
 
 ItemInstance* FurnaceRecipes::getResult(int itemId, int data)
 {
+	if (itemId == Item::fish_Id && data >= 0 && data < FISH_COUNT && !FISH_TYPES[data].cookable) return nullptr;
 	int key = itemId | (data << 12);
 	auto it = recipies.find(key);
 	if (it != recipies.end()) return it->second;

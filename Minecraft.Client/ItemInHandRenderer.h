@@ -20,6 +20,9 @@ private:
     shared_ptr<ItemInstance> selectedItem;
     float height;
     float oHeight;
+	shared_ptr<ItemInstance> offhandItem;
+	float offHeight;
+	float oOffHeight;
     TileRenderer *tileRenderer;
 	static int listItem, listGlint, listTerrain;
 
@@ -35,6 +38,8 @@ public:
     void render(float a);
     void renderScreenEffect(float a);
 private:
+	void renderOffhand(shared_ptr<Player> player, float a, float br, float xr);
+	void renderOneHandedMap(shared_ptr<Player> player, shared_ptr<ItemInstance> item, float side, float h, float br, float swing);
 	void renderTex(float a, Icon *slot);
     void renderWater(float a);
     void renderFire(float a);

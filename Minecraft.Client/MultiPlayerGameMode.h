@@ -51,6 +51,7 @@ public:
     virtual void attack(shared_ptr<Player> player, shared_ptr<Entity> entity);
     virtual bool interact(shared_ptr<Player> player, shared_ptr<Entity> entity);
     virtual shared_ptr<ItemInstance> handleInventoryMouseClick(int containerId, int slotNum, int buttonNum, bool quickKeyHeld, shared_ptr<Player> player);
+    shared_ptr<ItemInstance> handleInventorySwapClick(int containerId, int slotNum, int hotbarSlot, shared_ptr<Player> player);
 	virtual void handleInventoryButtonClick(int containerId, int buttonId);
 	virtual void handleCreativeModeItemAdd(shared_ptr<ItemInstance> clicked, int slot);
 	virtual void handleCreativeModeItemDrop(shared_ptr<ItemInstance> clicked);
@@ -64,6 +65,8 @@ public:
 	// 4J Stu - Added so we can send packets for this in the network game
 	virtual bool handleCraftItem(int recipe, shared_ptr<Player> player);
 	virtual bool handleCraftBanner(shared_ptr<ItemInstance> craftingBanner,vector<IUIScene_CraftingMenu::PreviewBannerData>& data, shared_ptr<Player> player);
+	virtual bool handleCopyBanner(shared_ptr<ItemInstance> sourceBanner, shared_ptr<Player> player);
+	virtual bool handleCraftCustom(const vector<shared_ptr<ItemInstance> >& ingredients, shared_ptr<Player> player);
 	virtual void handleDebugOptions(unsigned int uiVal, shared_ptr<Player> player);
 
 	// 4J Stu - Added for tutorial checks

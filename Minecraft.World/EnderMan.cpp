@@ -51,6 +51,7 @@ EnderMan::EnderMan(Level *level) : Monster( level )
 	// 4J initialisors
 	teleportTime = 0;
 	aggroTime = 0;
+	targetChangeTime = 0;
 	lastAttackTarget = nullptr;
 	aggroedByPlayer = false;
 
@@ -147,7 +148,7 @@ bool EnderMan::isLookingAtMe(shared_ptr<Player> player)
 	if (helmet != nullptr && helmet->id == Tile::pumpkin_Id) return false;
 
 	Vec3 *look = player->getViewVector(1)->normalize();
-	Vec3 *dir = Vec3::newTemp(x - player->x, (bb->y0 + bbHeight / 2) - (player->y + player->getHeadHeight()), z - player->z);
+	Vec3 *dir = Vec3::newTemp(x - player->x, (bb->y0 + 2.55) - (player->y + player->getHeadHeight()), z - player->z);
 	double dist = dir->length();
 	dir = dir->normalize();
 	double dot = look->dot(dir);
@@ -170,6 +171,11 @@ void EnderMan::aiStep()
 		if (attackTarget != nullptr)
 		{
 			speed->addModifier(new AttributeModifier(*SPEED_MODIFIER_ATTACKING));
+			targetChangeTime = tickCount;
+		}
+		else
+		{
+			targetChangeTime = 0;
 		}
 	}
 
@@ -221,7 +227,7 @@ void EnderMan::aiStep()
 			(random->nextDouble() - 0.5) * 2, -random->nextDouble(), (random->nextDouble() - 0.5) * 2);
 	}
 
-	if (level->isDay() && !level->isClientSide)
+	if (level->isDay() && !level->isClientSide && tickCount >= targetChangeTime + 600)
 	{
 		float br = getBrightness(1);
 		if (br > 0.5f)
@@ -234,14 +240,6 @@ void EnderMan::aiStep()
 				teleport();
 			}
 		}
-	}
-
-	if (isInWaterOrRain() || isOnFire())
-	{
-		attackTarget = nullptr;
-		setCreepy(false);
-		aggroedByPlayer = false;
-		teleport();
 	}
 
 	if (isCreepy() && !aggroedByPlayer && random->nextInt(100) == 0)
@@ -456,7 +454,9 @@ bool EnderMan::hurt(DamageSource *source, float damage)
 		}
 		return false;
 	}
-	return Monster::hurt(source, damage);
+	bool result = Monster::hurt(source, damage);
+	if (!level->isClientSide && random->nextInt(100) < 90 && isAlive()) teleport();
+	return result;
 }
 
 bool EnderMan::isCreepy()

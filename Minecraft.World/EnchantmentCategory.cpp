@@ -12,10 +12,12 @@ const EnchantmentCategory *EnchantmentCategory::weapon = new EnchantmentCategory
 const EnchantmentCategory *EnchantmentCategory::digger = new EnchantmentCategory();
 const EnchantmentCategory *EnchantmentCategory::bow = new EnchantmentCategory();
 const EnchantmentCategory *EnchantmentCategory::fishing_rod = new EnchantmentCategory();
+const EnchantmentCategory *EnchantmentCategory::breakable = new EnchantmentCategory();
 
 bool EnchantmentCategory::canEnchant(Item *item) const
 {
 	if (this == all) return true;
+	if (this == breakable) return item->canBeDepleted();
 
 	if (dynamic_cast<ArmorItem *>( item ) != nullptr)
 	{

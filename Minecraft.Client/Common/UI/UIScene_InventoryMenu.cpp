@@ -56,6 +56,8 @@ UIScene_InventoryMenu::UIScene_InventoryMenu(int iPad, void* _initData, UILayer*
 		Initialize(initData->iPad, menu, false, InventoryMenu::INV_SLOT_START, eSectionInventoryUsing, eSectionInventoryCraftingGrid, initData->bNavigateBack);
 
 	m_slotListArmor.addSlots(InventoryMenu::ARMOR_SLOT_START, InventoryMenu::ARMOR_SLOT_END - InventoryMenu::ARMOR_SLOT_START);
+	positionOffhandSlot();
+	m_slotListOffhand.addSlots(InventoryMenu::OFFHAND_SLOT, 1);
 
 	if (initData) delete initData;
 
@@ -81,6 +83,8 @@ void UIScene_InventoryMenu::handleReload()
 	SetClassicCrafting(this->m_bIsClassicCrafting);
 
 	m_slotListArmor.addSlots(InventoryMenu::ARMOR_SLOT_START, InventoryMenu::ARMOR_SLOT_END - InventoryMenu::ARMOR_SLOT_START);
+	positionOffhandSlot();
+	m_slotListOffhand.addSlots(InventoryMenu::OFFHAND_SLOT, 1);
 
 	if (this->m_bIsClassicCrafting)
 	{
@@ -112,6 +116,9 @@ int UIScene_InventoryMenu::getSectionColumns(ESceneSection eSection)
 	case eSectionInventoryCraftingResult:
 		cols = 1;
 		break;
+	case eSectionInventoryOffhand:
+		cols = 1;
+		break;
 	default:
 		assert(false);
 		break;
@@ -137,6 +144,9 @@ int UIScene_InventoryMenu::getSectionRows(ESceneSection eSection)
 		rows = 2;
 		break;
 	case eSectionInventoryCraftingResult:
+		rows = 1;
+		break;
+	case eSectionInventoryOffhand:
 		rows = 1;
 		break;
 	default:
@@ -170,6 +180,10 @@ void UIScene_InventoryMenu::GetPositionOfSection(ESceneSection eSection, UIVec2D
 		pPosition->x = m_slotListResult.getXPos();
 		pPosition->y = m_slotListResult.getYPos();
 		break;
+	case eSectionInventoryOffhand:
+		pPosition->x = m_slotListOffhand.getXPos();
+		pPosition->y = m_slotListOffhand.getYPos();
+		break;
 	default:
 		assert(false);
 		break;
@@ -201,6 +215,10 @@ void UIScene_InventoryMenu::GetItemScreenData(ESceneSection eSection, int iItemI
 	case eSectionInventoryCraftingResult:
 		sectionSize.x = m_slotListResult.getWidth();
 		sectionSize.y = m_slotListResult.getHeight();
+		break;
+	case eSectionInventoryOffhand:
+		sectionSize.x = m_slotListOffhand.getWidth();
+		sectionSize.y = m_slotListOffhand.getHeight();
 		break;
 	default:
 		assert(false);
@@ -244,6 +262,9 @@ void UIScene_InventoryMenu::setSectionSelectedSlot(ESceneSection eSection, int x
 	case eSectionInventoryCraftingResult:
 		slotList = &m_slotListResult;
 		break;
+	case eSectionInventoryOffhand:
+		slotList = &m_slotListOffhand;
+		break;
 	default:
 		assert(false);
 		break;
@@ -271,6 +292,9 @@ UIControl* UIScene_InventoryMenu::getSection(ESceneSection eSection)
 		break;
 	case eSectionInventoryCraftingResult:
 		control = &m_slotListResult;
+		break;
+	case eSectionInventoryOffhand:
+		control = &m_slotListOffhand;
 		break;
 	default:
 		assert(false);
@@ -405,4 +429,39 @@ void UIScene_InventoryMenu::SetClassicCrafting(bool m_bIsClassicCrafting)
 		m_slotListArmor.UpdateControl();
 		m_playerPreview.UpdateControl();
 	}
+}
+void UIScene_InventoryMenu::positionOffhandSlot()
+{
+	m_slotListOffhand.UpdateControl();
+
+	F64 armorY = 0, previewX = 0, previewW = 0, invX = 0, invW = 0;
+	IggyValueGetF64RS(m_slotListArmor.getIggyValuePath(), 0, "y", &armorY);
+	IggyValueGetF64RS(m_playerPreview.getIggyValuePath(), 0, "x", &previewX);
+	IggyValueGetF64RS(m_playerPreview.getIggyValuePath(), 0, "width", &previewW);
+	IggyValueGetF64RS(m_slotListInventory.getIggyValuePath(), 0, "x", &invX);
+	IggyValueGetF64RS(m_slotListInventory.getIggyValuePath(), 0, "width", &invW);
+
+	S32 slotSize = 0;
+	IggyValueGetS32RS(m_slotListArmor.getIggyValuePath(), 0, "m_iSlotSize", &slotSize);
+	if (slotSize <= 0) slotSize = m_slotListOffhand.getHeight();
+	IggyValueSetS32RS(m_slotListOffhand.getIggyValuePath(), 0, "m_iSlotSize", slotSize);
+
+	IggyValueSetBooleanRS(m_slotListOffhand.getIggyValuePath(), 0, "m_bHideIconHolder", false);
+
+	S32 x = static_cast<S32>(previewX + previewW) - slotSize;
+	S32 y = static_cast<S32>(armorY) + 3 * slotSize;
+	if (!m_bIsClassicCrafting)
+	{
+		S32 pitch = static_cast<S32>(invW) / 9;
+		if (pitch <= 0) pitch = slotSize;
+		x = static_cast<S32>(invX) + 7 * pitch;
+	}
+	else
+	{
+		F64 gridX = 0;
+		IggyValueGetF64RS(m_slotListCrafting.getIggyValuePath(), 0, "x", &gridX);
+		x = static_cast<S32>(gridX);
+	}
+	m_slotListOffhand.setXPos(x);
+	m_slotListOffhand.setYPos(y);
 }

@@ -41,7 +41,7 @@ int SavannaBiome::getFolageColor() const
 
 Feature* SavannaBiome::getFlowerFeature(Random* random, int x, int y, int z)
 {
-    return nullptr;
+    return Biome::getFlowerFeature(random, x, y, z);
 }
 
 int SavannaBiome::getRandomDoublePlantType(Random* random)

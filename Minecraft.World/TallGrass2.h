@@ -61,6 +61,8 @@ public:
 
 	virtual int          cloneTileData(Level* level, int x, int y, int z) override;
 	virtual unsigned int getDescriptionId(int iData = -1) override;
+	using Tile::getUseDescriptionId;
+	virtual unsigned int getUseDescriptionId(int iData) override;
 	virtual int          getPistonPushReaction() override;
 
 protected:

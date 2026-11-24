@@ -516,6 +516,7 @@ void UIScene_LoadMenu::tick()
 			m_MoreOptionsParams.bDoTileDrops = app.GetGameHostOption(uiHostOptions, eGameHostOption_DoTileDrops);
 			m_MoreOptionsParams.bNaturalRegeneration = app.GetGameHostOption(uiHostOptions, eGameHostOption_NaturalRegeneration);
 			m_MoreOptionsParams.bDoDaylightCycle = app.GetGameHostOption(uiHostOptions, eGameHostOption_DoDaylightCycle);
+			m_MoreOptionsParams.bDoWeatherCycle = app.GetGameHostOption(uiHostOptions, eGameHostOption_DoWeatherCycle);
 
 			unsigned int saveDifficulty = app.GetGameHostOption(uiHostOptions, eGameHostOption_Difficulty);
 			if (saveDifficulty <= 3)
@@ -536,6 +537,7 @@ void UIScene_LoadMenu::tick()
 				m_MoreOptionsParams.bKeepInventory = false;
 				m_MoreOptionsParams.bDoMobSpawning = true;
 				m_MoreOptionsParams.bDoDaylightCycle = true;
+				m_MoreOptionsParams.bDoWeatherCycle = true;
 			}
 
 			// turn off creative mode on the save
@@ -951,7 +953,9 @@ void UIScene_LoadMenu::StartSharedLaunchFlow()
 #if defined _XBOX_ONE || defined __ORBIS__
 	app.SetGameHostOption(eGameHostOption_DisableSaving, m_MoreOptionsParams.bDisableSaving?1:0);
 	StorageManager.SetSaveDisabled(m_MoreOptionsParams.bDisableSaving);
+#endif
 
+#if defined _XBOX_ONE || defined __ORBIS__ || defined _WINDOWS64
 	int newWorldSize = 0;
 	int newHellScale = 0;
 	switch(m_MoreOptionsParams.newWorldSize)
@@ -1732,6 +1736,7 @@ void UIScene_LoadMenu::StartGameFromSave(UIScene_LoadMenu* pClass, DWORD dwLocal
 	app.SetGameHostOption(eGameHostOption_DoTileDrops, pClass->m_MoreOptionsParams.bDoTileDrops);
 	app.SetGameHostOption(eGameHostOption_NaturalRegeneration, pClass->m_MoreOptionsParams.bNaturalRegeneration);
 	app.SetGameHostOption(eGameHostOption_DoDaylightCycle, pClass->m_MoreOptionsParams.bDoDaylightCycle);
+	app.SetGameHostOption(eGameHostOption_DoWeatherCycle, pClass->m_MoreOptionsParams.bDoWeatherCycle);
 	app.SetGameHostOption(eGameHostOption_Hardcore, pClass->m_bHardcore ? 1 : 0);
 
 #ifdef _LARGE_WORLDS

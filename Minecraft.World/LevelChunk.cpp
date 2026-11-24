@@ -2468,6 +2468,12 @@ byteArray LevelChunk::getReorderedBlocksAndData(int x0, int y0, int z0, int xs, 
 	if(y0 < Level::COMPRESSED_CHUNK_SECTION_HEIGHT) p += lowerSkyLight->getDataRegion( data, x0, y0, z0, x1, min(compressedHeight, y1), z1, p );
 	if(y1 > Level::COMPRESSED_CHUNK_SECTION_HEIGHT) p += upperSkyLight->getDataRegion( data, x0, max(y0-compressedHeight,0), z0, x1, y1-Level::COMPRESSED_CHUNK_SECTION_HEIGHT, z1, p );
 
+	if (level != nullptr && level->getBiomeSource() != nullptr)
+	{
+		for (int bz = 0; bz < 16; bz++)
+			for (int bx = 0; bx < 16; bx++)
+				if ((biomes[(bz << 4) | bx] & 0xff) == 0xff) getBiome(bx, bz, level->getBiomeSource());
+	}
 	memcpy(&data.data[p],biomes.data,biomes.length);
 
 	return data;

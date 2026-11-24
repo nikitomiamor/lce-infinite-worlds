@@ -27,7 +27,7 @@ bool GrassPathTile::isCubeShaped()
 
 AABB *GrassPathTile::getAABB(Level *level, int x, int y, int z)
 {
-	return AABB::newTemp(x + 0, y + 0, z + 0, x + 1, y + 1, z + 1);
+	return AABB::newTemp(x + 0, y + 0, z + 0, x + 1, y + 15 / 16.0f, z + 1);
 }
 
 void GrassPathTile::registerIcons(IconRegister *iconRegister)

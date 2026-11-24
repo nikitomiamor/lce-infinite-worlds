@@ -25,7 +25,7 @@ void BowItem::releaseUsing(shared_ptr<ItemInstance> itemInstance, Level *level, 
 	int ammoSlot = findAmmoSlot(player);
 	if (player->abilities.instabuild || ammoSlot >= 0)
 	{
-		shared_ptr<ItemInstance> ammo = ammoSlot >= 0 ? player->inventory->items[ammoSlot] : nullptr;
+		shared_ptr<ItemInstance> ammo = ammoSlot >= 0 ? player->inventory->getItem(ammoSlot) : nullptr;
 		if (ammo != nullptr && ammo->id != Item::arrow_Id && !player->abilities.instabuild) infiniteArrows = false;
 		int timeHeld = getUseDuration(itemInstance) - durationLeft;
 		float pow = timeHeld / static_cast<float>(MAX_DRAW_DURATION);
@@ -60,7 +60,11 @@ void BowItem::releaseUsing(shared_ptr<ItemInstance> itemInstance, Level *level, 
 		}
 		else
 		{
-			if (--player->inventory->items[ammoSlot]->count <= 0) player->inventory->items[ammoSlot] = nullptr;
+			if (ammoSlot == Inventory::OFFHAND_SLOT)
+			{
+				if (--player->inventory->offhand[0]->count <= 0) player->inventory->offhand[0] = nullptr;
+			}
+			else if (--player->inventory->items[ammoSlot]->count <= 0) player->inventory->items[ammoSlot] = nullptr;
 		}
 		if (!level->isClientSide) level->addEntity(arrow);
 	}
@@ -114,6 +118,10 @@ Icon *BowItem::getDrawnIcon(int amount)
 int BowItem::findAmmoSlot(shared_ptr<Player> player)
 {
 	Inventory *inventory = player->inventory.get();
+	if (inventory->offhand[0] != nullptr && Arrow::isArrowItem(inventory->offhand[0]->id))
+	{
+		return Inventory::OFFHAND_SLOT;
+	}
 	int selected = inventory->selected;
 	if (selected >= 0 && selected < static_cast<int>(inventory->items.length) && inventory->items[selected] != nullptr && Arrow::isArrowItem(inventory->items[selected]->id))
 	{

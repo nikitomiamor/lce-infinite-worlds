@@ -14,6 +14,7 @@ class BannerTile : public BaseEntityTile
 private:
 	bool onGround;
 	int m_dropColor;
+	vector<pair<wstring, int> > m_dropPatterns;
 
 protected:
 	BannerTile(int id, bool onGround);

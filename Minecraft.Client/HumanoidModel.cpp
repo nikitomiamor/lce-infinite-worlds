@@ -1399,7 +1399,7 @@ void HumanoidModel::setupAnim(float time, float r, float bob, float yRot, float 
 			}
 			else
 			{
-				float elytraTime = (float)(entity->tickCount) * 0.3f;
+				float elytraTime = bob * 0.3f;
 				float spd2 = (float)(entity->xd * entity->xd + entity->yd * entity->yd + entity->zd * entity->zd);
 				float fDamp = spd2 / 0.2f;
 				fDamp = fDamp * fDamp * fDamp;

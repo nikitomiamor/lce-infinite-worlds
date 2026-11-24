@@ -177,9 +177,105 @@ shared_ptr<Entity> EntityIO::newEntity(const wstring& id, Level *level)
 	return entity;
 }
 
+wstring EntityIO::getLegacyId(const wstring &id, CompoundTag *tag)
+{
+	static const unordered_map<wstring, wstring> modernIds = {
+		{ L"minecraft:item", L"Item" },
+		{ L"minecraft:xp_orb", L"XPOrb" },
+		{ L"minecraft:area_effect_cloud", L"AreaEffectCloud" },
+		{ L"minecraft:leash_knot", L"LeashKnot" },
+		{ L"minecraft:painting", L"Painting" },
+		{ L"minecraft:arrow", L"Arrow" },
+		{ L"minecraft:spectral_arrow", L"Arrow" },
+		{ L"minecraft:snowball", L"Snowball" },
+		{ L"minecraft:fireball", L"Fireball" },
+		{ L"minecraft:small_fireball", L"SmallFireball" },
+		{ L"minecraft:ender_pearl", L"ThrownEnderpearl" },
+		{ L"minecraft:eye_of_ender_signal", L"EyeOfEnderSignal" },
+		{ L"minecraft:potion", L"ThrownPotion" },
+		{ L"minecraft:xp_bottle", L"ThrownExpBottle" },
+		{ L"minecraft:item_frame", L"ItemFrame" },
+		{ L"minecraft:wither_skull", L"WitherSkull" },
+		{ L"minecraft:tnt", L"PrimedTnt" },
+		{ L"minecraft:falling_block", L"FallingSand" },
+		{ L"minecraft:fireworks_rocket", L"FireworksRocketEntity" },
+		{ L"minecraft:shulker_bullet", L"ShulkerBullet" },
+		{ L"minecraft:dragon_fireball", L"DragonFireball" },
+		{ L"minecraft:armor_stand", L"ArmorStand" },
+		{ L"minecraft:boat", L"Boat" },
+		{ L"minecraft:minecart", L"MinecartRideable" },
+		{ L"minecraft:chest_minecart", L"MinecartChest" },
+		{ L"minecraft:furnace_minecart", L"MinecartFurnace" },
+		{ L"minecraft:tnt_minecart", L"MinecartTNT" },
+		{ L"minecraft:hopper_minecart", L"MinecartHopper" },
+		{ L"minecraft:spawner_minecart", L"MinecartSpawner" },
+		{ L"minecraft:creeper", L"Creeper" },
+		{ L"minecraft:skeleton", L"Skeleton" },
+		{ L"minecraft:wither_skeleton", L"Skeleton" },
+		{ L"minecraft:stray", L"Skeleton" },
+		{ L"minecraft:spider", L"Spider" },
+		{ L"minecraft:giant", L"Giant" },
+		{ L"minecraft:zombie", L"Zombie" },
+		{ L"minecraft:husk", L"Zombie" },
+		{ L"minecraft:zombie_villager", L"Zombie" },
+		{ L"minecraft:slime", L"Slime" },
+		{ L"minecraft:ghast", L"Ghast" },
+		{ L"minecraft:zombie_pigman", L"PigZombie" },
+		{ L"minecraft:enderman", L"Enderman" },
+		{ L"minecraft:cave_spider", L"CaveSpider" },
+		{ L"minecraft:silverfish", L"Silverfish" },
+		{ L"minecraft:blaze", L"Blaze" },
+		{ L"minecraft:magma_cube", L"LavaSlime" },
+		{ L"minecraft:ender_dragon", L"EnderDragon" },
+		{ L"minecraft:wither", L"WitherBoss" },
+		{ L"minecraft:bat", L"Bat" },
+		{ L"minecraft:witch", L"Witch" },
+		{ L"minecraft:endermite", L"Endermite" },
+		{ L"minecraft:guardian", L"Guardian" },
+		{ L"minecraft:elder_guardian", L"Guardian" },
+		{ L"minecraft:shulker", L"Shulker" },
+		{ L"minecraft:pig", L"Pig" },
+		{ L"minecraft:sheep", L"Sheep" },
+		{ L"minecraft:cow", L"Cow" },
+		{ L"minecraft:chicken", L"Chicken" },
+		{ L"minecraft:squid", L"Squid" },
+		{ L"minecraft:wolf", L"Wolf" },
+		{ L"minecraft:mooshroom", L"MushroomCow" },
+		{ L"minecraft:snowman", L"SnowMan" },
+		{ L"minecraft:ocelot", L"Ozelot" },
+		{ L"minecraft:villager_golem", L"VillagerGolem" },
+		{ L"minecraft:horse", L"EntityHorse" },
+		{ L"minecraft:donkey", L"EntityHorse" },
+		{ L"minecraft:mule", L"EntityHorse" },
+		{ L"minecraft:skeleton_horse", L"EntityHorse" },
+		{ L"minecraft:zombie_horse", L"EntityHorse" },
+		{ L"minecraft:rabbit", L"Rabbit" },
+		{ L"minecraft:polar_bear", L"PolarBear" },
+		{ L"minecraft:villager", L"Villager" },
+		{ L"minecraft:ender_crystal", L"EnderCrystal" },
+	};
+	auto it = modernIds.find(id);
+	if (it == modernIds.end()) return id;
+	if (tag != nullptr)
+	{
+		if (id == L"minecraft:horse") tag->putInt(L"Type", EntityHorse::TYPE_HORSE);
+		else if (id == L"minecraft:donkey") tag->putInt(L"Type", EntityHorse::TYPE_DONKEY);
+		else if (id == L"minecraft:mule") tag->putInt(L"Type", EntityHorse::TYPE_MULE);
+		else if (id == L"minecraft:zombie_horse") tag->putInt(L"Type", EntityHorse::TYPE_UNDEAD);
+		else if (id == L"minecraft:skeleton_horse") tag->putInt(L"Type", EntityHorse::TYPE_SKELETON);
+		else if (id == L"minecraft:wither_skeleton") tag->putByte(L"SkeletonType", static_cast<byte>(Skeleton::TYPE_WITHER));
+		else if (id == L"minecraft:stray") tag->putByte(L"SkeletonType", static_cast<byte>(Skeleton::TYPE_STRAY));
+		else if (id == L"minecraft:husk") tag->putBoolean(L"IsHusk", true);
+		else if (id == L"minecraft:zombie_villager") tag->putBoolean(L"IsVillager", true);
+		else if (id == L"minecraft:elder_guardian") tag->putBoolean(L"Elder", true);
+	}
+	return it->second;
+}
+
 shared_ptr<Entity> EntityIO::loadStatic(CompoundTag *tag, Level *level)
 {
 	shared_ptr<Entity> entity;
+	if (idCreateMap->find(tag->getString(L"id")) == idCreateMap->end()) tag->putString(L"id", getLegacyId(tag->getString(L"id"), tag));
 
 	if (tag->getString(L"id").compare(L"Minecart") == 0)
 	{

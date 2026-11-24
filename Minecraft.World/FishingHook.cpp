@@ -25,6 +25,7 @@ const int FishingHook::DATA_FISH_APPROACH_ANGLE = 21;
 const int FishingHook::DATA_WAKE_TIMER = 22;
 const int FishingHook::DATA_NIBBLE_TIMER = 23;
 const int FishingHook::DATA_FLAG_NIBBLE = 24;
+const int FishingHook::DATA_HOOKED_ENTITY = 25;
 
 
 // 4J - added common ctor code. 
@@ -132,6 +133,7 @@ void FishingHook::defineSynchedData()
 	entityData->define(FishingHook::DATA_WAKE_TIMER, (short)0);
 	entityData->define(FishingHook::DATA_NIBBLE_TIMER, (short)0);
 	entityData->define(FishingHook::DATA_FLAG_NIBBLE, (short)0);
+	entityData->define(FishingHook::DATA_HOOKED_ENTITY, 0);
 }
 
 bool FishingHook::shouldRenderAtSqrDistance(double distance)
@@ -170,17 +172,6 @@ void FishingHook::shoot(double xd, double yd, double zd, float pow, float uncert
 
 void FishingHook::lerpTo(double x, double y, double z, float yRot, float xRot, int steps)
 {
-	lx = x;
-	ly = y;
-	lz = z;
-	lyr = yRot;
-	lxr = xRot;
-
-	lSteps = steps;
-
-	xd = lxd;
-	yd = lyd;
-	zd = lzd;
 }
 
 void FishingHook::lerpMotion(double xd, double yd, double zd)
@@ -193,6 +184,22 @@ void FishingHook::lerpMotion(double xd, double yd, double zd)
 void FishingHook::tick()
 {
 	Entity::tick();
+
+	if (level->isClientSide)
+	{
+		int hookedId = entityData->getInteger(FishingHook::DATA_HOOKED_ENTITY);
+		if (hookedId > 0)
+		{
+			shared_ptr<Entity> hooked = level->getEntity(hookedId - 1);
+			if (hooked != nullptr && !hooked->removed)
+			{
+				lSteps = 0;
+				xd = yd = zd = 0;
+				setPos(hooked->x, hooked->bb->y0 + hooked->bbHeight * 0.8, hooked->z);
+				return;
+			}
+		}
+	}
 
 	if (lSteps > 0)
 	{
@@ -229,12 +236,14 @@ void FishingHook::tick()
 
 		if (hookedIn != nullptr)
 		{
-			if (hookedIn->removed) hookedIn = nullptr;
+			if (hookedIn->removed)
+			{
+				hookedIn = nullptr;
+				entityData->set(FishingHook::DATA_HOOKED_ENTITY, 0);
+			}
 			else
 			{
-				x = hookedIn->x;
-				y = hookedIn->bb->y0 + hookedIn->bbHeight * 0.8;
-				z = hookedIn->z;
+				setPos(hookedIn->x, hookedIn->bb->y0 + hookedIn->bbHeight * 0.8, hookedIn->z);
 				return;
 			}
 		}
@@ -242,89 +251,90 @@ void FishingHook::tick()
 
 	if (shakeTime > 0) shakeTime--;
 
-	if (inGround) 
+	if (inGround)
 	{
-		int tile = level->getTile(xTile, yTile, zTile);
-		if (tile != lastTile)
+		life++;
+		if (life >= 20 * 60)
 		{
-			life++;
-			if (life == 20 * 60) remove();
+			remove();
 			return;
 		}
-		else
-		{
-			inGround = false;
+	}
 
-			xd *= random->nextFloat() * 0.2f;
-			yd *= random->nextFloat() * 0.2f;
-			zd *= random->nextFloat() * 0.2f;
-			life = 0;
-			flightTime = 0;
+	if (!level->isClientSide && !inGround)
+	{
+		Vec3 *from = Vec3::newTemp(x, y, z);
+		Vec3 *to = Vec3::newTemp(x + xd, y + yd, z + zd);
+		HitResult *res = level->clip(from, to);
+
+		from = Vec3::newTemp(x, y, z);
+		to = Vec3::newTemp(x + xd, y + yd, z + zd);
+		if (res != nullptr)
+		{
+			to = Vec3::newTemp(res->pos->x, res->pos->y, res->pos->z);
 		}
+		std::shared_ptr<Entity> hitEntity = nullptr;
+		vector< std::shared_ptr<Entity> > *objects = level->getEntities(shared_from_this(), bb->expand(xd, yd, zd)->grow(1, 1, 1));
+		double nearest = 0;
+		for (auto it = objects->begin(); it != objects->end(); it++)
+		{
+			std::shared_ptr<Entity> e = *it;
+			if ((!e->isPickable() && !e->instanceof(eTYPE_ITEMENTITY)) || e == owner) continue;
+
+			float rr = 0.3f;
+			AABB *ebb = e->bb->grow(rr, rr, rr);
+			HitResult *p = ebb->clip(from, to);
+			if (p != nullptr)
+			{
+				double dd = from->distanceTo(p->pos);
+				if (dd < nearest || nearest == 0)
+				{
+					hitEntity = e;
+					nearest = dd;
+				}
+				delete p;
+			}
+		}
+
+		if (hitEntity != nullptr)
+		{
+			delete res;
+			res = new HitResult(hitEntity);
+			if (owner != nullptr)
+			{
+				DamageSource *source = DamageSource::playerAttack(owner);
+				hitEntity->hurt(source, 0);
+				delete source;
+			}
+		}
+
+		if (res != nullptr)
+		{
+			if (res->entity != nullptr)
+			{
+				hookedIn = res->entity;
+				entityData->set(FishingHook::DATA_HOOKED_ENTITY, hookedIn->entityId + 1);
+				xd = yd = zd = 0;
+				delete res;
+				return;
+			}
+			inGround = true;
+			life = 0;
+		}
+		delete res;
+	}
+
+	if ((inGround || onGround || horizontalCollision) && !level->containsLiquid(bb, Material::water))
+	{
+		flightTime = 0;
+		xd = 0;
+		yd = 0;
+		zd = 0;
 	}
 	else
 	{
 		flightTime++;
 	}
-
-	Vec3 *from = Vec3::newTemp(x, y, z);
-	Vec3 *to = Vec3::newTemp(x + xd, y + yd, z + zd);
-	HitResult *res = level->clip(from, to);
-
-	from = Vec3::newTemp(x, y, z);
-	to = Vec3::newTemp(x + xd, y + yd, z + zd);
-	if (res != nullptr) 
-	{
-		to = Vec3::newTemp(res->pos->x, res->pos->y, res->pos->z);
-	}
-	std::shared_ptr<Entity> hitEntity = nullptr;
-	vector< std::shared_ptr<Entity> > *objects = level->getEntities(shared_from_this(), bb->expand(xd, yd, zd)->grow(1, 1, 1));
-	double nearest = 0;
-	for (auto it = objects->begin(); it != objects->end(); it++)
-	{
-		std::shared_ptr<Entity> e = *it; // objects->at(i);
-		if ((!e->isPickable() && !e->instanceof(eTYPE_ITEMENTITY)) || (e == owner && flightTime < 5)) continue;
-
-		float rr = 0.3f;
-		AABB *bb = e->bb->grow(rr, rr, rr);
-		HitResult *p = bb->clip(from, to);
-		if (p != nullptr)
-		{
-			double dd = from->distanceTo(p->pos);
-			if (dd < nearest || nearest == 0)
-			{
-				hitEntity = e;
-				nearest = dd;
-			}
-			delete p;
-		}
-	}
-
-	if (hitEntity != nullptr)
-	{
-		delete res;
-		res = new HitResult(hitEntity);
-	}
-
-	if (res != nullptr)
-	{
-		if (res->entity != nullptr) 
-		{
-			// 4J Stu Move fix for : fix for #48587 - CRASH: Code: Gameplay: Hitting another player with the fishing bobber crashes the game. [Fishing pole, line]
-			// Incorrect dynamic_pointer_cast used around the shared_from_this()
-			DamageSource *damageSource = DamageSource::thrown(shared_from_this(), owner);
-			res->entity->hurt(damageSource, 0);
-			hookedIn = res->entity;
-			delete damageSource;
-		}
-		else
-		{
-			inGround = true;
-		}
-	}
-	delete res;
-
-	if (inGround) return;
 
 	move(xd, yd, zd);
 
@@ -417,7 +427,7 @@ void FishingHook::addAdditonalSaveData(CompoundTag *tag)
 void FishingHook::catchingFish() {
 	int timerSubtractor = 1;
 	// Being under roof increases fishing time
-	if (!(level->canSeeSky(Mth::floor(x), Mth::floor(y) + 1, Mth::floor(z)) && random->nextInt(2) == 0)) {
+	if (!level->canSeeSky(Mth::floor(x), Mth::floor(y) + 1, Mth::floor(z)) && random->nextInt(2) == 0) {
 		timerSubtractor--;
 	}
 	// TU 31: Raining affects the nibble timer by random chance rather than being a fixed rate. Source: https://minecraft.wiki/w/Fishing
@@ -462,7 +472,7 @@ void FishingHook::catchingFish() {
 		}
 		else
 		{
-			nibbleTimer = random->nextInt(801) + 100 - lureLevel * 100;
+			nibbleTimer = random->nextInt(501) + 100 - lureLevel * 100;
 		}
 	}
 	updateSynchedData();

@@ -390,7 +390,7 @@ void ServerPlayer::setDefaultHeadHeight()
 
 float ServerPlayer::getHeadHeight()
 {
-	return 1.62f;
+	return 1.62f - getLowProfileEyeDrop();
 }
 
 void ServerPlayer::onChangedBlock(BlockPos pos)
@@ -783,6 +783,7 @@ void ServerPlayer::doTickB()
 shared_ptr<ItemInstance> ServerPlayer::getCarried(int slot)
 {
 	if (slot == 0) return inventory->getSelected();
+	if (slot == 5) return inventory->getOffhand();
 	return inventory->armor[slot - 1];
 }
 
@@ -2039,6 +2040,13 @@ void ServerPlayer::setGameMode(GameType *mode)
 {
 	gameMode->setGameModeForPlayer(mode);
 	connection->send(std::make_shared<GameEventPacket>(GameEventPacket::CHANGE_GAME_MODE, mode->getId()));
+	unsigned int oldPrivileges = getAllPlayerGamePrivileges();
+	setPlayerGamePrivilege(Player::ePlayerGamePrivilege_CreativeMode, mode == GameType::CREATIVE ? 1 : 0);
+	setPlayerGamePrivilege(Player::ePlayerGamePrivilege_AdventureMode, mode == GameType::ADVENTURE ? 1 : 0);
+	if (oldPrivileges != getAllPlayerGamePrivileges() && server != nullptr && server->getPlayers() != nullptr)
+	{
+		server->getPlayers()->broadcastAll(std::make_shared<PlayerInfoPacket>(dynamic_pointer_cast<ServerPlayer>(shared_from_this())));
+	}
 }
 
 void ServerPlayer::sendMessage(const wstring& message, ChatPacket::EChatPacketMessage type /*= e_ChatCustom*/, int customData /*= -1*/, const wstring& additionalMessage /*= L""*/)

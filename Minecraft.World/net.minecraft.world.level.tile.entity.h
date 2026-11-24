@@ -23,4 +23,5 @@
 #include "EnderChestTileEntity.h"
 #include "ItemFrame.h"
 #include "BannerTileEntity.h"
+#include "ShulkerBoxTileEntity.h"
 #include "FlowerPotTileEntity.h"

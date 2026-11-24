@@ -19,6 +19,7 @@ Inventory::Inventory(Player *player)
 {
 	items = ItemInstanceArray( INVENTORY_SIZE );
 	armor = ItemInstanceArray( 4 );
+	offhand = ItemInstanceArray( 1 );
 
 	selected = 0;
 
@@ -33,6 +34,7 @@ Inventory::~Inventory()
 {
 	delete [] items.data;
 	delete [] armor.data;
+	delete [] offhand.data;
 }
 
 shared_ptr<ItemInstance> Inventory::getSelected()
@@ -277,6 +279,10 @@ void Inventory::tick()
 			items[i]->inventoryTick(player->level, player->shared_from_this(), i, selected == i);
 		}
 	}
+	if (offhand[0] != nullptr)
+	{
+		offhand[0]->inventoryTick(player->level, player->shared_from_this(), OFFHAND_SLOT, true);
+	}
 }
 
 bool Inventory::removeResource(int type)
@@ -421,7 +427,12 @@ shared_ptr<ItemInstance> Inventory::removeItem(unsigned int slot, int count)
 {
 
 	ItemInstanceArray pile = items;
-	if (slot >= items.length)
+	if (slot >= items.length + armor.length)
+	{
+		pile = offhand;
+		slot -= items.length + armor.length;
+	}
+	else if (slot >= items.length)
 	{
 		pile = armor;
 		slot -= items.length;
@@ -448,7 +459,12 @@ shared_ptr<ItemInstance> Inventory::removeItem(unsigned int slot, int count)
 shared_ptr<ItemInstance> Inventory::removeItemNoUpdate(int slot)
 {
 	ItemInstanceArray pile = items;
-	if (slot >= items.length)
+	if (slot >= items.length + armor.length)
+	{
+		pile = offhand;
+		slot -= items.length + armor.length;
+	}
+	else if (slot >= items.length)
 	{
 		pile = armor;
 		slot -= items.length;
@@ -480,7 +496,11 @@ void Inventory::setItem(unsigned int slot, shared_ptr<ItemInstance> item)
 	}
 #endif
 	// 4J Stu - Changed this a little from Java to be less funn
-	if( slot >= items.length )
+	if( slot >= items.length + armor.length )
+	{
+		offhand[slot - items.length - armor.length] = item;
+	}
+	else if( slot >= items.length )
 	{
 		armor[slot - items.length] = item;
 	}
@@ -530,6 +550,16 @@ ListTag<CompoundTag> *Inventory::save(ListTag<CompoundTag> *listTag)
 			listTag->add(tag);
 		}
 	}
+	for (unsigned int i = 0; i < offhand.length; i++)
+	{
+		if (offhand[i] != nullptr)
+		{
+			CompoundTag *tag = new CompoundTag();
+			tag->putByte(L"Slot", static_cast<byte>(i + 150));
+			offhand[i]->save(tag);
+			listTag->add(tag);
+		}
+	}
 	return listTag;
 }
 
@@ -546,8 +576,14 @@ void Inventory::load(ListTag<CompoundTag> *inventoryList)
 		armor.data = nullptr;
 
 	}
+	if( offhand.data != nullptr)
+	{
+		delete[] offhand.data;
+		offhand.data = nullptr;
+	}
 	items = ItemInstanceArray( INVENTORY_SIZE );
 	armor = ItemInstanceArray( 4 );
+	offhand = ItemInstanceArray( 1 );
 	for (int i = 0; i < inventoryList->size(); i++)
 	{
 		CompoundTag *tag = inventoryList->get(i);
@@ -557,19 +593,24 @@ void Inventory::load(ListTag<CompoundTag> *inventoryList)
 		{
 			if (slot >= 0 && slot < items.length) items[slot] = item;
 			if (slot >= 100 && slot < armor.length + 100) armor[slot - 100] = item;
+			if (slot >= 150 && slot < offhand.length + 150) offhand[slot - 150] = item;
 		}
 	}
 }
 
 unsigned int Inventory::getContainerSize()
 {
-	return items.length + 4;
+	return items.length + 4 + offhand.length;
 }
 
 shared_ptr<ItemInstance> Inventory::getItem(unsigned int slot)
 {
 	// 4J Stu - Changed this a little from the Java so it's less funny
-	if( slot >= items.length )
+	if( slot >= items.length + armor.length )
+	{
+		return offhand[ slot - items.length - armor.length ];
+	}
+	else if( slot >= items.length )
 	{
 		return armor[ slot - items.length ];
 	}
@@ -676,6 +717,14 @@ void Inventory::dropAll()
 			armor[i] = nullptr;
 		}
 	}
+	for (unsigned int i = 0; i < offhand.length; i++)
+	{
+		if (offhand[i] != nullptr)
+		{
+			player->drop(offhand[i], true);
+			offhand[i] = nullptr;
+		}
+	}
 }
 
 void Inventory::setChanged()
@@ -692,6 +741,10 @@ bool Inventory::isSame(shared_ptr<Inventory> copy)
 	for (unsigned int i = 0; i < armor.length; i++)
 	{
 		if (!isSame( copy->armor[i], armor[i])) return false;
+	}
+	for (unsigned int i = 0; i < offhand.length; i++)
+	{
+		if (!isSame( copy->offhand[i], offhand[i])) return false;
 	}
 	return true;
 }
@@ -716,6 +769,10 @@ shared_ptr<Inventory> Inventory::copy()
 	for (unsigned int i = 0; i < armor.length; i++)
 	{
 		copy->armor[i] = armor[i] != nullptr ? armor[i]->copy() : nullptr;
+	}
+	for (unsigned int i = 0; i < offhand.length; i++)
+	{
+		copy->offhand[i] = offhand[i] != nullptr ? offhand[i]->copy() : nullptr;
 	}
 	return copy;
 }
@@ -743,6 +800,10 @@ bool Inventory::contains(shared_ptr<ItemInstance> itemInstance)
 	for (unsigned int i = 0; i < armor.length; i++)
 	{
 		if (armor[i] != nullptr && armor[i]->sameItem(itemInstance)) return true;
+	}
+	for (unsigned int i = 0; i < offhand.length; i++)
+	{
+		if (offhand[i] != nullptr && offhand[i]->sameItem(itemInstance)) return true;
 	}
 	for (unsigned int i = 0; i < items.length; i++)
 	{
@@ -776,6 +837,10 @@ void Inventory::replaceWith(shared_ptr<Inventory> other)
 	{
 		armor[i] = ItemInstance::clone(other->armor[i]);
 	}
+	for (int i = 0; i < offhand.length; i++)
+	{
+		offhand[i] = ItemInstance::clone(other->offhand[i]);
+	}
 
 	selected = other->selected;
 }
@@ -793,4 +858,20 @@ int Inventory::countMatches(shared_ptr<ItemInstance> itemInstance)
 		if (items[i] != nullptr && items[i]->sameItemWithTags(itemInstance)) count += items[i]->count;
 	}
 	return count;
+}
+
+shared_ptr<ItemInstance> Inventory::getOffhand()
+{
+	return offhand[0];
+}
+
+void Inventory::setOffhand(shared_ptr<ItemInstance> item)
+{
+	offhand[0] = item;
+}
+
+bool Inventory::mayPlaceInOffhand(shared_ptr<ItemInstance> item)
+{
+	if (item == nullptr) return false;
+	return item->id == Item::filled_map_Id || item->id == Item::arrow_Id || item->id == Item::tipped_arrow_Id || item->id == Item::spectral_arrow_Id;
 }

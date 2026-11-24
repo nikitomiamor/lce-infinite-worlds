@@ -46,6 +46,7 @@ public:
 	static void staticCtor();
 	static shared_ptr<Entity> newEntity(const wstring& id, Level *level);
 	static shared_ptr<Entity> loadStatic(CompoundTag *tag, Level *level);
+	static wstring getLegacyId(const wstring &id, CompoundTag *tag = nullptr);
 	static shared_ptr<Entity> newById(int id, Level *level);
 	static shared_ptr<Entity> newByEnumType(eINSTANCEOF eType, Level *level);
 	static int getId(shared_ptr<Entity> entity);

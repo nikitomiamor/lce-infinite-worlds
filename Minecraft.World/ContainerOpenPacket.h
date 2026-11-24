@@ -24,6 +24,7 @@ public:
 	static const int ENDER_CHEST = 15; // 4J Added
 	static const int MINECART_CHEST = 16; // 4J Added
 	static const int MINECART_HOPPER = 17; // 4J Added
+	static const int SHULKER_BOX = 18;
 
 	int containerId;
 	int type;

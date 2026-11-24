@@ -126,7 +126,10 @@ bool EnderCrystal::hurt(DamageSource *source, float damage)
 			remove();
 			if (!level->isClientSide)
 			{
-				level->explode(nullptr, x, y, z, 6, true);
+				if (app.GetGameHostOption(eGameHostOption_TNT))
+				{
+					level->explode(nullptr, x, y, z, 6, true);
+				}
 
 				vector<shared_ptr<Entity> > entities = level->getAllEntities();
 				shared_ptr<EnderDragon> dragon = nullptr;

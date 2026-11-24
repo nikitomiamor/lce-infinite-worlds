@@ -10,9 +10,13 @@ public:
 
 private:
 	static const int DATA_ID_FIREWORKS_ITEM = 8;
+	static const int DATA_ID_ATTACHED_TO_ENTITY = 9;
 
 	int life;
 	int lifetime;
+	weak_ptr<LivingEntity> attachedToEntity;
+
+	void dealExplosionDamage();
 
 	// constructor needed for level loader
 public:
@@ -25,6 +29,9 @@ public:
 	virtual bool shouldRenderAtSqrDistance(double distance);
 
 	FireworksRocketEntity(Level *level, double x, double y, double z, shared_ptr<ItemInstance> sourceItem);
+	FireworksRocketEntity(Level *level, shared_ptr<ItemInstance> sourceItem, shared_ptr<LivingEntity> attachTo, int boostLifetime);
+
+	bool isAttachedToEntity();
 
 	virtual void lerpMotion(double xd, double yd, double zd);
 	virtual void tick();

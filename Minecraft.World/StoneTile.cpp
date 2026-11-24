@@ -29,6 +29,13 @@ unsigned int StoneTile::getDescriptionId(int iData)
 {
 	if (iData < 0 || iData >= STONE_NAMES_LENGTH) iData = 0;
 
+	return STONE_NAMES[iData];
+}
+
+unsigned int StoneTile::getUseDescriptionId(int iData)
+{
+	if (iData < 0 || iData >= STONE_NAMES_LENGTH) iData = 0;
+
 	return STONE_DESCRIPTIONS[iData];
 }
 

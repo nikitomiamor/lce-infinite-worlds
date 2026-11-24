@@ -47,9 +47,11 @@ void Dimension::init()
 #endif
 		if (level->getLevelData()->getGenerator() == LevelType::lvl_flat)
 		{
-			FlatGeneratorInfo *generator = FlatGeneratorInfo::fromValue(level->getLevelData()->getGeneratorOptions());
-			biomeSource = new FixedBiomeSource(Biome::biomes[generator->getBiome()], 0.5f, 0.5f);
-			delete generator;
+			FlatGeneratorInfo generator = FlatGeneratorInfo::fromValue(level->getLevelData()->getGeneratorOptions());
+			Biome *flatBiome = Biome::biomes[generator.getBiome()];
+			if (flatBiome == nullptr)
+				flatBiome = Biome::plains;
+			biomeSource = new FixedBiomeSource(flatBiome, flatBiome->temperature, flatBiome->downfall);
 		}
 		else
 		{

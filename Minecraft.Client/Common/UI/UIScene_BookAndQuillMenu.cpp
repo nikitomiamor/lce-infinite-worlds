@@ -558,7 +558,7 @@ void UIScene_BookAndQuillMenu::handlePress(F64 controlId, F64 childId)
 				signing = true;
 			}
 			else {
-				m_bookTitle = m_typeText.m_editBuffer;
+				m_bookTitle = m_typeText.m_editBuffer.substr(0, 16);
 				if (m_bookTitle.length() != 0) {
 					SaveChanges(true);
 					navigateBack();
