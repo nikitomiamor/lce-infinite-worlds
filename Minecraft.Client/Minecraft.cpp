@@ -705,8 +705,6 @@ void Minecraft::run()
 		int64_t tickDuraction = System::nanoTime() - beforeTickTime;
 		checkGlError(L"Pre render");
 
-		TileRenderer::fancy = options->fancyGraphics;
-
 		// if (pause) timer.a = 1;
 
 		soundEngine->update(player, timer->a);
@@ -2004,8 +2002,6 @@ void Minecraft::run_middle()
 			MemSect(31);
 			checkGlError(L"Pre render");
 			MemSect(0);
-
-			TileRenderer::fancy = options->fancyGraphics;
 
 			// if (pause) timer.a = 1;
 

@@ -20,8 +20,6 @@
 #include "DynamicLighting.h"
 #endif
 
-bool TileRenderer::fancy = false;
-
 const float smallUV = ( 1.0f / 16.0f );
 
 static inline void tessColor(Tesselator* t, float r, float g, float b, float a)
@@ -5856,7 +5854,7 @@ bool TileRenderer::tesselateBlockInWorldWithAmbienceOcclusionTexLighting( Tile* 
 		Icon *tex = uniformTex ? uniformTex : getTexture(tt, level, pX, pY, pZ, 2);
 		renderNorth( tt, ( double )pX, ( double )pY, ( double )pZ, tex );
 
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			c1r *= pBaseRed;
 			c2r *= pBaseRed;
@@ -6008,7 +6006,7 @@ bool TileRenderer::tesselateBlockInWorldWithAmbienceOcclusionTexLighting( Tile* 
 
 		Icon *tex = uniformTex ? uniformTex : getTexture(tt, level, pX, pY, pZ, 3);
 		renderSouth( tt, ( double )pX, ( double )pY, ( double )pZ, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			c1r *= pBaseRed;
 			c2r *= pBaseRed;
@@ -6159,7 +6157,7 @@ bool TileRenderer::tesselateBlockInWorldWithAmbienceOcclusionTexLighting( Tile* 
 		c4b *= ll4;
 		Icon *tex = uniformTex ? uniformTex : getTexture(tt, level, pX, pY, pZ, 4);
 		renderWest( tt, ( double )pX, ( double )pY, ( double )pZ, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			c1r *= pBaseRed;
 			c2r *= pBaseRed;
@@ -6309,7 +6307,7 @@ bool TileRenderer::tesselateBlockInWorldWithAmbienceOcclusionTexLighting( Tile* 
 
 		Icon *tex = getTexture(tt, level, pX, pY, pZ, 5);
 		renderEast(tt, (double) pX, (double) pY, (double) pZ, tex);
-		if (fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture())
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture())
 		{
 			c1r *= pBaseRed;
 			c2r *= pBaseRed;
@@ -6453,7 +6451,7 @@ bool TileRenderer::tesselateBlockInWorld( Tile* tt, int x, int y, int z, float r
 
 		Icon *tex = getTexture(tt, level, x, y, z, 2);
 		renderNorth( tt, x, y, z, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			t->color( r2 * r, g2 * g, b2 * b );
 			renderNorth( tt, x, y, z, GrassTile::getSideTextureOverlay() );
@@ -6476,7 +6474,7 @@ bool TileRenderer::tesselateBlockInWorld( Tile* tt, int x, int y, int z, float r
 		}
 		Icon *tex = getTexture(tt, level, x, y, z, 3);
 		renderSouth( tt, x, y, z, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			t->color( r2 * r, g2 * g, b2 * b );
 			renderSouth( tt, x, y, z, GrassTile::getSideTextureOverlay() );
@@ -6499,7 +6497,7 @@ bool TileRenderer::tesselateBlockInWorld( Tile* tt, int x, int y, int z, float r
 		}
 		Icon *tex = getTexture(tt, level, x, y, z, 4);
 		renderWest( tt, x, y, z, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			t->color( r3 * r, g3 * g, b3 * b );
 			renderWest( tt, x, y, z, GrassTile::getSideTextureOverlay() );
@@ -6522,7 +6520,7 @@ bool TileRenderer::tesselateBlockInWorld( Tile* tt, int x, int y, int z, float r
 		}
 		Icon *tex = getTexture(tt, level, x, y, z, 5);
 		renderEast( tt, x, y, z, tex );
-		if ( fancy && (tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
+		if ((tex->getFlags() == Icon::IS_GRASS_SIDE) && !hasFixedTexture() )
 		{
 			t->color( r3 * r, g3 * g, b3 * b );
 			renderEast( tt, x, y, z, GrassTile::getSideTextureOverlay() );
