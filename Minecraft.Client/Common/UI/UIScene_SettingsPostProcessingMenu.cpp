@@ -90,7 +90,7 @@ void UIScene_SettingsPostProcessingMenu::tick()
 		case eControl_FXAA_Strength:
 		{
 			app.SetGameSettings(m_iPad, eGameSetting_FXAA_Strength, m_iPendingSliderValue);
-			swprintf(TempString, 256, L"%ls: %d", app.GetString(IDS_SLIDER_CUSTOM_FXAA_STRENGTH), m_iPendingSliderValue);
+			swprintf(TempString, 256, L"%ls: %d%%", app.GetString(IDS_SLIDER_CUSTOM_FXAA_STRENGTH), m_iPendingSliderValue);
 			m_multiList.SetSliderLabel(eControl_FXAA_Strength, TempString);
 			break;
 		}
