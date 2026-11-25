@@ -192,10 +192,12 @@ void EnderMan::aiStep()
 					int xt = Mth::floor(x - 2 + random->nextDouble() * 4);
 					int yt = Mth::floor(y + random->nextDouble() * 3);
 					int zt = Mth::floor(z - 2 + random->nextDouble() * 4);
-					int t = level->getTile(xt, yt, zt);
-					if(MAY_TAKE[t])
+					int tile = level->getTile(xt, yt, zt);
+					int topTile = level->getTile(xt, yt + 1, zt);
+					if(MAY_TAKE[tile] && (topTile != Tile::rail_Id) && (topTile != Tile::golden_rail_Id)
+					               && (topTile != Tile::detector_rail_Id) && (topTile != Tile::activator_rail_Id))
 					{
-						setCarryingTile(level->getTile(xt, yt, zt));
+						setCarryingTile(tile);
 						setCarryingData(level->getData(xt, yt, zt));
 						level->setTileAndUpdate(xt, yt, zt, 0);
 					}
