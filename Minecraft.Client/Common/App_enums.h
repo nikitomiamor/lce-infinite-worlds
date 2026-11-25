@@ -206,6 +206,8 @@ enum eGameSetting
 	eGameSetting_FXAA_Strength,
 	eGameSetting_MipMap_Toggle,
 	eGameSetting_MipMap_Strength,
+
+	eGameSetting_AdvancedTooltips,
 };
 
 

@@ -15,7 +15,7 @@
 #include "../Minecraft.World/StringHelpers.h"
 
 // 4J - the Option sub-class used to be an java enumerated type, trying to emulate that functionality here
-const Options::Option Options::Option::options[17] =
+const Options::Option Options::Option::options[18] =
 {
 	Options::Option(L"options.music", true, false),
 	Options::Option(L"options.sound", true, false),
@@ -34,6 +34,7 @@ const Options::Option Options::Option::options[17] =
 	Options::Option(L"options.gamma", true, false),
 	Options::Option(L"options.renderClouds",false, true),
 	Options::Option(L"options.particles", false, false),
+	Options::Option(L"options.advancedTooltips", false, true),
 };
 
 const Options::Option *Options::Option::MUSIC = &Options::Option::options[0];
@@ -53,6 +54,7 @@ const Options::Option *Options::Option::FOV = &Options::Option::options[13];
 const Options::Option *Options::Option::GAMMA = &Options::Option::options[14];
 const Options::Option *Options::Option::RENDER_CLOUDS = &Options::Option::options[15];
 const Options::Option *Options::Option::PARTICLES = &Options::Option::options[16];
+const Options::Option *Options::Option::ADVANCED_TOOLTIPS = &Options::Option::options[17];
 
 
 const Options::Option *Options::Option::getItem(int id)
@@ -250,6 +252,10 @@ void Options::set(const Options::Option *item, float fVal)
 	if (item == Option::AMBIENT_OCCLUSION)
 	{
 		ambientOcclusion = fVal;
+	}
+	if (item == Option::ADVANCED_TOOLTIPS)
+	{
+	    advancedTooltips = fVal;
 	}
 }
 

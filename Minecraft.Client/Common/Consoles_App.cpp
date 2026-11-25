@@ -1083,6 +1083,7 @@ int CMinecraftApp::SetDefaultOptions(C_4JProfile::PROFILESETTINGS *pSettings,con
 	}
 	SetGameSettings(iPad,eGameSetting_Sensitivity_InGame,100);
 	SetGameSettings(iPad,eGameSetting_ViewBob,1);
+	SetGameSettings(iPad,eGameSetting_AdvancedTooltips,0);
 	SetGameSettings(iPad,eGameSetting_ControlScheme,0);
 	SetGameSettings(iPad,eGameSetting_ControlInvertLook,(pSettings->iYAxisInversion!=0)?1:0);
 	SetGameSettings(iPad,eGameSetting_ControlSouthPaw,pSettings->bSwapSticks?1:0);
@@ -1597,6 +1598,7 @@ void CMinecraftApp::ApplyGameSettingsChanged(int iPad)
 	ActionGameSettings(iPad,eGameSetting_ControlType);
 	ActionGameSettings(iPad,eGameSetting_SplitScreenVertical);
 	ActionGameSettings(iPad,eGameSetting_GamertagsVisible);
+	ActionGameSettings(iPad,eGameSetting_AdvancedTooltips);
 
 	// Interim TU 1.6.6
 	ActionGameSettings(iPad,eGameSetting_Sensitivity_InMenu	);
@@ -1751,6 +1753,9 @@ void CMinecraftApp::ActionGameSettings(int iPad,eGameSetting eVal)
 		// 4J-PB - not handled here any more - it's read from the gamesettings per player
 		//pMinecraft->options->toggle(Options::Option::VIEW_BOBBING,GameSettingsA[iPad]->usBitmaskValues&0x04);
 		break;
+	case eGameSetting_AdvancedTooltips:
+	    pMinecraft->options->set(Options::Option::ADVANCED_TOOLTIPS, (GameSettingsA[iPad]->uiBitmaskValues & 0x00000800) != 0);
+	    break;
 	case eGameSetting_ControlScheme:
 		InputManager.SetJoypadMapVal(iPad,(GameSettingsA[iPad]->usBitmaskValues&0x30)>>4);
 		break;
@@ -2313,6 +2318,21 @@ void CMinecraftApp::SetGameSettings(int iPad,eGameSetting eVal,unsigned char ucV
 			GameSettingsA[iPad]->bSettingsChanged=true;
 		}
 		break;
+	case eGameSetting_AdvancedTooltips:
+	    if((GameSettingsA[iPad]->uiBitmaskValues & 0x00000800) != ((ucVal & 0x01) << 11))
+		{
+			if(ucVal != 0)
+			{
+				GameSettingsA[iPad]->uiBitmaskValues |= 0x00000800;
+			}
+			else
+			{
+				GameSettingsA[iPad]->uiBitmaskValues &= ~0x00000800;
+			}
+			ActionGameSettings(iPad, eVal);
+			GameSettingsA[iPad]->bSettingsChanged = true;
+		}
+	    break;
 	case eGameSetting_ControlScheme: // bits 5 and 6
 		if((GameSettingsA[iPad]->usBitmaskValues&0x30)!=((ucVal&0x03)<<4))
 		{
@@ -2938,6 +2958,9 @@ unsigned char CMinecraftApp::GetGameSettings(int iPad,eGameSetting eVal)
 	case eGameSetting_ViewBob:
 		return ((GameSettingsA[iPad]->usBitmaskValues&0x0004)>>2);
 		break;
+	case eGameSetting_AdvancedTooltips:
+	    return ((GameSettingsA[iPad]->uiBitmaskValues&0x00000800)>>11);
+	    break;
 	case eGameSetting_GamertagsVisible:
 		return ((GameSettingsA[iPad]->usBitmaskValues&0x0008)>>3);
 		break;

@@ -15,7 +15,7 @@ public:
     class Option
 	{
 	public:
-		static const Option options[17];
+		static const Option options[18];
 		static const Option *MUSIC;
 		static const Option *SOUND;
 		static const Option *INVERT_MOUSE;
@@ -33,6 +33,7 @@ public:
 		static const Option *GAMMA;
 		static const Option *RENDER_CLOUDS;
 		static const Option *PARTICLES;
+		static const Option *ADVANCED_TOOLTIPS;
 
 	private:
 		const bool _isProgress;

@@ -18,6 +18,7 @@ private:
 		eControl_Autosave = 7,
 		eControl_Sensitivity_InGame = 8,
 		eControl_Difficulty = 9,
+		eControl_AdvancedTooltips = 10,
 	};
 
 	UIControl_MultiList m_multiList;

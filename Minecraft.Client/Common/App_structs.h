@@ -86,6 +86,9 @@ typedef struct
 
 			// TU9								// 0x00000400 - eGameSetting_DeathMessages - on
 			// ucControlType stores eGameSetting_ControlType (0..6)
+			//
+			// TU 54
+			// 0x00000800 - eGameSetting_AdvancedTooltips
 
 			// Adding another bitmask to store "special" completion tasks for the tutorial
 			unsigned int uiSpecialTutorialBitmask;
