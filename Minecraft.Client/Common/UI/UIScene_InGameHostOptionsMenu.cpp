@@ -369,11 +369,19 @@ void UIScene_InGameHostOptionsMenu::handleSliderMove(F64 sliderId, F64 currentVa
 	case eControl_Difficulty:
 	case eControl_GameMode:
 	case eControl_Weather:
-		if (m_bInitialPopulateDone) ui.PlayUISFX(eSFX_Scroll);
-		m_bPendingSliderUpdate = true;
-		m_iPendingSliderId = id;
-		m_iPendingSliderValue = value;
+		{
+			int prevValue = m_bPendingSliderUpdate && m_iPendingSliderId == id ? m_iPendingSliderValue : (id == eControl_Difficulty ? m_iDifficulty : id == eControl_GameMode ? m_iGameType : m_iWeather);
+
+			if (value != prevValue)
+			{
+				if (m_bInitialPopulateDone) ui.PlayUISFX(eSFX_Scroll);
+				m_bPendingSliderUpdate = true;
+				m_iPendingSliderId = id;
+				m_iPendingSliderValue = value;
+			}
 		break;
+
+		}
 	}
 }
 

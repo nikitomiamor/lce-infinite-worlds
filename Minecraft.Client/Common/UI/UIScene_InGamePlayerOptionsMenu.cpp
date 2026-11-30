@@ -422,9 +422,13 @@ void UIScene_InGamePlayerOptionsMenu::handleSliderMove(F64 sliderId, F64 current
 	m_multiList.handleSliderMove(id, value);
 	if (id == eControl_GameMode)
 	{
-		if (m_bInitialPopulateDone) ui.PlayUISFX(eSFX_Scroll);
-		m_bPendingSliderUpdate = true;
-		m_iPendingSliderValue = value;
+		int prevValue = m_bPendingSliderUpdate ? m_iPendingSliderValue : m_iGameType;
+		if (value != prevValue)
+		{
+			if (m_bInitialPopulateDone) ui.PlayUISFX(eSFX_Scroll);
+			m_bPendingSliderUpdate = true;
+			m_iPendingSliderValue = value;
+		}
 	}
 }
 
