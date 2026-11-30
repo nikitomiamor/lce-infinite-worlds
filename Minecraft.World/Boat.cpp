@@ -349,9 +349,8 @@ void Boat::floatBoat()
 	int py = Mth::floor(bb->y0);
 	int pz = Mth::floor(z);
 	Material *material = level->getMaterial(px, py, pz);
-	Material *materialAbove = level->getMaterial(px, py + 1, pz);
 
-	if (material == Material::water && materialAbove == Material::air)
+	if (status == IN_WATER)
 	{
 		buoyancy = (1.0 - (bb->y0 - py)) * 0.9 + buoyancyOffset;
 		rock = (sin(rockPhase) + 1.0) * 0.035;
@@ -359,7 +358,7 @@ void Boat::floatBoat()
 		invFriction = 0.9f;
 		floating = true;
 	}
-	else if (material == Material::water && materialAbove == Material::water)
+	else if (status == UNDER_WATER || status == UNDER_FLOWING_WATER)
 	{
 		buoyancy = 1.0;
 		invFriction = 0.9f;
