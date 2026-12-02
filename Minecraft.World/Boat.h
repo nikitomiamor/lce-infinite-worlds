@@ -108,6 +108,8 @@ private:
 	enum EStatus { IN_WATER, UNDER_WATER, UNDER_FLOWING_WATER, ON_LAND, IN_AIR };
 	weak_ptr<Entity> secondRider;
 	EStatus status;
+	EStatus oldStatus;
+	float landFriction;
 	float invFriction;
 	int outOfControlTicks;
 	float deltaRotation;

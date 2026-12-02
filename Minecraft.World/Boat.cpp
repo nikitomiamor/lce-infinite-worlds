@@ -25,6 +25,8 @@ void Boat::_init()
 
 	secondRider = weak_ptr<Entity>();
 	status = IN_WATER;
+	oldStatus = IN_WATER;
+	landFriction = 0.0f;
 	invFriction = 0.0f;
 	outOfControlTicks = 0;
 	deltaRotation = 0.0f;
@@ -34,8 +36,8 @@ void Boat::_init()
 	inputLeft = inputRight = inputUp = inputDown = false;
 
 	blocksBuilding = true;
-	setSize(1.375f, 0.6625f);
-	heightOffset = (bbHeight / 2.0f) + 0.2f;
+	setSize(1.375f, 0.5625f);
+	heightOffset = 0.0f;
 
 	// 4J Stu - This function call had to be moved here from the Entity ctor to ensure that
 	// the derived version of the function is called
@@ -94,7 +96,7 @@ Boat::Boat(Level *level, double x, double y, double z) : Entity( level )
 
 double Boat::getRideHeight()
 {
-	return heightOffset - 0.4f;
+	return -0.1;
 }
 
 bool Boat::hurt(DamageSource *source, float hurtDamage)
@@ -163,17 +165,13 @@ void Boat::lerpTo(double x, double y, double z, float yRot, float xRot, int step
 {
 	if (isLocallyDriven()) return;
 
-	lSteps = steps + 5;
+	lSteps = 10;
 
 	lx = x;
 	ly = y;
 	lz = z;
 	lyr = yRot;
 	lxr = xRot;
-
-	xd = lxd;
-	yd = lyd;
-	zd = lzd;
 }
 
 void Boat::lerpMotion(double xd, double yd, double zd)
@@ -187,9 +185,9 @@ void Boat::lerpMotion(double xd, double yd, double zd)
 
 float Boat::getWaterFill(Level *level, int x, int y, int z)
 {
-	if (level->getMaterial(x, y, z) != Material::water) return 0.0f;
-	if (level->getMaterial(x, y + 1, z) == Material::water) return 1.0f;
-	return 1.0f - LiquidTile::getHeight(level->getData(x, y, z));
+	int data = level->getData(x, y, z);
+	if ((data & 7) == 0 && level->getMaterial(x, y + 1, z) == Material::water) return 1.0f;
+	return 1.0f - LiquidTile::getHeight(data);
 }
 
 Boat::EStatus Boat::isUnderwater()
@@ -210,10 +208,9 @@ Boat::EStatus Boat::isUnderwater()
 			for (int zz = minZ; zz < maxZ; ++zz)
 			{
 				if (level->getMaterial(xx, yy, zz) != Material::water) continue;
-				int data = level->getData(xx, yy, zz);
-				if (surfaceY < yy + 1 - LiquidTile::getHeight(data))
+				if (surfaceY < static_cast<double>(static_cast<float>(yy) + getWaterFill(level, xx, yy, zz)))
 				{
-					if (data != 0) return UNDER_FLOWING_WATER;
+					if (level->getData(xx, yy, zz) != 0) return UNDER_FLOWING_WATER;
 					underWater = true;
 				}
 			}
@@ -241,9 +238,9 @@ bool Boat::checkInWater()
 			for (int zz = minZ; zz < maxZ; ++zz)
 			{
 				if (level->getMaterial(xx, yy, zz) != Material::water) continue;
-				double height = yy + 1 - LiquidTile::getHeight(level->getData(xx, yy, zz));
-				waterLevel = max(height, waterLevel);
-				inWater |= bb->y0 < height;
+				float height = static_cast<float>(yy) + getWaterFill(level, xx, yy, zz);
+				waterLevel = max(static_cast<double>(height), waterLevel);
+				inWater |= bb->y0 < static_cast<double>(height);
 			}
 		}
 	}
@@ -298,7 +295,12 @@ Boat::EStatus Boat::getStatus()
 		return underwaterStatus;
 	}
 	if (checkInWater()) return IN_WATER;
-	if (getGroundFriction() > 0.0f) return ON_LAND;
+	float groundFriction = getGroundFriction();
+	if (groundFriction > 0.0f)
+	{
+		landFriction = groundFriction;
+		return ON_LAND;
+	}
 	return IN_AIR;
 }
 
@@ -319,7 +321,10 @@ float Boat::getWaterLevelAbove()
 		{
 			for (int zz = minZ; zz < maxZ; ++zz)
 			{
-				height = max(height, getWaterFill(level, xx, yy, zz));
+				if (level->getMaterial(xx, yy, zz) == Material::water)
+				{
+					height = max(height, getWaterFill(level, xx, yy, zz));
+				}
 				if (height >= 1.0f)
 				{
 					open = false;
@@ -327,73 +332,64 @@ float Boat::getWaterLevelAbove()
 				}
 			}
 		}
-		if (open && height < 1.0f) return yy + height;
+		if (open && height < 1.0f) return static_cast<float>(yy) + height;
 	}
 
-	return maxY + 1.0f;
+	return static_cast<float>(maxY + 1);
 }
 
 
 void Boat::floatBoat()
 {
-	double momentum = sqrt(xd * xd + zd * zd) * 30.0 + 1.0;
-	if (level->random->nextInt(30) == 0) momentum *= 10.0;
-	rockPhase += 0.05 * momentum;
+	double d0 = -0.04;
+	double d1 = d0;
+	double d2 = 0.0;
+	invFriction = 0.05f;
 
-	double buoyancy = 0.0;
-	double rock = 0.0;
-	const double buoyancyOffset = 0.1;
-	bool floating = false;
-
-	int px = Mth::floor(x);
-	int py = Mth::floor(bb->y0);
-	int pz = Mth::floor(z);
-	Material *material = level->getMaterial(px, py, pz);
-
-	if (status == IN_WATER)
+	if (oldStatus == IN_AIR && status != IN_AIR && status != ON_LAND)
 	{
-		buoyancy = (1.0 - (bb->y0 - py)) * 0.9 + buoyancyOffset;
-		rock = (sin(rockPhase) + 1.0) * 0.035;
-		outOfControlTicks = 0;
-		invFriction = 0.9f;
-		floating = true;
+		waterLevel = bb->y0 + static_cast<double>(bbHeight);
+		setPos(x, static_cast<double>(getWaterLevelAbove() - bbHeight) + 0.101, z);
+		yd = 0.0;
+		lastYd = 0.0;
+		status = IN_WATER;
 	}
-	else if (status == UNDER_WATER || status == UNDER_FLOWING_WATER)
+	else
 	{
-		buoyancy = 1.0;
-		invFriction = 0.9f;
-		++outOfControlTicks;
-	}
-	else if (material == Material::air || material == Material::topSnow)
-	{
-		invFriction = 1.0f;
-		if (onGround)
+		if (status == IN_WATER)
 		{
-			int below = level->getTile(px, py - 1, pz);
-			if (below > 0 && Tile::tiles[below] != nullptr) invFriction = Tile::tiles[below]->friction;
+			d2 = (waterLevel - bb->y0) / static_cast<double>(bbHeight);
+			invFriction = 0.9f;
 		}
-		else if (level->getMaterial(px, py - 1, pz) == Material::water)
+		else if (status == UNDER_FLOWING_WATER)
+		{
+			d1 = -7.0E-4;
+			invFriction = 0.9f;
+		}
+		else if (status == UNDER_WATER)
+		{
+			d2 = 0.01;
+			invFriction = 0.45f;
+		}
+		else if (status == IN_AIR)
 		{
 			invFriction = 0.9f;
 		}
-	}
+		else if (status == ON_LAND)
+		{
+			invFriction = landFriction;
+			if (dynamic_pointer_cast<Player>(rider.lock()) != nullptr) landFriction /= 2.0f;
+		}
 
-	xd *= invFriction;
-	zd *= invFriction;
-	deltaRotation *= invFriction;
-
-	if (floating)
-	{
-		double bottom = getWaterLevelAbove() - bbHeight + 0.2 + sin(rockPhase) * 0.035;
-		move(0, bottom - bb->y0, 0);
-		yd = 0.0;
-		return;
-	}
-
-	yd = (yd - 0.04) * 0.98;
-	if (buoyancy > 0.0)
-	{
-		yd = min(yd * 0.7 + 0.05, (buoyancy - rock - buoyancyOffset) * 0.15);
+		xd *= static_cast<double>(invFriction);
+		zd *= static_cast<double>(invFriction);
+		deltaRotation *= invFriction;
+		yd += d1;
+		if (d2 > 0.0)
+		{
+			yd += d2 * (-d0 / 0.65);
+			yd *= 0.75;
+		}
 	}
 }
 
@@ -410,9 +406,9 @@ void Boat::controlBoat()
 	if (inputUp) acceleration += 0.04f;
 	if (inputDown) acceleration -= 0.005f;
 
-	xd += Mth::sin(-yRot * PI / 180) * acceleration;
-	zd += Mth::cos(yRot * PI / 180) * acceleration;
-	if (!level->isClientSide) setPaddleState((inputRight && !inputLeft) || inputUp, (inputLeft && !inputRight) || inputUp);
+	xd += static_cast<double>(Mth::sin(-yRot * PI / 180) * acceleration);
+	zd += static_cast<double>(Mth::cos(yRot * PI / 180) * acceleration);
+	if (!level->isClientSide) setPaddleState(inputRight || inputUp, inputLeft || inputUp);
 }
 
 void Boat::setPaddleState(bool left, bool right)
@@ -428,6 +424,7 @@ bool Boat::getPaddleState(int side)
 
 void Boat::tick()
 {
+	oldStatus = status;
 	status = getStatus();
 	if (status == UNDER_WATER || status == UNDER_FLOWING_WATER) ++outOfControlTicks;
 	else outOfControlTicks = 0;
@@ -441,6 +438,55 @@ void Boat::tick()
 	zo = z;
 
 	Entity::tick();
+
+	shared_ptr<Entity> driver = rider.lock();
+	shared_ptr<Player> player = driver != nullptr ? dynamic_pointer_cast<Player>(driver) : nullptr;
+	bool steer = (player != nullptr) ? isLocallyDriven() : !level->isClientSide;
+
+	if (player != nullptr)
+	{
+		inputLeft = player->xxa > 0.1f;
+		inputRight = player->xxa < -0.1f;
+		inputUp = player->yya > 0.1f;
+		inputDown = player->yya < -0.1f;
+	}
+	else
+	{
+		inputLeft = inputRight = inputUp = inputDown = false;
+	}
+
+	if (lSteps > 0 && !steer)
+	{
+		double xt = x + (lx - x) / lSteps;
+		double yt = y + (ly - y) / lSteps;
+		double zt = z + (lz - z) / lSteps;
+		double yrd = Mth::wrapDegrees(lyr - yRot);
+		yRot += static_cast<float>(yrd / lSteps);
+		xRot += static_cast<float>((lxr - xRot) / lSteps);
+		lSteps--;
+		setPos(xt, yt, zt);
+		setRot(yRot, xRot);
+	}
+
+	if (steer)
+	{
+		if (player == nullptr && !level->isClientSide) setPaddleState(false, false);
+
+		floatBoat();
+		controlBoat();
+		move(xd, yd, zd);
+	}
+	else
+	{
+		xd = 0.0;
+		yd = 0.0;
+		zd = 0.0;
+
+		if (player != nullptr && !level->isClientSide)
+		{
+			setPaddleState(inputRight || inputUp, inputLeft || inputUp);
+		}
+	}
 
 	const float paddleStroke = PI / 8.0f;
 	const float paddleSplash = PI / 4.0f;
@@ -471,74 +517,30 @@ void Boat::tick()
 		}
 	}
 
-	bool predicting = isLocallyDriven();
-	if (level->isClientSide && !predicting)
+	if (!level->isClientSide)
 	{
-		if (lSteps > 0)
+		for (int i = 0; i < 4; i++)
 		{
-			double xt = x + (lx - x) / lSteps;
-			double yt = y + (ly - y) / lSteps;
-			double zt = z + (lz - z) / lSteps;
-			double yrd = Mth::wrapDegrees(lyr - yRot);
-			yRot += static_cast<float>(yrd / lSteps);
-			xRot += static_cast<float>((lxr - xRot) / lSteps);
-			lSteps--;
-			setPos(xt, yt, zt);
-			setRot(yRot, xRot);
-		}
-		return;
-	}
-
-	shared_ptr<Entity> driver = rider.lock();
-	shared_ptr<Player> player = driver != nullptr ? dynamic_pointer_cast<Player>(driver) : nullptr;
-	if (player != nullptr)
-	{
-		inputLeft = player->xxa > 0.1f;
-		inputRight = player->xxa < -0.1f;
-		inputUp = player->yya > 0.1f;
-		inputDown = player->yya < -0.1f;
-	}
-	else
-	{
-		inputLeft = inputRight = inputUp = inputDown = false;
-		if (!level->isClientSide) setPaddleState(false, false);
-	}
-
-	if (player != nullptr && !level->isClientSide)
-	{
-		setPaddleState((inputRight && !inputLeft) || inputUp, (inputLeft && !inputRight) || inputUp);
-		xd = yd = zd = 0;
-	}
-	else
-	{
-		floatBoat();
-		controlBoat();
-		move(xd, yd, zd);
-		setRot(yRot, 0);
-	}
-
-	if (level->isClientSide) return;
-
-	for (int i = 0; i < 4; i++)
-	{
-		int xx = Mth::floor(x + ((i % 2) - 0.5) * 0.8);
-		int zz = Mth::floor(z + ((i / 2) - 0.5) * 0.8);
-		for (int j = 0; j < 2; j++)
-		{
-			int yy = Mth::floor(bb->y0) + j;
-			if (level->getTile(xx, yy, zz) == Tile::waterlily_Id) level->destroyTile(xx, yy, zz, true);
+			int xx = Mth::floor(x + ((i % 2) - 0.5) * 0.8);
+			int zz = Mth::floor(z + ((i / 2) - 0.5) * 0.8);
+			for (int j = 0; j < 2; j++)
+			{
+				int yy = Mth::floor(bb->y0) + j;
+				if (level->getTile(xx, yy, zz) == Tile::waterlily_Id) level->destroyTile(xx, yy, zz, true);
+			}
 		}
 	}
 
 	vector<shared_ptr<Entity> > *entities = level->getEntities(shared_from_this(), bb->grow(0.2f, -0.01f, 0.2f));
-	if (entities != nullptr)
+	if (entities != nullptr && !entities->empty())
 	{
+		bool canMount = !level->isClientSide && player == nullptr;
 		for (auto &e : *entities)
 		{
-			if (e == nullptr || hasRider(e) || e->riding != nullptr && e->riding.get() == this) continue;
+			if (e == nullptr || hasRider(e) || e->riding.get() == this) continue;
 			if (!e->isPushable()) continue;
 
-			if (canAddPassenger() && e->riding == nullptr && e->rider.lock() == nullptr && e->instanceof(eTYPE_LIVINGENTITY)
+			if (canMount && getPassengerCount() < 2 && e->riding == nullptr && e->bbWidth < bbWidth && e->instanceof(eTYPE_LIVINGENTITY)
 				&& !e->instanceof(eTYPE_WATERANIMAL) && !e->instanceof(eTYPE_PLAYER))
 			{
 				e->ride(shared_from_this());
@@ -710,8 +712,8 @@ void Boat::positionRider(shared_ptr<Entity> passenger)
 
 	double seatX = -Mth::sin(yRot * PI / 180) * offset;
 	double seatZ = Mth::cos(yRot * PI / 180) * offset;
-	double feet = bb->y0 - 0.3 + (getSeatOffset(passenger) + 0.35);
-	passenger->setPos(x + seatX, feet + passenger->heightOffset - passenger->ySlideOffset, z + seatZ);
+	double seatY = (removed ? 0.01 : getRideHeight()) + getSeatOffset(passenger);
+	passenger->setPos(x + seatX, y + seatY + passenger->heightOffset - passenger->ySlideOffset, z + seatZ);
 
 	bool isPlayer = passenger->instanceof(eTYPE_PLAYER);
 	if (level->isClientSide == isPlayer)
