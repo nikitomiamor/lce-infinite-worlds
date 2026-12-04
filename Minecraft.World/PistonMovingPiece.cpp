@@ -154,39 +154,27 @@ AABB *PistonMovingPiece::getAABB(Level *level, int x, int y, int z, int tile, fl
 	{
 		return nullptr;
 	}
-	AABB *aabb = Tile::tiles[tile]->getAABB(level, x, y, z);
+	AABB *src = Tile::tiles[tile]->getAABB(level, x, y, z);
 
-	if (aabb == nullptr)
+	if (src == nullptr)
 	{
 		return nullptr;
 	}
 
+	double x0 = src->x0, y0 = src->y0, z0 = src->z0;
+	double x1 = src->x1, y1 = src->y1, z1 = src->z1;
+
 	// move the aabb depending on the animation
-	if (Facing::STEP_X[facing] < 0)
-	{
-		aabb->x0 -= Facing::STEP_X[facing] * progress;
-	}
-	else
-	{
-		aabb->x1 -= Facing::STEP_X[facing] * progress;
-	}
-	if (Facing::STEP_Y[facing] < 0)
-	{
-		aabb->y0 -= Facing::STEP_Y[facing] * progress;
-	}
-	else
-	{
-		aabb->y1 -= Facing::STEP_Y[facing] * progress;
-	}
-	if (Facing::STEP_Z[facing] < 0)
-	{
-		aabb->z0 -= Facing::STEP_Z[facing] * progress;
-	}
-	else
-	{
-		aabb->z1 -= Facing::STEP_Z[facing] * progress;
-	}
-	return aabb;
+	if (Facing::STEP_X[facing] < 0) x0 -= Facing::STEP_X[facing] * progress;
+	else                            x1 -= Facing::STEP_X[facing] * progress;
+
+	if (Facing::STEP_Y[facing] < 0) y0 -= Facing::STEP_Y[facing] * progress;
+	else                            y1 -= Facing::STEP_Y[facing] * progress;
+
+	if (Facing::STEP_Z[facing] < 0) z0 -= Facing::STEP_Z[facing] * progress;
+	else                            z1 -= Facing::STEP_Z[facing] * progress;
+
+	return AABB::newTemp(x0, y0, z0, x1, y1, z1);
 }
 
 shared_ptr<PistonPieceEntity> PistonMovingPiece::getEntity(LevelSource *level, int x, int y, int z)

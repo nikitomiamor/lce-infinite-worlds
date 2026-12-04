@@ -120,13 +120,7 @@ void PistonPieceEntity::moveCollidedEntities(float progress, float amount)
 	AABB *aabb = Tile::pistonMovingPiece->getAABB(level, x, y, z, id, progress, facing);
 	if (aabb != nullptr)
 	{
-		AABB *queryBox = aabb;
-		if (id == Tile::slimeBlock->id && Facing::STEP_Y[facing] > 0)
-		{
-			queryBox = AABB::newTemp(aabb->x0, aabb->y0, aabb->z0, aabb->x1, aabb->y1 + 1.0f, aabb->z1);
-		}
-
-		vector<shared_ptr<Entity> > *entities = level->getEntities(nullptr, queryBox);
+		vector<shared_ptr<Entity> > *entities = level->getEntities(nullptr, aabb);
 		if (!entities->empty())
 		{
 			vector< shared_ptr<Entity> > collisionHolder;
@@ -137,21 +131,17 @@ void PistonPieceEntity::moveCollidedEntities(float progress, float amount)
 
 			for(auto& it : collisionHolder)
 			{
+				if (id == Tile::slimeBlock->id && extending)
+				{
+					if (Facing::STEP_X[facing] != 0) it->xd = Facing::STEP_X[facing];
+					if (Facing::STEP_Y[facing] != 0) it->yd = Facing::STEP_Y[facing];
+					if (Facing::STEP_Z[facing] != 0) it->zd = Facing::STEP_Z[facing];
+					continue;
+				}
+
 				it->move(amount * Facing::STEP_X[facing],
 							amount * Facing::STEP_Y[facing],
 							amount * Facing::STEP_Z[facing]);
-
-				if (id == Tile::slimeBlock->id && Facing::STEP_Y[facing] > 0)
-				{
-					if (it->yd < amount)
-					{
-						it->yd = amount;
-					}
-					it->yd = it->yd * 1.25f;
-					it->onGround = false;
-					it->fallDistance = 0.0f;
-					it->hasImpulse = true;
-				}
 			}
 		}
 	}
