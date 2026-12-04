@@ -401,14 +401,17 @@ void Boat::controlBoat()
 	if (inputLeft) deltaRotation += -1.0f;
 	if (inputRight) deltaRotation += 1.0f;
 	if (inputRight != inputLeft && !inputUp && !inputDown) acceleration += 0.005f;
-
 	yRot += deltaRotation;
 	if (inputUp) acceleration += 0.04f;
 	if (inputDown) acceleration -= 0.005f;
 
 	xd += static_cast<double>(Mth::sin(-yRot * PI / 180) * acceleration);
 	zd += static_cast<double>(Mth::cos(yRot * PI / 180) * acceleration);
-	if (!level->isClientSide) setPaddleState(inputRight || inputUp, inputLeft || inputUp);
+
+	bool paddleLeft = inputUp || (inputRight && !inputLeft);
+	bool paddleRight = inputUp || (inputLeft && !inputRight);
+
+	setPaddleState(paddleLeft, paddleRight);
 }
 
 void Boat::setPaddleState(bool left, bool right)
@@ -499,7 +502,7 @@ void Boat::tick()
 					double viewZ = Mth::cos(yRot * PI / 180);
 					double xOffset = side == 1 ? -viewZ : viewZ;
 					double zOffset = side == 1 ? viewX : -viewX;
-					level->playSound(x + xOffset,y,z + zOffset,sound,1.0f,0.8f + 0.4f * random->nextFloat());
+					level->playSound( x + xOffset, y, z + zOffset, sound, 1.0f, 0.8f + 0.4f * random->nextFloat());
 				}
 			}
 			paddlePositions[side] += paddleStroke;
@@ -538,8 +541,8 @@ void Boat::tick()
 			if (!e->isPushable())
 				continue;
 
-			if (canMount && getPassengerCount() < 2 && e->riding == nullptr &&
-                e->bbWidth < bbWidth && e->instanceof(eTYPE_LIVINGENTITY) && !e->instanceof(eTYPE_WATERANIMAL) && !e->instanceof(eTYPE_PLAYER))
+			if (canMount && getPassengerCount() < 2 && e->riding == nullptr && e->bbWidth < bbWidth &&
+				e->instanceof(eTYPE_LIVINGENTITY) && !e->instanceof(eTYPE_WATERANIMAL) && !e->instanceof(eTYPE_PLAYER))
 			{
 				e->ride(shared_from_this());
 			}
@@ -566,27 +569,7 @@ void Boat::push(shared_ptr<Entity> e)
 void Boat::checkFallDamage(double ya, bool onGround)
 {
 	lastYd = yd;
-	if (riding != nullptr) return;
-
-	if (onGround)
-	{
-		if (fallDistance > 3.0f && status == ON_LAND)
-		{
-			causeFallDamage(fallDistance);
-			if (!level->isClientSide && !removed)
-			{
-				ejectPassengers();
-				remove();
-				for (int i = 0; i < 3; i++) spawnAtLocation(Tile::planks_Id, 1, getType());
-				for (int i = 0; i < 2; i++) spawnAtLocation(Item::stick->id, 1, 0);
-			}
-		}
-		fallDistance = 0.0f;
-	}
-	else if (level->getMaterial(Mth::floor(x), Mth::floor(bb->y0) - 1, Mth::floor(z)) != Material::water && ya < 0.0)
-	{
-		fallDistance -= static_cast<float>(ya);
-	}
+	fallDistance = 0.0f;
 }
 
 void Boat::createSplash(double particleStrengh)
