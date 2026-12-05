@@ -371,6 +371,11 @@ void ArmorStand::causeDamage(float damage)
     }
 }
 
+void ArmorStand::checkFallDamage(double ya, bool onGround)
+{
+    fallDistance = 0.0f;
+}
+
 bool ArmorStand::hurt(DamageSource* source, float damage)
 {
     if (isInvulnerable() || level->isClientSide || removed || isMarker()) return false;

@@ -143,6 +143,7 @@ public:
     void brokenByAnything();
     void brokenByPlayer(shared_ptr<Player> player, DamageSource* source);
     void causeDamage(float damage);
+    void checkFallDamage(double ya, bool onGround) override;
 
     void updateBoundingBox(bool markerMode);
     void updateInvisibilityStatus();
