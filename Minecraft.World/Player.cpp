@@ -1470,7 +1470,12 @@ bool Player::openFireworks(int x, int y, int z)
 
 float Player::getHeadHeight()
 {
-	return 0.12f - getLowProfileEyeDrop();
+	float eyeDrop = getLowProfileEyeDrop();
+	if (eyeDrop == 0.0f && bbHeight < 1.8f)
+	{
+		eyeDrop = 1.8f - bbHeight;
+	}
+	return 0.12f - eyeDrop;
 }
 
 bool Player::isLowProfile()
