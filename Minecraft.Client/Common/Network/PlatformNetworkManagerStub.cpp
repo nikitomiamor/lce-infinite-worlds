@@ -168,6 +168,7 @@ bool CPlatformNetworkManagerStub::Initialise(CGameNetworkManager *pGameNetworkMa
 {
 	m_pGameNetworkManager = pGameNetworkManager;
 	m_flagIndexSize = flagIndexSize;
+	InitializeCriticalSectionAndSpinCount(&m_csPlayerFlags, 4000);
 	m_pIQNet = new IQNet();
 	g_pPlatformNetworkManager = this;
 	for( int i = 0; i < XUSER_MAX_COUNT; i++ )
@@ -707,38 +708,35 @@ CPlatformNetworkManagerStub::PlayerFlags::PlayerFlags(INetworkPlayer *pNetworkPl
 {
 	// 4J Stu - Don't assert, just make it a multiple of 8! This count is calculated from a load of separate values,
 	// and makes tweaking world/render sizes a pain if we hit an assert here
-	count = (count + 8 - 1) & ~(8 - 1);
-	//assert( ( count % 8 ) == 0 );
 	this->m_pNetworkPlayer = pNetworkPlayer;
-	this->flags = new unsigned char [ count / 8 ];
-	memset( this->flags, 0, count / 8 );
-	this->count = count;
 	this->m_smallId = (pNetworkPlayer && pNetworkPlayer->IsLocal()) ? 256 : (pNetworkPlayer ? static_cast<int>(pNetworkPlayer->GetSmallId()) : -1);
 }
 CPlatformNetworkManagerStub::PlayerFlags::~PlayerFlags()
 {
-	delete [] flags;
 }
 
 // Add a player to the per system flag storage - if we've already got a player from that system, copy its flags over
 void CPlatformNetworkManagerStub::SystemFlagAddPlayer(INetworkPlayer *pNetworkPlayer)
 {
 	PlayerFlags *newPlayerFlags = new PlayerFlags( pNetworkPlayer,  m_flagIndexSize);
+	EnterCriticalSection(&m_csPlayerFlags);
 	// If any of our existing players are on the same system, then copy over flags from that one
 	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
 	{
 		if( pNetworkPlayer->IsSameSystem(m_playerFlags[i]->m_pNetworkPlayer) )
 		{
-			memcpy( newPlayerFlags->flags, m_playerFlags[i]->flags, m_playerFlags[i]->count / 8 );
+			newPlayerFlags->flags = m_playerFlags[i]->flags;
 			break;
 		}
 	}
 	m_playerFlags.push_back(newPlayerFlags);
+	LeaveCriticalSection(&m_csPlayerFlags);
 }
 
 // Remove a player from the per system flag storage - just maintains the m_playerFlags vector without any gaps in it
 void CPlatformNetworkManagerStub::SystemFlagRemovePlayer(INetworkPlayer *pNetworkPlayer)
 {
+	EnterCriticalSection(&m_csPlayerFlags);
 	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
 	{
 		if( m_playerFlags[i]->m_pNetworkPlayer == pNetworkPlayer )
@@ -746,9 +744,10 @@ void CPlatformNetworkManagerStub::SystemFlagRemovePlayer(INetworkPlayer *pNetwor
 			delete m_playerFlags[i];
 			m_playerFlags[i] = m_playerFlags.back();
 			m_playerFlags.pop_back();
-			return;
+			break;
 		}
 	}
+	LeaveCriticalSection(&m_csPlayerFlags);
 }
 
 // Clear chunk flags for a system when they disconnect (by smallId). Call even when we don't find the player,
@@ -756,6 +755,7 @@ void CPlatformNetworkManagerStub::SystemFlagRemovePlayer(INetworkPlayer *pNetwor
 void CPlatformNetworkManagerStub::SystemFlagRemoveBySmallId(int smallId)
 {
 	if (smallId < 0) return;
+	EnterCriticalSection(&m_csPlayerFlags);
 	for (unsigned int i = 0; i < m_playerFlags.size(); i++)
 	{
 		if (m_playerFlags[i]->m_smallId == smallId)
@@ -763,53 +763,79 @@ void CPlatformNetworkManagerStub::SystemFlagRemoveBySmallId(int smallId)
 			delete m_playerFlags[i];
 			m_playerFlags[i] = m_playerFlags.back();
 			m_playerFlags.pop_back();
-			return;
+			break;
 		}
 	}
+	LeaveCriticalSection(&m_csPlayerFlags);
 }
 
 void CPlatformNetworkManagerStub::SystemFlagReset()
 {
+	EnterCriticalSection(&m_csPlayerFlags);
 	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
 	{
 		delete m_playerFlags[i];
 	}
 	m_playerFlags.clear();
+	LeaveCriticalSection(&m_csPlayerFlags);
 }
 
 // Set a per system flag - this is done by setting the flag on every player that shares that system
-void CPlatformNetworkManagerStub::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index)
+void CPlatformNetworkManagerStub::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
-	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return;
+	if( index < 0 ) return;
 	if( pNetworkPlayer == nullptr ) return;
 
+	EnterCriticalSection(&m_csPlayerFlags);
 	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
 	{
 		if( pNetworkPlayer->IsSameSystem(m_playerFlags[i]->m_pNetworkPlayer) )
 		{
-			m_playerFlags[i]->flags[ index / 8 ] |= ( 128 >> ( index % 8 ) );
+			m_playerFlags[i]->flags.insert(index);
 		}
 	}
+	LeaveCriticalSection(&m_csPlayerFlags);
+}
+
+// 4J added
+void CPlatformNetworkManagerStub::SystemFlagClear(INetworkPlayer *pNetworkPlayer, int64_t index)
+{
+	if( index < 0 ) return;
+	if( pNetworkPlayer == nullptr ) return;
+
+	EnterCriticalSection(&m_csPlayerFlags);
+	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
+	{
+		if( pNetworkPlayer->IsSameSystem(m_playerFlags[i]->m_pNetworkPlayer) )
+		{
+			m_playerFlags[i]->flags.erase(index);
+		}
+	}
+	LeaveCriticalSection(&m_csPlayerFlags);
 }
 
 // Get value of a per system flag - can be read from the flags of the passed in player as anything else sent to that
 // system should also have been duplicated here
-bool CPlatformNetworkManagerStub::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index)
+bool CPlatformNetworkManagerStub::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
-	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return false;
+	if( index < 0 ) return false;
 	if( pNetworkPlayer == nullptr )
 	{
 		return false;
 	}
 
+	bool result = false;
+	EnterCriticalSection(&m_csPlayerFlags);
 	for( unsigned int i = 0; i < m_playerFlags.size(); i++ )
 	{
 		if( m_playerFlags[i]->m_pNetworkPlayer == pNetworkPlayer )
 		{
-			return ( ( m_playerFlags[i]->flags[ index / 8 ] & ( 128 >> ( index % 8 ) ) ) != 0 );
+			result = ( m_playerFlags[i]->flags.find(index) != m_playerFlags[i]->flags.end() );
+			break;
 		}
 	}
-	return false;
+	LeaveCriticalSection(&m_csPlayerFlags);
+	return result;
 }
 
 wstring CPlatformNetworkManagerStub::GatherStats()

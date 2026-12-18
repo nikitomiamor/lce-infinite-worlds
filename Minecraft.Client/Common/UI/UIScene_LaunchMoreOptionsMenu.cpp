@@ -14,6 +14,20 @@ int m_iWorldSizeTitleA[4] =
 	IDS_WORLD_SIZE_TITLE_MEDIUM,
 	IDS_WORLD_SIZE_TITLE_LARGE,
 };
+
+#ifdef LEVEL_WIDTH_HUGE
+static const int WORLD_SIZE_MAX_OPTION = 5;		// 4 = huge, 5 = infinite
+#else
+static const int WORLD_SIZE_MAX_OPTION = 3;
+#endif
+
+// Options 4 (huge) and 5 (infinite) have no strings in the string tables
+static wstring GetWorldSizeTitle(int option)
+{
+	if( option >= 5 ) return L"Infinite";
+	if( option == 4 ) return wstring(app.GetString(IDS_WORLD_SIZE_TITLE_LARGE)) + L" XXL";
+	return app.GetString(m_iWorldSizeTitleA[option]);
+}
 #endif
 
 UIScene_LaunchMoreOptionsMenu::UIScene_LaunchMoreOptionsMenu(int iPad, void *initData, UILayer *parentLayer) : UIScene(iPad, parentLayer)
@@ -120,11 +134,12 @@ UIScene_LaunchMoreOptionsMenu::UIScene_LaunchMoreOptionsMenu(int iPad, void *ini
 
 #ifdef _LARGE_WORLDS
 	m_labelWorldSize.init(app.GetString(IDS_WORLD_SIZE));
-	m_sliderWorldSize.init(app.GetString(m_iWorldSizeTitleA[m_params->worldSize]),eControl_WorldSize,0,3,m_params->worldSize);
+	m_sliderWorldSize.init(GetWorldSizeTitle(m_params->worldSize),eControl_WorldSize,0,WORLD_SIZE_MAX_OPTION,m_params->worldSize);
 
 	m_checkboxes[eLaunchCheckbox_DisableSaving].init( app.GetString(IDS_DISABLE_SAVING), eLaunchCheckbox_DisableSaving, m_params->bDisableSaving );
 	
-	if(m_params->currentWorldSize != e_worldSize_Unknown)
+	// Increasing the size only goes up to Large (there's no edge moat support for growing into a huge world)
+	if(m_params->currentWorldSize != e_worldSize_Unknown && m_params->currentWorldSize <= e_worldSize_Large)
 	{
 		m_labelWorldResize.init(app.GetString(IDS_INCREASE_WORLD_SIZE));
 		int min= static_cast<int>(m_params->currentWorldSize)-1;
@@ -753,7 +768,7 @@ void UIScene_LaunchMoreOptionsMenu::handleSliderMove(F64 sliderId, F64 currentVa
 #ifdef _LARGE_WORLDS
 		m_sliderWorldSize.handleSliderMove(value);
 		m_params->worldSize = value;
-		m_sliderWorldSize.setLabel(app.GetString(m_iWorldSizeTitleA[value]));
+		m_sliderWorldSize.setLabel(GetWorldSizeTitle(value));
 #endif
 		break;
 	case eControl_WorldResize:

@@ -1061,7 +1061,7 @@ void CPlatformNetworkManagerXbox::SystemFlagReset()
 }
 
 // Set a per system flag - this is done by setting the flag on every player that shares that system
-void CPlatformNetworkManagerXbox::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index)
+void CPlatformNetworkManagerXbox::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return;
 	if( pNetworkPlayer == nullptr ) return;
@@ -1077,7 +1077,7 @@ void CPlatformNetworkManagerXbox::SystemFlagSet(INetworkPlayer *pNetworkPlayer, 
 
 // Get value of a per system flag - can be read from the flags of the passed in player as anything else sent to that
 // system should also have been duplicated here
-bool CPlatformNetworkManagerXbox::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index)
+bool CPlatformNetworkManagerXbox::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return false;
 	if( pNetworkPlayer == nullptr )

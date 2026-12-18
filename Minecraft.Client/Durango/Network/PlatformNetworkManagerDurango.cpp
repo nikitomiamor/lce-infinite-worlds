@@ -707,7 +707,7 @@ void CPlatformNetworkManagerDurango::SystemFlagReset()
 }
 
 // Set a per system flag - this is done by setting the flag on every player that shares that system
-void CPlatformNetworkManagerDurango::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index)
+void CPlatformNetworkManagerDurango::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return;
 	if( pNetworkPlayer == nullptr ) return;
@@ -723,7 +723,7 @@ void CPlatformNetworkManagerDurango::SystemFlagSet(INetworkPlayer *pNetworkPlaye
 
 // Get value of a per system flag - can be read from the flags of the passed in player as anything else sent to that
 // system should also have been duplicated here
-bool CPlatformNetworkManagerDurango::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index)
+bool CPlatformNetworkManagerDurango::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	if( ( index < 0 ) || ( index >= m_flagIndexSize ) ) return false;
 	if( pNetworkPlayer == nullptr )

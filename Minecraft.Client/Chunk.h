@@ -49,6 +49,7 @@ public:
 	int xm, ym, zm;
 	shared_ptr<AABB> bb;
 	ClipChunk *clipChunk;
+	int playerIndex;	// 4J added - which player's render window this chunk belongs to
 
 	int id;
 //public:
@@ -59,10 +60,11 @@ private:
 	CRITICAL_SECTION				*globalRenderableTileEntities_cs;
 	bool							assigned;
 public:
-	Chunk(Level *level, LevelRenderer::rteMap &globalRenderableTileEntities, CRITICAL_SECTION &globalRenderableTileEntities_cs, int x, int y, int z, ClipChunk *clipChunk);
+	Chunk(Level *level, LevelRenderer::rteMap &globalRenderableTileEntities, CRITICAL_SECTION &globalRenderableTileEntities_cs, int x, int y, int z, ClipChunk *clipChunk, int playerIndex);
 	Chunk();
 
     void setPos(int x, int y, int z);
+	void releaseIfMoving(int x, int y, int z);	// 4J added
 private:
 	void translateToPos();
 public:

@@ -98,26 +98,8 @@ C4JThread *LevelRenderer::rebuildThreads[MAX_CHUNK_REBUILD_THREADS];
 C4JThread::EventArray *LevelRenderer::s_rebuildCompleteEvents;
 C4JThread::Event *LevelRenderer::s_activationEventA[MAX_CHUNK_REBUILD_THREADS];
 
-// This defines the maximum size of renderable level, must be big enough to cope with actual size of level + view distance at each side
-// so that we can render the "infinite" sea at the edges. Currently defined as:
-const int overworldSize = LEVEL_MAX_WIDTH + LevelRenderer::PLAYER_VIEW_DISTANCE + LevelRenderer::PLAYER_VIEW_DISTANCE;
-const int netherSize = HELL_LEVEL_MAX_WIDTH + 2; // 4J Stu - The plus 2 is really just to make our total chunk count a multiple of 8 for the flags, we will never see these in the nether
-const int endSize = END_LEVEL_MAX_WIDTH;
-const int LevelRenderer::MAX_LEVEL_RENDER_SIZE[3] = { overworldSize, netherSize, endSize };
-const int LevelRenderer::DIMENSION_OFFSETS[3] = { 0, (overworldSize * overworldSize * CHUNK_Y_COUNT) ,  (overworldSize * overworldSize * CHUNK_Y_COUNT) + ( netherSize * netherSize * CHUNK_Y_COUNT ) };
+// 4J - the per-world-position render index (MAX_LEVEL_RENDER_SIZE / DIMENSION_OFFSETS) is gone, see getGlobalIndexForChunk
 #else
-// This defines the maximum size of renderable level, must be big enough to cope with actual size of level + view distance at each side
-// so that we can render the "infinite" sea at the edges. Currently defined as:
-// Dimension idx 0 (overworld) : 80 ( = 54 + 13 + 13 )
-// Dimension idx 1 (nether)    : 44 ( = 18 + 13 + 13 )
-// Dimension idx 2 (the end)   : 44 ( = 18 + 13 + 13 )
-
-const int LevelRenderer::MAX_LEVEL_RENDER_SIZE[3] = { 80, 44, 44 };
-
-// Linked directly to the sizes in the previous array, these next values dictate the start offset for each dimension index into the global array for these things.
-// Each dimension uses MAX_LEVEL_RENDER_SIZE[i]^2 * 8 indices, as a MAX_LEVEL_RENDER_SIZE * MAX_LEVEL_RENDER_SIZE * 8 sized cube of references.
-
-const int LevelRenderer::DIMENSION_OFFSETS[3] = { 0, (80 * 80 * CHUNK_Y_COUNT) ,  (80 * 80 * CHUNK_Y_COUNT) + ( 44 * 44 * CHUNK_Y_COUNT ) };
 #endif
 
 LevelRenderer::LevelRenderer(Minecraft *mc, Textures *textures)
@@ -183,6 +165,8 @@ LevelRenderer::LevelRenderer(Minecraft *mc, Textures *textures)
 	chunkLists = MemoryTracker::genLists(getGlobalChunkCount() * CHUNK_RENDER_LAYERS);		// One render list per chunk render layer.
 	globalChunkFlags = new unsigned char[getGlobalChunkCount()];
 	memset(globalChunkFlags, 0, getGlobalChunkCount());
+	globalChunkOwner = new int[getGlobalChunkCount()];
+	for( int i = 0; i < getGlobalChunkCount(); i++ ) globalChunkOwner[i] = CHUNK_OWNER_NONE;
 
 	starList = MemoryTracker::genLists(4);
 
@@ -459,6 +443,8 @@ void LevelRenderer::allChanged(int playerIndex)
 #ifdef __PSVITA__
 	dist = 10;
 #endif
+	// The wrapping render window must be at least as wide as the render grid
+	if( dist > RENDER_WINDOW_SIZE ) dist = RENDER_WINDOW_SIZE;
 
 	lastPlayerCount[playerIndex] = activePlayers();
 
@@ -508,7 +494,7 @@ void LevelRenderer::allChanged(int playerIndex)
 		{
 			for (int z = 0; z < zChunks; z++)
 			{
-				chunks[playerIndex][(z * yChunks + y) * xChunks + x].chunk = new Chunk(level[playerIndex], renderableTileEntities, m_csRenderableTileEntities, x * CHUNK_XZSIZE, y * CHUNK_SIZE, z * CHUNK_XZSIZE, &chunks[playerIndex][(z * yChunks + y) * xChunks + x]);
+				chunks[playerIndex][(z * yChunks + y) * xChunks + x].chunk = new Chunk(level[playerIndex], renderableTileEntities, m_csRenderableTileEntities, x * CHUNK_XZSIZE, y * CHUNK_SIZE, z * CHUNK_XZSIZE, &chunks[playerIndex][(z * yChunks + y) * xChunks + x], playerIndex);
 				chunks[playerIndex][(z * yChunks + y) * xChunks + x].visible = true;
 				chunks[playerIndex][(z * yChunks + y) * xChunks + x].chunk->id = count++;
 				//				sortedChunks[playerIndex]->at((z * yChunks + y) * xChunks + x) = chunks[playerIndex]->at((z * yChunks + y) * xChunks + x);	// 4J - removed - not sorting our chunks anymore
@@ -682,8 +668,8 @@ void LevelRenderer::renderEntities(Vec3 *cam, Culler *culler, float a)
     for (auto & it : renderableTileEntities)
     {
 		int idx = it.first;
-		// Don't render if it isn't in the same dimension as this player
-		if( !isGlobalIndexInSameDimension(idx, level[playerIndex]) ) continue;
+		// Don't render if it isn't in this player's render window for this dimension
+		if( !isGlobalIndexForPlayer(idx, level[playerIndex], playerIndex) ) continue;
 
 		for( auto& it2 : it.second)
 		{
@@ -754,6 +740,10 @@ void LevelRenderer::resortChunks(int xc, int yc, int zc)
 	int s2 = xChunks * CHUNK_XZSIZE;
 	int s1 = s2 / 2;
 
+	// 4J - render indices now wrap round a window per player, so do this in two passes: first release every slot that is
+	// going to move, then assign the new positions. Otherwise a slot could take an index still held by a slot that hasn't moved yet.
+	for (int pass = 0; pass < 2; pass++)
+	{
 	for (int x = 0; x < xChunks; x++)
 	{
 		int xx = x * CHUNK_XZSIZE;
@@ -784,9 +774,11 @@ void LevelRenderer::resortChunks(int xc, int yc, int zc)
 				if (yy > yMaxChunk) yMaxChunk = yy;
 
 				Chunk *chunk = chunks[playerIndex][(z * yChunks + y) * xChunks + x].chunk;
-				chunk->setPos(xx, yy, zz);
+				if( pass == 0 )	chunk->releaseIfMoving(xx, yy, zz);
+				else			chunk->setPos(xx, yy, zz);
 			}
 		}
+	}
 	}
 	nonStackDirtyChunksAdded();
 	LeaveCriticalSection(&m_csDirtyChunks);
@@ -2067,17 +2059,6 @@ bool LevelRenderer::updateDirtyChunks()
 		if( index == 1 ) dirtyChunkPresent = true;		// 1 is a special value passed to let this thread know that a chunk which isn't on this stack has been set to dirty
 		else if( index > 1 )
 		{
-			int i2 = index - 2;
-			if( i2 >= DIMENSION_OFFSETS[2] )
-			{
-				i2 -= DIMENSION_OFFSETS[2];
-				int y2 = i2 & (CHUNK_Y_COUNT-1);
-				i2 /= CHUNK_Y_COUNT;
-				int z2 = i2 / MAX_LEVEL_RENDER_SIZE[2];
-				int x2 = i2 - z2 * MAX_LEVEL_RENDER_SIZE[2];
-				x2 -= MAX_LEVEL_RENDER_SIZE[2] / 2;
-				z2 -= MAX_LEVEL_RENDER_SIZE[2] / 2;
-			}
 			setGlobalChunkFlag(index - 2, CHUNK_FLAG_DIRTY);
 
 #ifdef _CRITICAL_CHUNKS
@@ -2404,7 +2385,7 @@ bool LevelRenderer::updateDirtyChunks()
 	}
 	// If the chunk we've just built was near, and it has been marked dirty at some point while we are rebuilding, also return true so
 	// we can rebuild the same thing atomically - if its data was changed during creating render data, it may well be invalid
-	if( ( veryNearCount == 1 ) && getGlobalChunkFlag(chunk->x, chunk->y, chunk->z, chunk->level, CHUNK_FLAG_DIRTY ) )
+	if( ( veryNearCount == 1 ) && getGlobalChunkFlag(chunk->x, chunk->y, chunk->z, chunk->level, chunk->playerIndex, CHUNK_FLAG_DIRTY ) )
 	{
 		destroyedTileManager->updatedChunkAt(chunk->level, chunk->x, chunk->y, chunk->z, veryNearCount + 1);
 		return true;
@@ -2585,7 +2566,13 @@ void LevelRenderer::setDirty(int x0, int y0, int z0, int x1, int y1, int z1, Lev
 			for (int z = _z0; z <= _z1; z++)
 			{
 				//				printf("Setting %d %d %d dirty\n",x,y,z);
-				int index = getGlobalIndexForChunk(x * 16, y * 16, z * 16, level);
+				// 4J - each player has its own wrapping render window, so mark the chunk in every window that currently holds it
+				for( int p = 0; p < MAX_RENDER_PLAYERS; p++ )
+				{
+				if( this->level[p] == NULL || this->level[p]->dimension->id != level->dimension->id ) continue;
+				int index = getGlobalIndexForChunk(x * 16, y * 16, z * 16, level, p);
+				// Only if this position really is what the window holds there now, not another chunk that wraps onto the same index
+				if( ( index > -1 ) && ( globalChunkOwner[index] != packChunkOwner(x, z) ) ) index = -1;
 				// Rather than setting the flags directly, add any dirty chunks into a lock free stack - this avoids having to lock m_csDirtyChunks .
 				// These chunks are then added to the global flags in the render update thread.
 				// An XLockFreeQueue actually implements a queue of pointers to its templated type, and I don't want to have to go allocating ints here just to store the
@@ -2638,6 +2625,7 @@ void LevelRenderer::setDirty(int x0, int y0, int z0, int x1, int y1, int z1, Lev
 #else
 					PIXSetMarkerDeprecated(0,"Setting chunk %d %d %d dirty",x * 16,y * 16,z * 16);
 #endif
+				}
 				}
 				//				setGlobalChunkFlag(x * 16, y * 16, z * 16, level, CHUNK_FLAG_DIRTY);
 			}
@@ -3821,57 +3809,52 @@ int LevelRenderer::getDimensionIndexFromId(int id)
 	return ( 3 - id ) % 3;
 }
 
-// 4J - added for new render list handling. Render lists used to be allocated per chunk, but these are now allocated per fixed chunk position
-// in our (now finite) maps.
-int LevelRenderer::getGlobalIndexForChunk(int x, int y, int z, Level *level)
+// 4J - added for new render list handling. Render lists used to be allocated per chunk, then per fixed chunk position of our
+// finite maps. Now they are allocated per position in a wrapping window round each player, so the memory used no longer
+// depends on the size of the world.
+int LevelRenderer::getGlobalIndexForChunk(int x, int y, int z, Level *level, int playerIndex)
 {
-	return getGlobalIndexForChunk(x,y,z,level->dimension->id);
+	return getGlobalIndexForChunk(x,y,z,level->dimension->id,playerIndex);
 }
 
-int LevelRenderer::getGlobalIndexForChunk(int x, int y, int z, int dimensionId)
+int LevelRenderer::getGlobalIndexForChunk(int x, int y, int z, int dimensionId, int playerIndex)
 {
-	int dimIdx = getDimensionIndexFromId(dimensionId);
-	int xx = ( x / CHUNK_XZSIZE ) + ( MAX_LEVEL_RENDER_SIZE[dimIdx] / 2 );
+	if( ( playerIndex < 0 ) || ( playerIndex >= MAX_RENDER_PLAYERS ) ) return -1;
 	int yy = y / CHUNK_SIZE;
-	int zz = ( z / CHUNK_XZSIZE )  + ( MAX_LEVEL_RENDER_SIZE[dimIdx] / 2 );
+	if( ( y < 0 ) || ( yy >= CHUNK_Y_COUNT ) ) return -1;
 
-	if( ( xx < 0 ) || ( xx >= MAX_LEVEL_RENDER_SIZE[dimIdx] ) ) return -1;
-	if( ( zz < 0 ) || ( zz >= MAX_LEVEL_RENDER_SIZE[dimIdx] ) ) return -1;
-	if( ( yy < 0 ) || ( yy >= CHUNK_Y_COUNT ) ) return -1;
+	int dimIdx = getDimensionIndexFromId(dimensionId);
+	int xx = Mth::intFloorDiv(x, CHUNK_XZSIZE) % RENDER_WINDOW_SIZE;
+	int zz = Mth::intFloorDiv(z, CHUNK_XZSIZE) % RENDER_WINDOW_SIZE;
+	if( xx < 0 ) xx += RENDER_WINDOW_SIZE;
+	if( zz < 0 ) zz += RENDER_WINDOW_SIZE;
 
-	int dimOffset = DIMENSION_OFFSETS[dimIdx];
-
-	int offset = dimOffset;												// Offset caused by current dimension
-	offset += ( zz * MAX_LEVEL_RENDER_SIZE[dimIdx] + xx ) * CHUNK_Y_COUNT;			// Offset by x/z pos
-	offset += yy;														// Offset by y pos
-
-	return offset;
+	int offset = ( playerIndex * 3 + dimIdx ) * RENDER_WINDOW_SIZE * RENDER_WINDOW_SIZE;	// Offset caused by player & dimension
+	offset += zz * RENDER_WINDOW_SIZE + xx;												// Offset by x/z pos
+	return offset * CHUNK_Y_COUNT + yy;													// Offset by y pos
 }
 
-bool LevelRenderer::isGlobalIndexInSameDimension( int idx, Level *level)
+bool LevelRenderer::isGlobalIndexForPlayer( int idx, Level *level, int playerIndex)
 {
+	if( idx < 0 ) return false;
 	int dim = getDimensionIndexFromId(level->dimension->id);
-	int idxDim = 0;
-	if( idx >= DIMENSION_OFFSETS[2] ) idxDim = 2;
-	else if ( idx >= DIMENSION_OFFSETS[1] ) idxDim = 1;
-	return (dim == idxDim);
+	int block = idx / ( RENDER_WINDOW_SIZE * RENDER_WINDOW_SIZE * CHUNK_Y_COUNT );
+	return ( block == ( playerIndex * 3 + dim ) );
 }
 
 int LevelRenderer::getGlobalChunkCount()
 {
-	return  ( MAX_LEVEL_RENDER_SIZE[0] * MAX_LEVEL_RENDER_SIZE[0] * CHUNK_Y_COUNT ) +
-		( MAX_LEVEL_RENDER_SIZE[1] * MAX_LEVEL_RENDER_SIZE[1] * CHUNK_Y_COUNT ) +
-		( MAX_LEVEL_RENDER_SIZE[2] * MAX_LEVEL_RENDER_SIZE[2] * CHUNK_Y_COUNT );
+	return MAX_RENDER_PLAYERS * 3 * RENDER_WINDOW_SIZE * RENDER_WINDOW_SIZE * CHUNK_Y_COUNT;
 }
 
 int LevelRenderer::getGlobalChunkCountForOverworld()
 {
-	return ( MAX_LEVEL_RENDER_SIZE[0] * MAX_LEVEL_RENDER_SIZE[0] * CHUNK_Y_COUNT );
+	return RENDER_WINDOW_SIZE * RENDER_WINDOW_SIZE * CHUNK_Y_COUNT;
 }
 
-unsigned char LevelRenderer::getGlobalChunkFlags(int x, int y, int z, Level *level)
+unsigned char LevelRenderer::getGlobalChunkFlags(int x, int y, int z, Level *level, int playerIndex)
 {
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index == -1 )
 	{
 		return 0;
@@ -3882,9 +3865,9 @@ unsigned char LevelRenderer::getGlobalChunkFlags(int x, int y, int z, Level *lev
 	}
 }
 
-void LevelRenderer::setGlobalChunkFlags(int x, int y, int z, Level *level, unsigned char flags)
+void LevelRenderer::setGlobalChunkFlags(int x, int y, int z, Level *level, int playerIndex, unsigned char flags)
 {
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index != -1 )
 	{
 #ifdef _LARGE_WORLDS
@@ -3913,10 +3896,10 @@ void LevelRenderer::setGlobalChunkFlag(int index, unsigned char flag, unsigned c
 	}
 }
 
-void LevelRenderer::setGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift)
+void LevelRenderer::setGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift)
 {
 	unsigned char sflag = flag << shift;
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index != -1 )
 	{
 #ifdef _LARGE_WORLDS
@@ -3929,10 +3912,10 @@ void LevelRenderer::setGlobalChunkFlag(int x, int y, int z, Level *level, unsign
 	}
 }
 
-void LevelRenderer::clearGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift)
+void LevelRenderer::clearGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift)
 {
 	unsigned char sflag = flag << shift;
-	int index =  getGlobalIndexForChunk(x, y, z, level);
+	int index =  getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index != -1 )
 	{
 #ifdef _LARGE_WORLDS
@@ -3945,10 +3928,10 @@ void LevelRenderer::clearGlobalChunkFlag(int x, int y, int z, Level *level, unsi
 	}
 }
 
-bool LevelRenderer::getGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift)
+bool LevelRenderer::getGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift)
 {
 	unsigned char sflag = flag << shift;
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index == -1 )
 	{
 		return false;
@@ -3959,17 +3942,18 @@ bool LevelRenderer::getGlobalChunkFlag(int x, int y, int z, Level *level, unsign
 	}
 }
 
-unsigned char LevelRenderer::incGlobalChunkRefCount(int x, int y, int z, Level *level)
+unsigned char LevelRenderer::incGlobalChunkRefCount(int x, int y, int z, Level *level, int playerIndex)
 {
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index != -1 )
 	{
 		unsigned char flags = globalChunkFlags[ index ];
 		unsigned char refCount = (flags >> CHUNK_FLAG_REF_SHIFT ) & CHUNK_FLAG_REF_MASK;
 		refCount++;
 		flags &= ~(CHUNK_FLAG_REF_MASK<<CHUNK_FLAG_REF_SHIFT);
-		flags |= refCount << CHUNK_FLAG_REF_SHIFT;
+		flags |= refCount << CHUNK_FLAG_REF_SHIFT;	
 		globalChunkFlags[ index ] = flags;
+		if( refCount == 1 ) globalChunkOwner[ index ] = packChunkOwner( Mth::intFloorDiv(x, CHUNK_XZSIZE), Mth::intFloorDiv(z, CHUNK_XZSIZE) );
 
 		return refCount;
 	}
@@ -3980,9 +3964,9 @@ unsigned char LevelRenderer::incGlobalChunkRefCount(int x, int y, int z, Level *
 
 }
 
-unsigned char LevelRenderer::decGlobalChunkRefCount(int x, int y, int z, Level *level)
+unsigned char LevelRenderer::decGlobalChunkRefCount(int x, int y, int z, Level *level, int playerIndex)
 {
-	int index = getGlobalIndexForChunk(x, y, z, level);
+	int index = getGlobalIndexForChunk(x, y, z, level, playerIndex);
 	if( index != -1 )
 	{
 		unsigned char flags = globalChunkFlags[ index ];
@@ -3991,6 +3975,7 @@ unsigned char LevelRenderer::decGlobalChunkRefCount(int x, int y, int z, Level *
 		flags &= ~(CHUNK_FLAG_REF_MASK<<CHUNK_FLAG_REF_SHIFT);
 		flags |= refCount << CHUNK_FLAG_REF_SHIFT;
 		globalChunkFlags[ index ] = flags;
+		if( refCount == 0 ) globalChunkOwner[ index ] = CHUNK_OWNER_NONE;
 
 		return refCount;
 	}

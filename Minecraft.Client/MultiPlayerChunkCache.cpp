@@ -9,14 +9,16 @@
 #include "ServerLevel.h"
 #include "../Minecraft.World/Tile.h"
 #include "../Minecraft.World/WaterLevelChunk.h"
+#include "../Minecraft.World/Mth.h"
+#include "MultiplayerLocalPlayer.h"
 
 MultiPlayerChunkCache::MultiPlayerChunkCache(Level *level)
 {
 	XZSIZE = level->dimension->getXZSize(); // 4J Added
 	XZOFFSET = XZSIZE/2; // 4J Added
 	m_XZSize = XZSIZE;
-	hasData = new bool[XZSIZE * XZSIZE];
-	memset(hasData, 0, sizeof(bool) * XZSIZE * XZSIZE);
+	hasData = new SparseChunkGrid<bool>();
+	m_lastFreeCheck = 0;
 
 	emptyChunk = new EmptyLevelChunk(level, byteArray(16 * 16 * Level::maxBuildHeight), 0, 0);
 
@@ -93,8 +95,7 @@ MultiPlayerChunkCache::MultiPlayerChunkCache(Level *level)
 
 	this->level = level;
 
-	this->cache = new LevelChunk *[XZSIZE * XZSIZE];
-	memset(this->cache, 0, XZSIZE * XZSIZE * sizeof(LevelChunk *));
+	this->cache = new LevelChunkGrid();
 	InitializeCriticalSectionAndSpinCount(&m_csLoadCreate,4000);
 }
 
@@ -110,6 +111,10 @@ MultiPlayerChunkCache::~MultiPlayerChunkCache()
 		if ( it )
         	delete it;
     }
+	for (auto& it : m_graveyard)
+	{
+		delete it.chunk;
+	}
 
     DeleteCriticalSection(&m_csLoadCreate);
 }
@@ -129,14 +134,13 @@ bool MultiPlayerChunkCache::reallyHasChunk(int x, int z)
 	// Check we're in range of the stored level - if we aren't, then consider that we do have that chunk as we'll be able to use the water chunk there
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return true;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return true;
-	int idx = ix * XZSIZE + iz;
 
-	LevelChunk *chunk = cache[idx];
+	LevelChunk *chunk = cache->get(x, z);
 	if( chunk == nullptr )
 	{
 		return false;
 	}
-	return hasData[idx];
+	return hasData->get(x, z);
 }
 
 void MultiPlayerChunkCache::drop(const int x, const int z)
@@ -145,8 +149,7 @@ void MultiPlayerChunkCache::drop(const int x, const int z)
 	const int iz = z + XZOFFSET;
 	if ((ix < 0) || (ix >= XZSIZE)) return;
 	if ((iz < 0) || (iz >= XZSIZE)) return;
-	const int idx = ix * XZSIZE + iz;
-	LevelChunk* chunk = cache[idx];
+	LevelChunk* chunk = cache->get(x, z);
 
 	if (chunk != nullptr && !chunk->isEmpty())
 	{
@@ -158,6 +161,11 @@ void MultiPlayerChunkCache::drop(const int x, const int z)
 
 		// Keep chunk in cache with structural data intact.
 		chunk->loaded = true;
+
+		// 4J added - it can be freed once no local player is near it any more (see freeFarDroppedChunks)
+		EnterCriticalSection(&m_csLoadCreate);
+		m_droppedChunks[chunkKey(x, z)] = chunk;
+		LeaveCriticalSection(&m_csLoadCreate);
 	}
 }
 
@@ -168,8 +176,15 @@ LevelChunk *MultiPlayerChunkCache::create(int x, int z)
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return ( waterChunk ? waterChunk : emptyChunk );
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return ( waterChunk ? waterChunk : emptyChunk );
-	int idx = ix * XZSIZE + iz;
-	LevelChunk *chunk = cache[idx];
+	LevelChunk **cacheSlot = cache->slot(x, z);
+	if( cacheSlot == nullptr ) return ( waterChunk ? waterChunk : emptyChunk );
+
+	// 4J added - visible again, so no longer a candidate for freeing
+	EnterCriticalSection(&m_csLoadCreate);
+	m_droppedChunks.erase(chunkKey(x, z));
+	LeaveCriticalSection(&m_csLoadCreate);
+
+	LevelChunk *chunk = *cacheSlot;
 	LevelChunk *lastChunk = chunk;
 
 	if( chunk == nullptr )
@@ -183,15 +198,18 @@ LevelChunk *MultiPlayerChunkCache::create(int x, int z)
 			if (MinecraftServer::getInstance()->serverHalted()) return nullptr;
 
 			// If we're the host, then don't create the chunk, share data from the server's copy
+			// 4J added - hold the sharing lock so the server can't free this chunk before our new chunk has taken its share on it
+			EnterCriticalSection(&ServerChunkCache::s_csChunkSharing);
 #ifdef _LARGE_WORLDS
 			LevelChunk *serverChunk = MinecraftServer::getInstance()->getLevel(level->dimension->id)->cache->getChunkLoadedOrUnloaded(x,z);
 #else
 			LevelChunk *serverChunk = MinecraftServer::getInstance()->getLevel(level->dimension->id)->cache->getChunk(x,z);
 #endif
 			chunk = new LevelChunk(level, x, z, serverChunk);
+			LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 			// Let renderer know that this chunk has been created - it might have made render data from the EmptyChunk if it got to a chunk before the server sent it
 			level->setTilesDirty( x * 16 , 0 , z * 16 , x * 16 + 15, 127, z * 16 + 15);
-			hasData[idx] = true;
+			hasData->set(x, z, true);
 		}
 		else
 		{
@@ -210,9 +228,9 @@ LevelChunk *MultiPlayerChunkCache::create(int x, int z)
 		LeaveCriticalSection(&m_csLoadCreate);
 
 #if ( defined _WIN64 || defined __LP64__ )
-		if( InterlockedCompareExchangeRelease64((LONG64 *)&cache[idx],(LONG64)chunk,(LONG64)lastChunk) == (LONG64)lastChunk )
+		if( InterlockedCompareExchangeRelease64((LONG64 *)cacheSlot,(LONG64)chunk,(LONG64)lastChunk) == (LONG64)lastChunk )
 #else
-		if( InterlockedCompareExchangeRelease((LONG *)&cache[idx],(LONG)chunk,(LONG)lastChunk) == (LONG)lastChunk )
+		if( InterlockedCompareExchangeRelease((LONG *)cacheSlot,(LONG)chunk,(LONG)lastChunk) == (LONG)lastChunk )
 #endif // _DURANGO
 		{
 			// If we're sharing with the server, we'll need to calculate our heightmap now, which isn't shared. If we aren't sharing with the server,
@@ -232,7 +250,7 @@ LevelChunk *MultiPlayerChunkCache::create(int x, int z)
 			// Something else must have updated the cache. Return that chunk and discard this one. This really shouldn't be happening
 			// in multiplayer
 			delete chunk;
-			return cache[idx];
+			return *cacheSlot;
 		}
 
 	}
@@ -251,9 +269,8 @@ LevelChunk *MultiPlayerChunkCache::getChunk(int x, int z)
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return ( waterChunk ? waterChunk : emptyChunk );
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return ( waterChunk ? waterChunk : emptyChunk );
-	int idx = ix * XZSIZE + iz;
 
-	LevelChunk *chunk = cache[idx];
+	LevelChunk *chunk = cache->get(x, z);
 	if( chunk == nullptr )
 	{
 		return emptyChunk;
@@ -271,7 +288,80 @@ bool MultiPlayerChunkCache::save(bool force, ProgressListener *progressListener)
 
 bool MultiPlayerChunkCache::tick()
 {
+	// 4J added - free chunks that are no longer visible and that are far from every local player, so memory doesn't keep growing
+	// as the world is explored
+	int64_t now = System::currentTimeMillis();
+	if( ( now - m_lastFreeCheck ) >= 1000 )
+	{
+		m_lastFreeCheck = now;
+		freeFarDroppedChunks(now);
+	}
+
+	while( !m_graveyard.empty() && ( now - m_graveyard.front().time ) >= GRAVEYARD_DELAY_MS )
+	{
+		delete m_graveyard.front().chunk;
+		m_graveyard.pop_front();
+	}
 	return false;
+}
+
+void MultiPlayerChunkCache::freeFarDroppedChunks(int64_t now)
+{
+	Minecraft *minecraft = Minecraft::GetInstance();
+
+	EnterCriticalSection(&m_csLoadCreate);
+	if( m_droppedChunks.empty() )
+	{
+		LeaveCriticalSection(&m_csLoadCreate);
+		return;
+	}
+
+	// Where the local players in this level are, in chunks
+	int playerX[XUSER_MAX_COUNT];
+	int playerZ[XUSER_MAX_COUNT];
+	int playerCount = 0;
+	for( int i = 0; i < XUSER_MAX_COUNT; i++ )
+	{
+		shared_ptr<MultiplayerLocalPlayer> player = minecraft->localplayers[i];
+		if( player == nullptr || player->level != level ) continue;
+		playerX[playerCount] = Mth::floor(player->x) >> 4;
+		playerZ[playerCount] = Mth::floor(player->z) >> 4;
+		playerCount++;
+	}
+
+	for( auto it = m_droppedChunks.begin(); it != m_droppedChunks.end(); )
+	{
+		LevelChunk *chunk = it->second;
+		int cx = chunk->x;
+		int cz = chunk->z;
+
+		bool nearPlayer = false;
+		for( int i = 0; i < playerCount; i++ )
+		{
+			if( abs(cx - playerX[i]) <= KEEP_RADIUS_CHUNKS && abs(cz - playerZ[i]) <= KEEP_RADIUS_CHUNKS )
+			{
+				nearPlayer = true;
+				break;
+			}
+		}
+		if( nearPlayer )
+		{
+			++it;
+			continue;
+		}
+
+		LevelChunk **cacheSlot = cache->slot(cx, cz);
+		if( cacheSlot != nullptr && InterlockedCompareExchangePointer( reinterpret_cast<PVOID volatile *>(cacheSlot), nullptr, chunk ) == chunk )
+		{
+			hasData->set(cx, cz, false);
+			auto listIt = find(loadedChunkList.begin(), loadedChunkList.end(), chunk);
+			if( listIt != loadedChunkList.end() ) loadedChunkList.erase(listIt);
+			GraveyardEntry entry = { chunk, now };
+			m_graveyard.push_back(entry);
+		}
+		it = m_droppedChunks.erase(it);
+	}
+	LeaveCriticalSection(&m_csLoadCreate);
 }
 
 bool MultiPlayerChunkCache::shouldSave()
@@ -313,6 +403,5 @@ void MultiPlayerChunkCache::dataReceived(int x, int z)
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return;
-	int idx = ix * XZSIZE + iz;
-	hasData[idx] = true;
+	hasData->set(x, z, true);
 }

@@ -72,7 +72,7 @@ void CGameNetworkManager::Initialise()
 {
 	ServerStoppedCreate( false );
 	ServerReadyCreate( false );
-	int flagIndexSize = LevelRenderer::getGlobalChunkCount() / (Level::maxBuildHeight / 16);		// dividing here by number of renderer chunks in one column
+	int flagIndexSize = 0;		// 4J - per-system chunk flags are now stored in a set, keyed by ServerPlayer::getFlagIndexForChunk, so there is no fixed size
 #ifdef _XBOX
 	s_pPlatformNetworkManager = new CPlatformNetworkManagerXbox();
 #elif defined __PS3__ || defined __ORBIS__ || defined __PSVITA__
@@ -1407,14 +1407,19 @@ int CGameNetworkManager::ChangeSessionTypeThreadProc( void* lpParam )
 
 }
 
-void CGameNetworkManager::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index)
+void CGameNetworkManager::SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	s_pPlatformNetworkManager->SystemFlagSet( pNetworkPlayer, index );
 }
 
-bool CGameNetworkManager::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index)
+bool CGameNetworkManager::SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index)
 {
 	return s_pPlatformNetworkManager->SystemFlagGet( pNetworkPlayer, index );
+}
+
+void CGameNetworkManager::SystemFlagClear(INetworkPlayer *pNetworkPlayer, int64_t index)
+{
+	s_pPlatformNetworkManager->SystemFlagClear( pNetworkPlayer, index );
 }
 
 wstring CGameNetworkManager::GatherStats()

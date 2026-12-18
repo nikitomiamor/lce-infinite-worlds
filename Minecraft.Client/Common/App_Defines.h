@@ -57,7 +57,9 @@ enum EGameHostOptionWorldSize
 	e_worldSize_Classic,
 	e_worldSize_Small,
 	e_worldSize_Medium,
-	e_worldSize_Large
+	e_worldSize_Large,
+	e_worldSize_Huge,		// 4J added - PC only (LEVEL_WIDTH_HUGE)
+	e_worldSize_Infinite	// 4J added - PC only (LEVEL_WIDTH_INFINITE)
 };
 
 

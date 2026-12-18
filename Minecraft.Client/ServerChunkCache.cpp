@@ -16,6 +16,10 @@
 #include "../Minecraft.Server/FourKitBridge.h"
 #endif
 
+CRITICAL_SECTION ServerChunkCache::s_csChunkSharing;
+volatile LONG ServerChunkCache::s_shareGeneration = 0;
+static struct ChunkSharingLockInit { ChunkSharingLockInit() { InitializeCriticalSectionAndSpinCount(&ServerChunkCache::s_csChunkSharing, 4000); } } s_chunkSharingLockInit;
+
 ServerChunkCache::ServerChunkCache(ServerLevel *level, ChunkStorage *storage, ChunkSource *source)
 {
 	XZSIZE = source->m_XZSize; // 4J Added
@@ -30,12 +34,10 @@ ServerChunkCache::ServerChunkCache(ServerLevel *level, ChunkStorage *storage, Ch
     this->source = source;
 	this->m_XZSize = source->m_XZSize;
 
-	this->cache = new LevelChunk *[XZSIZE * XZSIZE];
-	memset(this->cache, 0, XZSIZE * XZSIZE * sizeof(LevelChunk *));
+	this->cache = new LevelChunkGrid();
 
 #ifdef _LARGE_WORLDS
-	m_unloadedCache = new LevelChunk *[XZSIZE * XZSIZE];
-	memset(m_unloadedCache, 0, XZSIZE * XZSIZE * sizeof(LevelChunk *));
+	m_unloadedCache = new LevelChunkGrid();
 #endif
 
 	InitializeCriticalSectionAndSpinCount(&m_csLoadCreate,4000);
@@ -45,15 +47,13 @@ ServerChunkCache::ServerChunkCache(ServerLevel *level, ChunkStorage *storage, Ch
 ServerChunkCache::~ServerChunkCache()
 {
 	storage->WaitForAll();		// MGH -  added to fix crash bug 175183
+	InterlockedIncrement(&s_shareGeneration);	// 4J added - see comment in header
 	delete emptyChunk;
 	delete cache;
 	delete source;
 
 #ifdef _LARGE_WORLDS
-	for(unsigned int i = 0; i < XZSIZE * XZSIZE; ++i)
-	{
-		delete m_unloadedCache[i];
-	}
+	m_unloadedCache->forEach( [](LevelChunk *chunk) { delete chunk; } );
 	delete m_unloadedCache;
 #endif
 
@@ -72,8 +72,7 @@ bool ServerChunkCache::hasChunk(int x, int z)
 	// of chunks around them when they tick
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return true;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return true;
-	int idx = ix * XZSIZE + iz;
-	LevelChunk *lc = cache[idx];
+	LevelChunk *lc = cache->get(x, z);
 	if( lc == nullptr ) return false;
 	return true;
 }
@@ -89,8 +88,7 @@ void ServerChunkCache::drop(const int x, const int z)
 	const int iz = z + XZOFFSET;
 	if ((ix < 0) || (ix >= XZSIZE)) return;
 	if ((iz < 0) || (iz >= XZSIZE)) return;
-	const int idx = ix * XZSIZE + iz;
-	LevelChunk* chunk = cache[idx];
+	LevelChunk* chunk = cache->get(x, z);
 
 	if (chunk != nullptr)
 	{
@@ -119,9 +117,10 @@ LevelChunk *ServerChunkCache::create(int x, int z, bool asyncPostProcess)	// 4J 
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return emptyChunk;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return emptyChunk;
-	int idx = ix * XZSIZE + iz;
+	LevelChunk **cacheSlot = cache->slot(x, z);
+	if( cacheSlot == nullptr ) return emptyChunk;
 
-	LevelChunk *chunk = cache[idx];
+	LevelChunk *chunk = *cacheSlot;
 	LevelChunk *lastChunk = chunk;
 
 	if( ( chunk == nullptr ) || ( chunk->x != x ) || ( chunk->z != z ) )
@@ -150,9 +149,9 @@ LevelChunk *ServerChunkCache::create(int x, int z, bool asyncPostProcess)	// 4J 
 		LeaveCriticalSection(&m_csLoadCreate);
 
 #if ( defined _WIN64 || defined __LP64__ )
-		if( InterlockedCompareExchangeRelease64((LONG64 *)&cache[idx],(LONG64)chunk,(LONG64)lastChunk) == (LONG64)lastChunk )
+		if( InterlockedCompareExchangeRelease64((LONG64 *)cacheSlot,(LONG64)chunk,(LONG64)lastChunk) == (LONG64)lastChunk )
 #else
-		if( InterlockedCompareExchangeRelease((LONG *)&cache[idx],(LONG)chunk,(LONG)lastChunk) == (LONG)lastChunk )
+		if( InterlockedCompareExchangeRelease((LONG *)cacheSlot,(LONG)chunk,(LONG)lastChunk) == (LONG)lastChunk )
 #endif // _DURANGO
 		{
 			// Successfully updated the cache
@@ -220,7 +219,7 @@ LevelChunk *ServerChunkCache::create(int x, int z, bool asyncPostProcess)	// 4J 
 			// Something else must have updated the cache. Return that chunk and discard this one
 			chunk->unload(true);
 			delete chunk;
-			return cache[idx];
+			return *cacheSlot;
 		}
     }
 
@@ -240,9 +239,8 @@ LevelChunk *ServerChunkCache::getChunk(int x, int z)
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return emptyChunk;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return emptyChunk;
-	int idx = ix * XZSIZE + iz;
 
-	LevelChunk *lc = cache[idx];
+	LevelChunk *lc = cache->get(x, z);
 	if( lc )
 	{
 		return lc;
@@ -268,15 +266,13 @@ LevelChunk *ServerChunkCache::getChunkLoadedOrUnloaded(int x, int z)
 	// Check we're in range of the stored level
 	if( ( ix < 0 ) || ( ix >= XZSIZE ) ) return emptyChunk;
 	if( ( iz < 0 ) || ( iz >= XZSIZE ) ) return emptyChunk;
-	int idx = ix * XZSIZE + iz;
-
-	LevelChunk *lc = cache[idx];
+	LevelChunk *lc = cache->get(x, z);
 	if( lc )
 	{
 		return lc;
 	}
 
-	lc = m_unloadedCache[idx];
+	lc = m_unloadedCache->get(x, z);
 	if( lc )
 	{
 		return lc;
@@ -409,11 +405,8 @@ LevelChunk *ServerChunkCache::load(int x, int z)
     LevelChunk *levelChunk = nullptr;
 
 #ifdef _LARGE_WORLDS
-	int ix = x + XZOFFSET;
-	int iz = z + XZOFFSET;
-	int idx = ix * XZSIZE + iz;
-	levelChunk = m_unloadedCache[idx];
-	m_unloadedCache[idx] = nullptr;
+	levelChunk = m_unloadedCache->get(x, z);
+	m_unloadedCache->set(x, z, nullptr);
 	if(levelChunk == nullptr)
 #endif
 	{
@@ -970,12 +963,15 @@ bool ServerChunkCache::tick()
 						auto it = std::find(m_loadedChunkList.begin(), m_loadedChunkList.end(), chunk);
 						if(it != m_loadedChunkList.end()) m_loadedChunkList.erase(it);
 
-						int ix = chunk->x + XZOFFSET;
-						int iz = chunk->z + XZOFFSET;
-						int idx = ix * XZSIZE + iz;
-						delete m_unloadedCache[idx];
-						m_unloadedCache[idx] = chunk;
-						cache[idx] = nullptr;
+						LevelChunk *previousUnloaded = m_unloadedCache->get(chunk->x, chunk->z);
+						if( previousUnloaded != nullptr && previousUnloaded != chunk && previousUnloaded->m_clientShareCount == 0 )
+						{
+							delete previousUnloaded;
+						}
+						m_unloadedCache->set(chunk->x, chunk->z, chunk);
+						cache->set(chunk->x, chunk->z, nullptr);
+						UnloadedEntry entry = { chunk, chunk->x, chunk->z, System::currentTimeMillis() };
+						m_unloadedQueue.push_back(entry);
 #ifdef MINECRAFT_SERVER_BUILD
 						}
 #endif
@@ -988,6 +984,7 @@ bool ServerChunkCache::tick()
 				m_toDrop.pop_front();
 			}
 		}
+		freeOldUnloadedChunks();
 #endif
         if (storage != nullptr) storage->tick();
     }
@@ -995,6 +992,47 @@ bool ServerChunkCache::tick()
     return source->tick();
 
 }
+
+#ifdef _LARGE_WORLDS
+// 4J added - delete chunks that were unloaded a while ago, unless a client-side chunk (on this host) is still sharing their data.
+// They have already been saved when they were unloaded, so if they are needed again they are loaded back from the save.
+void ServerChunkCache::freeOldUnloadedChunks()
+{
+	if( m_unloadedQueue.empty() ) return;
+
+	int64_t now = System::currentTimeMillis();
+	if( ( now - m_unloadedQueue.front().time ) < UNLOADED_FREE_DELAY_MS ) return;
+
+	// Lock order: sharing lock, then load/create lock. Nothing takes these the other way round.
+	EnterCriticalSection(&s_csChunkSharing);
+	EnterCriticalSection(&m_csLoadCreate);
+
+	int processed = 0;
+	while( !m_unloadedQueue.empty() && processed < MAX_FREES_PER_TICK && ( now - m_unloadedQueue.front().time ) >= UNLOADED_FREE_DELAY_MS )
+	{
+		UnloadedEntry entry = m_unloadedQueue.front();
+		m_unloadedQueue.pop_front();
+		processed++;
+
+		// Has it been loaded again since (moved back into the main cache), or replaced? Then this entry is stale.
+		if( m_unloadedCache->get(entry.x, entry.z) != entry.chunk ) continue;
+
+		if( entry.chunk->m_clientShareCount > 0 )
+		{
+			// Still being shared with a client-side chunk - try again later
+			entry.time = now;
+			m_unloadedQueue.push_back(entry);
+			continue;
+		}
+
+		m_unloadedCache->set(entry.x, entry.z, nullptr);
+		delete entry.chunk;
+	}
+
+	LeaveCriticalSection(&m_csLoadCreate);
+	LeaveCriticalSection(&s_csChunkSharing);
+}
+#endif
 
 bool ServerChunkCache::shouldSave()
 {

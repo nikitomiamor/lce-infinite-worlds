@@ -211,6 +211,10 @@ LevelData::LevelData(CompoundTag *tag)
 	case LEVEL_WIDTH_SMALL:		hostOptionworldSize = e_worldSize_Small;		break;
 	case LEVEL_WIDTH_MEDIUM:	hostOptionworldSize = e_worldSize_Medium;		break;
 	case LEVEL_WIDTH_LARGE:		hostOptionworldSize = e_worldSize_Large;		break;
+#ifdef LEVEL_WIDTH_HUGE
+	case LEVEL_WIDTH_HUGE:		hostOptionworldSize = e_worldSize_Huge;			break;
+	case LEVEL_WIDTH_INFINITE:	hostOptionworldSize = e_worldSize_Infinite;		break;
+#endif
 	default: assert(0);		break;
 	}
 	app.SetGameHostOption(eGameHostOption_WorldSize, hostOptionworldSize );

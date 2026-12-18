@@ -980,6 +980,16 @@ void UIScene_LoadMenu::StartSharedLaunchFlow()
 		newWorldSize = LEVEL_WIDTH_LARGE;	
 		newHellScale = HELL_LEVEL_SCALE_LARGE;
 		break;
+#ifdef LEVEL_WIDTH_HUGE
+	case e_worldSize_Huge:
+		newWorldSize = LEVEL_WIDTH_HUGE;
+		newHellScale = HELL_LEVEL_SCALE_HUGE;
+		break;
+	case e_worldSize_Infinite:
+		newWorldSize = LEVEL_WIDTH_INFINITE;
+		newHellScale = HELL_LEVEL_SCALE_INFINITE;
+		break;
+#endif
 	default:
 		assert(0);
 		break;

@@ -686,7 +686,8 @@ void MultiPlayerLevel::animateTick(int xt, int yt, int zt)
 				if( ( cx + xx ) < -LEVEL_MAX_WIDTH ) continue;
 				if( ( cz + zz ) >= LEVEL_MAX_WIDTH ) continue;
 				if( ( cz + zz ) < -LEVEL_MAX_WIDTH ) continue;
-				chunksToAnimate.insert( ( ( ( cx + xx ) & 0xff ) << 16 ) | ( ( ( cy + yy ) & 0xff ) << 8 ) | ( ( ( cz + zz ) & 0xff ) ) );
+				// 4J - x & z get 28 bits each (in units of 8 tiles), y gets 8 bits, so this works anywhere in an infinite world
+				chunksToAnimate.insert( ( static_cast<int64_t>( ( cx + xx ) & 0x0fffffff ) << 36 ) | ( static_cast<int64_t>( ( cz + zz ) & 0x0fffffff ) << 8 ) | static_cast<int64_t>( ( cy + yy ) & 0xff ) );
 			}
 }
 
@@ -709,11 +710,11 @@ void MultiPlayerLevel::animateTickDoWork()
 
 	for( int i = 0; i < ticksPerChunk; i++ )
 	{
-		for(int packed : chunksToAnimate)
+		for(int64_t packed : chunksToAnimate)
 		{
-			int cx = ( packed << 8 ) >> 24;
-			int cy = ( packed << 16 ) >> 24;
-			int cz = ( packed << 24 ) >> 24;
+			int cx = static_cast<int>( packed >> 36 );									// arithmetic shift keeps the sign of the top 28 bits
+			int cz = static_cast<int>( ( packed << 28 ) >> 36 );
+			int cy = static_cast<int>( packed & 0xff );
 			cx <<= 3;
 			cy <<= 3;
 			cz <<= 3;

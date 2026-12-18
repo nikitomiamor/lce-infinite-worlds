@@ -48,7 +48,7 @@ Tesselator *Chunk::t = Tesselator::getInstance();
 LevelRenderer *Chunk::levelRenderer;
 
 // TODO - 4J see how input entity vector is set up and decide what way is best to pass this to the function
-Chunk::Chunk(Level *level, LevelRenderer::rteMap &globalRenderableTileEntities, CRITICAL_SECTION& globalRenderableTileEntities_cs, int x, int y, int z, ClipChunk *clipChunk)
+Chunk::Chunk(Level *level, LevelRenderer::rteMap &globalRenderableTileEntities, CRITICAL_SECTION& globalRenderableTileEntities_cs, int x, int y, int z, ClipChunk *clipChunk, int playerIndex)
 	: globalRenderableTileEntities( &globalRenderableTileEntities ), globalRenderableTileEntities_cs(&globalRenderableTileEntities_cs)
 {
 	clipChunk->visible = false;
@@ -60,7 +60,14 @@ Chunk::Chunk(Level *level, LevelRenderer::rteMap &globalRenderableTileEntities, 
 
 	assigned = false;
 	this->clipChunk = clipChunk;
+	this->playerIndex = playerIndex;
 	setPos(x, y, z);
+}
+
+// 4J added - release our render index if we are about to be moved to a different position
+void Chunk::releaseIfMoving(int x, int y, int z)
+{
+	if( assigned && (x != this->x || y != this->y || z != this->z) ) reset();
 }
 
 void Chunk::setPos(int x, int y, int z)
@@ -79,7 +86,7 @@ void Chunk::setPos(int x, int y, int z)
 	clipChunk->ym = ym;
 	clipChunk->zm = zm;
 
-	clipChunk->globalIdx = LevelRenderer::getGlobalIndexForChunk(x, y, z, level);
+	clipChunk->globalIdx = LevelRenderer::getGlobalIndexForChunk(x, y, z, level, playerIndex);
 
 #if 1
 	// 4J - we're not using offsetted renderlists anymore, so just set the full position of this chunk into x/y/zRenderOffs where
@@ -120,10 +127,10 @@ void Chunk::setPos(int x, int y, int z)
 	assigned = true;
 
 	EnterCriticalSection(&levelRenderer->m_csDirtyChunks);
-	unsigned char refCount = levelRenderer->incGlobalChunkRefCount(x, y, z, level);
+	unsigned char refCount = levelRenderer->incGlobalChunkRefCount(x, y, z, level, playerIndex);
 //	printf("\t\t [inc] refcount %d at %d, %d, %d\n",refCount,x,y,z);
 
-//	int idx = levelRenderer->getGlobalIndexForChunk(x, y, z, level);
+//	int idx = levelRenderer->getGlobalIndexForChunk(x, y, z, level, playerIndex);
 
 	// If we're the first thing to be referencing this, mark it up as dirty to get rebuilt
 	if( refCount == 1 )
@@ -133,7 +140,7 @@ void Chunk::setPos(int x, int y, int z)
 		// On account of this, don't want to stick them into our lock free queue that we would normally use for letting the render update thread know about this chunk.
 		// Instead, just set the flag to say this is dirty, and then pass a special value of 1 through to the lock free stack which lets that thread know that at least
 		// one chunk other than the ones in the stack itself have been made dirty.
-		levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_DIRTY );
+		levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_DIRTY );
 #ifdef _XBOX
 		PIXSetMarker(0,"Non-stack event pushed");
 #else
@@ -174,6 +181,7 @@ void Chunk::makeCopyForRebuild(Chunk *source)
 	this->zm = source->zm;
 	this->bb = source->bb;
 	this->clipChunk = nullptr;
+	this->playerIndex = source->playerIndex;
 	this->id = source->id;
 	this->globalRenderableTileEntities = source->globalRenderableTileEntities;
 	this->globalRenderableTileEntities_cs = source->globalRenderableTileEntities_cs;
@@ -215,7 +223,7 @@ void Chunk::rebuild()
 
 	int r = 1;
 
-	int lists = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level) * LevelRenderer::CHUNK_RENDER_LAYERS;
+	int lists = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level, playerIndex) * LevelRenderer::CHUNK_RENDER_LAYERS;
 	lists += levelRenderer->chunkLists;
 
 	PIXEndNamedEvent();
@@ -329,7 +337,7 @@ void Chunk::rebuild()
 		{
 			if (currentLayer < 2)
 			{
-				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
+				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
 			}
 			RenderManager.CBuffClear(lists + currentLayer);
 		}
@@ -441,7 +449,7 @@ void Chunk::rebuild()
 #ifdef __PSVITA__
 		if( currentLayer==0 )
 		{
-			levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_CUT_OUT);
+			levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_CUT_OUT);
 		}
 #endif
 
@@ -451,7 +459,7 @@ void Chunk::rebuild()
 			// AP - make sure we don't attempt to render chunks without cutout geometry
 			if( t->getCutOutFound() )
 			{
-				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_CUT_OUT);
+				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_CUT_OUT);
 			}
 #endif
 			t->end();
@@ -470,7 +478,7 @@ void Chunk::rebuild()
 		{
 			if (currentLayer < 2)
 			{
-				levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
+				levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
 			}
 		}
 		else
@@ -478,13 +486,13 @@ void Chunk::rebuild()
 			// 4J - added - clear any renderer data associated with this unused list
 			if (currentLayer < 2)
 			{
-				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
+				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
 			}
 			RenderManager.CBuffClear(lists + currentLayer);
 		}
 		if((currentLayer==0)&&(!renderNextLayer))
 		{
-			levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY1);
+			levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY1);
 			for (int clearLayer = 1; clearLayer < LevelRenderer::CHUNK_RENDER_LAYERS; clearLayer++)
 			{
 				RenderManager.CBuffClear(lists + clearLayer);
@@ -525,7 +533,7 @@ void Chunk::rebuild()
 	// stored globally in the levelrenderer, in a hashmap with a special key made up from the dimension and chunk position (using same index
 	// as is used for global flags)
 #if 1
-	int key = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level);
+	int key = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level, playerIndex);
 	EnterCriticalSection(globalRenderableTileEntities_cs);
 	if( renderableTileEntities.size() )
 	{
@@ -638,13 +646,13 @@ void Chunk::rebuild()
 
 	if( LevelChunk::touchedSky )
 	{
-		levelRenderer->clearGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
+		levelRenderer->clearGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
 	}
 	else
 	{
-		levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
+		levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
 	}
-	levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_COMPILED);
+	levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_COMPILED);
 	PIXEndNamedEvent();
 	return;
 
@@ -707,7 +715,7 @@ void Chunk::rebuild_SPU()
 	Region region(level, x0 - r, y0 - r, z0 - r, x1 + r, y1 + r, z1 + r, r);
 	TileRenderer tileRenderer(&region);
 
-	int lists = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level) * LevelRenderer::CHUNK_RENDER_LAYERS;
+	int lists = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level, playerIndex) * LevelRenderer::CHUNK_RENDER_LAYERS;
 	lists += levelRenderer->chunkLists;
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -823,7 +831,7 @@ void Chunk::rebuild_SPU()
 		{
 			if (currentLayer < 2)
 			{
-				levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
+				levelRenderer->clearGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
 			}
 		}
 		else
@@ -831,7 +839,7 @@ void Chunk::rebuild_SPU()
 			// 4J - added - clear any renderer data associated with this unused list
 			if (currentLayer < 2)
 			{
-				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
+				levelRenderer->setGlobalChunkFlag(this->x, this->y, this->z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, currentLayer);
 			}
 			RenderManager.CBuffClear(lists + currentLayer);
 		}
@@ -853,7 +861,7 @@ void Chunk::rebuild_SPU()
 	// stored globally in the levelrenderer, in a hashmap with a special key made up from the dimension and chunk position (using same index
 	// as is used for global flags)
 #if 1
-	int key = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level);
+	int key = levelRenderer->getGlobalIndexForChunk(this->x,this->y,this->z,level, playerIndex);
 	EnterCriticalSection(globalRenderableTileEntities_cs);
 	if( renderableTileEntities.size() )
 	{
@@ -965,13 +973,13 @@ void Chunk::rebuild_SPU()
 
 	if( LevelChunk::touchedSky )
 	{
-		levelRenderer->clearGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
+		levelRenderer->clearGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
 	}
 	else
 	{
-		levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
+		levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_NOTSKYLIT);
 	}
-	levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_COMPILED);
+	levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_COMPILED);
 	return;
 
 }
@@ -1000,12 +1008,12 @@ void Chunk::reset()
 	if( assigned )
 	{
 		EnterCriticalSection(&levelRenderer->m_csDirtyChunks);
-		unsigned char refCount = levelRenderer->decGlobalChunkRefCount(x, y, z, level);
+		unsigned char refCount = levelRenderer->decGlobalChunkRefCount(x, y, z, level, playerIndex);
 		assigned = false;
 //		printf("\t\t [dec] refcount %d at %d, %d, %d\n",refCount,x,y,z);
 		if( refCount == 0 )
 		{
-			int lists = levelRenderer->getGlobalIndexForChunk(x, y, z, level) * LevelRenderer::CHUNK_RENDER_LAYERS;
+			int lists = levelRenderer->getGlobalIndexForChunk(x, y, z, level, playerIndex) * LevelRenderer::CHUNK_RENDER_LAYERS;
 			if(lists >= 0)
 			{
 				lists += levelRenderer->chunkLists;
@@ -1014,7 +1022,7 @@ void Chunk::reset()
 					// 4J - added - clear any renderer data associated with this unused list
 					RenderManager.CBuffClear(lists + i);
 				}
-				levelRenderer->setGlobalChunkFlags(x, y, z, level, 0);
+				levelRenderer->setGlobalChunkFlags(x, y, z, level, playerIndex, 0);
 			}
 		}
 		LeaveCriticalSection(&levelRenderer->m_csDirtyChunks);
@@ -1034,10 +1042,10 @@ int Chunk::getList(int layer)
 	if (layer < 0 || layer >= LevelRenderer::CHUNK_RENDER_LAYERS) return -1;
 	if (!clipChunk->visible) return -1;
 
-	int lists = levelRenderer->getGlobalIndexForChunk(x, y, z,level) * LevelRenderer::CHUNK_RENDER_LAYERS;
+	int lists = levelRenderer->getGlobalIndexForChunk(x, y, z,level, playerIndex) * LevelRenderer::CHUNK_RENDER_LAYERS;
 	lists += levelRenderer->chunkLists;
 
-	bool empty = (layer < 2) && levelRenderer->getGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, layer);
+	bool empty = (layer < 2) && levelRenderer->getGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, layer);
 	if (!empty) return lists + layer;
 	return -1;
 }
@@ -1054,22 +1062,22 @@ void Chunk::renderBB()
 
 bool Chunk::isEmpty()
 {
-	if (!levelRenderer->getGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_COMPILED)) return false;
-	return levelRenderer->getGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_EMPTYBOTH);
+	if (!levelRenderer->getGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_COMPILED)) return false;
+	return levelRenderer->getGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTYBOTH);
 }
 
 void Chunk::setDirty()
 {
 	// 4J - not used, but if this starts being used again then we'll need to investigate how best to handle it.
 	DEBUG_BREAK();
-	levelRenderer->setGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_DIRTY);
+	levelRenderer->setGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_DIRTY);
 }
 
 void Chunk::clearDirty()
 {
-	levelRenderer->clearGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_DIRTY);
+	levelRenderer->clearGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_DIRTY);
 #ifdef _CRITICAL_CHUNKS
-	levelRenderer->clearGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_CRITICAL);
+	levelRenderer->clearGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_CRITICAL);
 #endif
 }
 
@@ -1077,5 +1085,5 @@ Chunk::~Chunk() = default;
 
 bool Chunk::emptyFlagSet(int layer)
 {
-	return levelRenderer->getGlobalChunkFlag(x, y, z, level, LevelRenderer::CHUNK_FLAG_EMPTY0, layer);
+	return levelRenderer->getGlobalChunkFlag(x, y, z, level, playerIndex, LevelRenderer::CHUNK_FLAG_EMPTY0, layer);
 }

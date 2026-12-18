@@ -113,8 +113,8 @@ private:
 	void SystemFlagRemovePlayer(INetworkPlayer *pNetworkPlayer);
 	void SystemFlagReset();
 public:
-	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index);
-	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index);
+	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index);
+	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index);
 
 	// For telemetry
 private:

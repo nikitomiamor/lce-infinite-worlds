@@ -119,6 +119,9 @@ public:
 
 	short terrainPopulated;			// 4J - changed from bool to bitfield within short
 	short *serverTerrainPopulated;	// 4J added
+	volatile LONG m_clientShareCount;	// 4J added - number of client-side chunks sharing this (server) chunk's data
+	LevelChunk *m_sharedServerChunk;
+	LONG m_sharedGeneration;			// 4J added - ServerChunkCache::s_shareGeneration when the share was taken	// 4J added - the server chunk this (client) chunk holds a share on, if any
 
 	void setUnsaved(bool unsaved); // 4J added
 protected:

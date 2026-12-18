@@ -133,8 +133,9 @@ public:
 
 	// System flags
 
-	void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index);
-	bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index);
+	void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index);
+	bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index);
+	void SystemFlagClear(INetworkPlayer *pNetworkPlayer, int64_t index);	// 4J added
 
 	// Events
 

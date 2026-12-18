@@ -153,6 +153,12 @@ void PlayerChunkMap::PlayerChunk::remove(shared_ptr<ServerPlayer> player)
 			{
 				//wprintf(L"Sending ChunkVisiblity packet false for chunk (%d,%d) to player %ls\n", x, z, player->name.c_str() );
 				player->connection->send(std::make_shared<ChunkVisibilityPacket>(pos.x, pos.z, false));
+				// 4J added - the client may now free this chunk (see MultiPlayerChunkCache::freeFarDroppedChunks), so forget that this
+				// system has it - it needs the whole chunk sending again if it comes back into view
+				if( !player->connection->isLocal() )
+				{
+					g_NetworkManager.SystemFlagClear(thisNetPlayer, ServerPlayer::getFlagIndexForChunk(pos, parent->dimension));
+				}
 			}
 		}
 		else
@@ -232,7 +238,7 @@ void PlayerChunkMap::PlayerChunk::broadcast(shared_ptr<Packet> packet)
 		if (sysId >= 0 && sentToSystemIds.find(sysId) != sentToSystemIds.end())
 			continue;
 
-		int flagIndex = ServerPlayer::getFlagIndexForChunk(pos, parent->dimension);
+		int64_t flagIndex = ServerPlayer::getFlagIndexForChunk(pos, parent->dimension);
 		if (player->seenChunks.find(pos) != player->seenChunks.end() && (player->connection->isLocal() || g_NetworkManager.SystemFlagGet(thisPlayer, flagIndex)))
 		{
 			player->connection->send(packet);
@@ -255,7 +261,7 @@ void PlayerChunkMap::PlayerChunk::broadcast(shared_ptr<Packet> packet)
 		if (sysId >= 0 && sentToSystemIds.find(sysId) != sentToSystemIds.end())
 			continue;
 
-		const int flagIndex = ServerPlayer::getFlagIndexForChunk(pos, parent->dimension);
+		const int64_t flagIndex = ServerPlayer::getFlagIndexForChunk(pos, parent->dimension);
 		if (!g_NetworkManager.SystemFlagGet(thisPlayer, flagIndex)) continue;
 
 		player->connection->send(packet);

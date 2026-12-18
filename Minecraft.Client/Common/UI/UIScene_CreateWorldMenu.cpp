@@ -1322,6 +1322,18 @@ void UIScene_CreateWorldMenu::CreateGame(UIScene_CreateWorldMenu* pClass, DWORD 
 		param->xzSize = LEVEL_WIDTH_LARGE;
 		param->hellScale = HELL_LEVEL_SCALE_LARGE; // hellsize = ceil(5*64/8) = 40
 		break;
+#ifdef LEVEL_WIDTH_HUGE
+	case 4:
+		// Huge
+		param->xzSize = LEVEL_WIDTH_HUGE;
+		param->hellScale = HELL_LEVEL_SCALE_HUGE; // hellsize = 1024/8 = 128
+		break;
+	case 5:
+		// Infinite
+		param->xzSize = LEVEL_WIDTH_INFINITE;
+		param->hellScale = HELL_LEVEL_SCALE_INFINITE;
+		break;
+#endif
 	};
 #else
 	param->xzSize = LEVEL_MAX_WIDTH;

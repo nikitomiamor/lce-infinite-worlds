@@ -53,9 +53,18 @@ void ChunkTilesUpdatePacket::read(DataInputStream *dis) //throws IOException
 	// 4J - changed format. See comments in write method.
 #ifdef _LARGE_WORLDS
 	xc = dis->readShort();
-	zc = dis->readShort();
 	xc = ( xc << 16 ) >> 16;
-	zc = ( zc << 16 ) >> 16;
+	if( xc == -32768 )
+	{
+		// 4J added - chunk coordinates that don't fit in a short (infinite worlds) are sent as ints after this marker
+		xc = dis->readInt();
+		zc = dis->readInt();
+	}
+	else
+	{
+		zc = dis->readShort();
+		zc = ( zc << 16 ) >> 16;
+	}
 #else
 	xc = dis->read();
 	zc = dis->read();
@@ -98,8 +107,18 @@ void ChunkTilesUpdatePacket::write(DataOutputStream *dos) //throws IOException
 {
 	// 4J - changed format to reduce size of these packets.
 #ifdef _LARGE_WORLDS
-	dos->writeShort(xc);
-	dos->writeShort(zc);
+	if( xc > -32768 && xc <= 32767 && zc > -32768 && zc <= 32767 )
+	{
+		dos->writeShort(xc);
+		dos->writeShort(zc);
+	}
+	else
+	{
+		// 4J added - doesn't fit in a short (infinite worlds), so send a marker then ints. -32768 is never a valid short coordinate here.
+		dos->writeShort(-32768);
+		dos->writeInt(xc);
+		dos->writeInt(zc);
+	}
 #else
 	dos->write(xc);
 	dos->write(zc);

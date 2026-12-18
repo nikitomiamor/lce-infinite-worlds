@@ -1,18 +1,30 @@
 #pragma once
 
 #include "Biome.h"
+#include "SparseChunkGrid.h"
 class ProgressListener;
 class TilePos;
 
 // The maximum number of chunks that we can store
 #ifdef _LARGE_WORLDS
 // 4J Stu - Our default map (at zoom level 3) is 1024x1024 blocks (or 64 chunks)
-#define LEVEL_MAX_WIDTH (5*64) //(6*54)
-
 #define LEVEL_WIDTH_CLASSIC 54
 #define LEVEL_WIDTH_SMALL 64
 #define LEVEL_WIDTH_MEDIUM (3*64)
 #define LEVEL_WIDTH_LARGE (5*64)
+
+// Infinite worlds: as wide as the sparse chunk caches can address (SparseChunkGrid::SIDE), 524288 chunks, so +/- 4194304
+// blocks each way. Chunk caches only allocate where the world has been visited, and chunks far from every player are freed,
+// so memory doesn't depend on this.
+#define LEVEL_WIDTH_INFINITE (1 << 19)
+
+#ifdef _WINDOWS64
+// Huge worlds (PC only): 1024 x 1024 chunks = 16384 x 16384 blocks.
+#define LEVEL_WIDTH_HUGE (16*64)
+#define LEVEL_MAX_WIDTH LEVEL_WIDTH_INFINITE
+#else
+#define LEVEL_MAX_WIDTH LEVEL_WIDTH_LARGE
+#endif
 
 #else
 #define LEVEL_MAX_WIDTH 54
@@ -31,6 +43,8 @@ class TilePos;
 #define HELL_LEVEL_SCALE_SMALL 3
 #define HELL_LEVEL_SCALE_MEDIUM 6
 #define HELL_LEVEL_SCALE_LARGE 8
+#define HELL_LEVEL_SCALE_HUGE 8		// nether = 1024 / 8 = 128 chunks
+#define HELL_LEVEL_SCALE_INFINITE 8
 
 #else
 #define HELL_LEVEL_MAX_SCALE 3
@@ -74,7 +88,7 @@ public:
 	virtual bool tick() = 0;
 	virtual bool shouldSave() = 0;
 
-	virtual LevelChunk **getCache() { return nullptr; }		// 4J added
+	virtual LevelChunkGrid *getCache() { return nullptr; }		// 4J added
 	virtual void dataReceived(int x, int z) {}				// 4J added
 
 	/**

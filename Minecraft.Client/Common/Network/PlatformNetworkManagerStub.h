@@ -102,8 +102,7 @@ private:
 	{
 	public:
 		INetworkPlayer *m_pNetworkPlayer;
-		unsigned char *flags;
-		unsigned int count;
+		unordered_set<int64_t> flags;	// 4J - was a bitmap sized by the world, now a set so the world can be infinite
 		int m_smallId;
 		PlayerFlags(INetworkPlayer *pNetworkPlayer, unsigned int count);
 		~PlayerFlags();
@@ -114,8 +113,12 @@ private:
 	void SystemFlagRemoveBySmallId(int smallId);
 	void SystemFlagReset();
 public:
-	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index);
-	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index);
+	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index);
+	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index);
+	virtual void SystemFlagClear(INetworkPlayer *pNetworkPlayer, int64_t index);
+private:
+	CRITICAL_SECTION m_csPlayerFlags;	// 4J added - flags are set & read from several threads
+public:
 
 	// For telemetry
 private:

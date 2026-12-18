@@ -20,13 +20,22 @@ private:
 public:
 	bool autoCreate;
 private:
-	LevelChunk **cache;
+	LevelChunkGrid *cache;				// 4J - was a flat XZSIZE * XZSIZE array, now sparse so the world can be (effectively) infinite
     vector<LevelChunk *> m_loadedChunkList;
     ServerLevel *level;
 
 #ifdef _LARGE_WORLDS
 	deque<LevelChunk *> m_toDrop;
-	LevelChunk **m_unloadedCache;
+	LevelChunkGrid *m_unloadedCache;
+
+	// Chunks that have been unloaded (saved, and moved to m_unloadedCache), in the order they were unloaded. Once one has been
+	// unloaded for UNLOADED_FREE_DELAY_MS, and no client-side chunk is sharing its data, it is deleted for real so that memory
+	// doesn't keep growing as the world is explored. It is loaded back from the save if it is needed again.
+	struct UnloadedEntry { LevelChunk *chunk; int x; int z; int64_t time; };
+	deque<UnloadedEntry> m_unloadedQueue;
+	static const int64_t UNLOADED_FREE_DELAY_MS = 30000;
+	static const int MAX_FREES_PER_TICK = 64;
+	void freeOldUnloadedChunks();
 #endif
 
 	// 4J - added for multithreaded support
@@ -52,7 +61,14 @@ public:
 	void updateOverwriteHellChunk(LevelChunk* origChunk, LevelChunk* playerChunk, int xMin, int xMax, int zMin, int zMax);
 
 #endif
-	virtual LevelChunk **getCache() { return cache; }		// 4J added
+	virtual LevelChunkGrid *getCache() { return cache; }		// 4J added
+
+	// 4J added - held while a client-side chunk starts sharing data with a server chunk (or reads its unloaded data), and while
+	// the server deletes unloaded chunks, so that a chunk can't be deleted while it is being shared
+	static CRITICAL_SECTION s_csChunkSharing;
+	// 4J added - bumped whenever a server chunk cache is destroyed (deleting all its chunks). Client chunks only release their share
+	// on a server chunk if this hasn't changed since they took it, so they never touch a server chunk that has already been deleted.
+	static volatile LONG s_shareGeneration;
 #ifdef MINECRAFT_SERVER_BUILD
 	void regenerateChunk(int x, int z);
 #endif

@@ -125,6 +125,9 @@ void LevelChunk::init(Level *level, int x, int z)
 	m_bUnloaded = false; // 4J Added
 	m_unloadedEntitiesTag = nullptr;
 #endif
+	m_clientShareCount = 0;
+	m_sharedServerChunk = nullptr;
+	m_sharedGeneration = 0;
 }
 
 // This ctor is used for loading a save into
@@ -232,6 +235,10 @@ LevelChunk::LevelChunk(Level *level, int x, int z, LevelChunk *lc)
 
 	sharingTilesAndData = true;
 	serverTerrainPopulated = &lc->terrainPopulated;
+	// 4J added - the server chunk mustn't be deleted while we share its data. Caller holds ServerChunkCache::s_csChunkSharing.
+	m_sharedServerChunk = lc;
+	m_sharedGeneration = ServerChunkCache::s_shareGeneration;
+	InterlockedIncrement(&lc->m_clientShareCount);
 #else
 	this->blocks = new CompressedTileStorage(lc->blocks);
 	this->data = new SparseDataStorage(lc->data);
@@ -322,11 +329,14 @@ void LevelChunk::stopSharingTilesAndData()
 void LevelChunk::reSyncLighting()
 {
 #ifdef SHARING_ENABLED
+	// 4J added - stop the server deleting the chunk we read/share from (see ServerChunkCache::freeOldUnloadedChunks)
+	EnterCriticalSection(&ServerChunkCache::s_csChunkSharing);
 	EnterCriticalSection(&m_csSharing);
 
 	if( isEmpty() )
 	{
 		LeaveCriticalSection(&m_csSharing);
+		LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 		return;
 	}
 
@@ -353,16 +363,20 @@ void LevelChunk::reSyncLighting()
 		GameRenderer::FinishedReassigning();
 	}
 	LeaveCriticalSection(&m_csSharing);
+	LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 #endif
 }
 
 void LevelChunk::startSharingTilesAndData(int forceMs)
 {
 #ifdef SHARING_ENABLED
+	// 4J added - stop the server deleting the chunk we read/share from (see ServerChunkCache::freeOldUnloadedChunks)
+	EnterCriticalSection(&ServerChunkCache::s_csChunkSharing);
 	EnterCriticalSection(&m_csSharing);
 	if( sharingTilesAndData )
 	{
 		LeaveCriticalSection(&m_csSharing);
+		LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 		return;
 	}
 
@@ -371,6 +385,7 @@ void LevelChunk::startSharingTilesAndData(int forceMs)
 	if( isEmpty() )
 	{
 		LeaveCriticalSection(&m_csSharing);
+		LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 		return;
 	}
 
@@ -388,6 +403,7 @@ void LevelChunk::startSharingTilesAndData(int forceMs)
 		if( !lowerBlocks->isSameAs(lc->lowerBlocks) || (upperBlocks && lc->upperBlocks && !upperBlocks->isSameAs(lc->upperBlocks) ) )
 		{
 			LeaveCriticalSection(&m_csSharing);
+			LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 			return;
 		}
 	}
@@ -398,12 +414,24 @@ void LevelChunk::startSharingTilesAndData(int forceMs)
 		if( ( timenow - lastUnsharedTime ) < forceMs )
 		{
 			LeaveCriticalSection(&m_csSharing);
+			LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 			return;
 		}
 	}
 
 	// Note - data that was shared isn't directly deleted here, as it might still be in use in the game render update thread. Let that thread
 	// delete it when it is safe to do so instead.
+	// 4J added - hold a share on the server chunk whose data we are about to use (it may be a different object from the one we
+	// shared before, if that one was freed and the chunk loaded again)
+	if( m_sharedServerChunk != lc )
+	{
+		InterlockedIncrement(&lc->m_clientShareCount);
+		if( m_sharedServerChunk && m_sharedGeneration == ServerChunkCache::s_shareGeneration ) InterlockedDecrement(&m_sharedServerChunk->m_clientShareCount);
+		m_sharedServerChunk = lc;
+		m_sharedGeneration = ServerChunkCache::s_shareGeneration;
+		serverTerrainPopulated = &lc->terrainPopulated;
+	}
+
 	GameRenderer::AddForDelete(lowerBlocks);
 	lowerBlocks = lc->lowerBlocks;
 	GameRenderer::FinishedReassigning();
@@ -425,11 +453,15 @@ void LevelChunk::startSharingTilesAndData(int forceMs)
 
 	sharingTilesAndData = true;
 	LeaveCriticalSection(&m_csSharing);
+	LeaveCriticalSection(&ServerChunkCache::s_csChunkSharing);
 #endif
 }
 
 LevelChunk::~LevelChunk()
 {
+	// 4J added - release our share on the server chunk, so the server can free it once it has been unloaded
+	if( m_sharedServerChunk && m_sharedGeneration == ServerChunkCache::s_shareGeneration ) InterlockedDecrement(&m_sharedServerChunk->m_clientShareCount);
+
 #ifdef SHARING_ENABLED
 	if( !sharingTilesAndData )
 #endif

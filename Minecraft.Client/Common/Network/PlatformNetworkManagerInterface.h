@@ -99,8 +99,10 @@ private:
 	virtual bool RemoveLocalPlayer( INetworkPlayer *pNetworkPlayer ) = 0;
 
 public:
-	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int index) = 0;
-	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int index) = 0;
+	virtual void SystemFlagSet(INetworkPlayer *pNetworkPlayer, int64_t index) = 0;
+	virtual bool SystemFlagGet(INetworkPlayer *pNetworkPlayer, int64_t index) = 0;
+	// 4J added - forget that a system has been sent something (e.g. a chunk that it has since been told to drop)
+	virtual void SystemFlagClear(INetworkPlayer *pNetworkPlayer, int64_t index) {}
 
 	virtual wstring GatherStats() = 0;
 	virtual wstring GatherRTTStats() = 0;

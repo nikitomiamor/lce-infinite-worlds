@@ -134,6 +134,7 @@ void LoginPacket::read(DataInputStream *dis) //throws IOException
 	m_uiGamePrivileges = dis->readInt();
 #ifdef _LARGE_WORLDS
 	m_xzSize = dis->readShort();
+	if( m_xzSize < 0 ) m_xzSize = LEVEL_WIDTH_INFINITE;	// 4J added - doesn't fit in a short, see write
 	m_hellScale = dis->read();
 #endif
 	app.DebugPrintf("LoginPacket::read - Difficulty = %d\n",difficulty);
@@ -170,7 +171,7 @@ void LoginPacket::write(DataOutputStream *dos) //throws IOException
 	dos->writeBoolean(m_newSeaLevel);
 	dos->writeInt(m_uiGamePrivileges);
 #ifdef _LARGE_WORLDS
-	dos->writeShort(m_xzSize);
+	dos->writeShort( ( m_xzSize > 32767 ) ? -1 : m_xzSize );	// 4J - infinite worlds are sent as -1
 	dos->write(m_hellScale);
 #endif
 }

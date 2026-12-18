@@ -228,8 +228,6 @@ public:
 	// 4J - added for new render list handling
 	// This defines the maximum size of renderable level, must be big enough to cope with actual size of level + view distance at each side
 	// so that we can render the "infinite" sea at the edges
-	static const int	MAX_LEVEL_RENDER_SIZE[3];
-	static const int    DIMENSION_OFFSETS[3];
 	// This is the TOTAL area of columns of chunks to be allocated for render round the players. So for one player, it would be a region of
 	// sqrt(PLAYER_RENDER_AREA) x sqrt(PLAYER_RENDER_AREA)
 #ifdef _LARGE_WORLDS
@@ -239,29 +237,46 @@ public:
 	static const int	PLAYER_RENDER_AREA = 400;
 #endif
 
+	// Render lists and flags are no longer allocated for every chunk position of the world (that made memory grow with the
+	// square of the world size). Each player gets its own RENDER_WINDOW_SIZE x RENDER_WINDOW_SIZE window per dimension, and a
+	// chunk position maps into it with a wrapping (modulo) index. RENDER_WINDOW_SIZE must be >= the largest render grid width
+	// (xChunks, 36 for one player in large worlds); it is prime so that a grid slot jumping by a multiple of xChunks never lands
+	// on the index it is leaving.
+#ifdef _LARGE_WORLDS
+	static const int	RENDER_WINDOW_SIZE = 79;	// >= 36 (sqrt(PLAYER_RENDER_AREA))
+#else
+	static const int	RENDER_WINDOW_SIZE = 23;	// >= 20 (sqrt(PLAYER_RENDER_AREA)), small enough for the PS3 SPU jobs that copy all the flags
+#endif
+	static const int	MAX_RENDER_PLAYERS = 4;
+	static const int	CHUNK_OWNER_NONE = 0x7fffffff;
+
 	static int			getDimensionIndexFromId(int id);
-	static int			getGlobalIndexForChunk(int x, int y, int z, Level *level);
-	static int			getGlobalIndexForChunk(int x, int y, int z, int dimensionId);
-	static bool			isGlobalIndexInSameDimension( int idx, Level *level);
+	static int			getGlobalIndexForChunk(int x, int y, int z, Level *level, int playerIndex);
+	static int			getGlobalIndexForChunk(int x, int y, int z, int dimensionId, int playerIndex);
+	static bool			isGlobalIndexForPlayer( int idx, Level *level, int playerIndex);
 	static int			getGlobalChunkCount();
 	static int			getGlobalChunkCountForOverworld();
+	static int			packChunkOwner(int chunkX, int chunkZ) { return ( ( chunkX & 0xffff ) << 16 ) | ( chunkZ & 0xffff ); }
+
 
 	// Get/set/clear individual flags
-	bool				getGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift = 0);
-	void				setGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift = 0);
+	bool				getGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift = 0);
+	void				setGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift = 0);
 	void				setGlobalChunkFlag(int index, unsigned char flag, unsigned char shift = 0);
-	void				clearGlobalChunkFlag(int x, int y, int z, Level *level, unsigned char flag, unsigned char shift = 0);
+	void				clearGlobalChunkFlag(int x, int y, int z, Level *level, int playerIndex, unsigned char flag, unsigned char shift = 0);
 
 	// Get/set whole byte of flags
-	unsigned char		getGlobalChunkFlags(int x, int y, int z, Level *level);
-	void				setGlobalChunkFlags(int x, int y, int z, Level *level, unsigned char flags);
+	unsigned char		getGlobalChunkFlags(int x, int y, int z, Level *level, int playerIndex);
+	void				setGlobalChunkFlags(int x, int y, int z, Level *level, int playerIndex, unsigned char flags);
 
 	// Reference counting
-	unsigned char		incGlobalChunkRefCount(int x, int y, int z, Level *level);
-	unsigned char		decGlobalChunkRefCount(int x, int y, int z, Level *level);
+	unsigned char		incGlobalChunkRefCount(int x, int y, int z, Level *level, int playerIndex);
+	unsigned char		decGlobalChunkRefCount(int x, int y, int z, Level *level, int playerIndex);
 
 	// Actual storage for flags
 	unsigned char		*globalChunkFlags;
+	// Which chunk position (packChunkOwner) currently owns each index, or CHUNK_OWNER_NONE
+	int					*globalChunkOwner;
 
 	// The flag definitions
 	static const int    CHUNK_FLAG_COMPILED		= 0x01;

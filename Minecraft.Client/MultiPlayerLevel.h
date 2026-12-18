@@ -84,7 +84,7 @@ protected:
 
 public:
 	void animateTickDoWork();			// 4J added
-	unordered_set<int> chunksToAnimate;	// 4J added
+	unordered_set<int64_t> chunksToAnimate;	// 4J added - 64 bit so positions far from the origin (infinite worlds) still fit
 
 public:
 	void removeAllPendingEntityRemovals();

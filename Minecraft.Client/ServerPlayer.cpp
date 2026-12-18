@@ -636,7 +636,7 @@ void ServerPlayer::doChunkSendingTick(bool dontDelayChunks)
 			if (okToSend)
 			{
 				ServerLevel *level = server->getLevel(dimension);
-				int flagIndex = getFlagIndexForChunk(nearest,this->level->dimension->id);
+				int64_t flagIndex = getFlagIndexForChunk(nearest,this->level->dimension->id);
 				chunksToSend.erase(nearest);
 
 				bool chunkDataSent = false;
@@ -2117,10 +2117,13 @@ void ServerPlayer::resetLastActionTime()
 }
 
 // Get an index that can be used to uniquely reference this chunk from either dimension
-int ServerPlayer::getFlagIndexForChunk(const ChunkPos& pos, int dimension)
+int64_t ServerPlayer::getFlagIndexForChunk(const ChunkPos& pos, int dimension)
 {
-	// Scale pos x & z up by 16 as getGlobalIndexForChunk is expecting tile rather than chunk coords
-	return LevelRenderer::getGlobalIndexForChunk(pos.x * 16 , 0, pos.z * 16, dimension ) / (Level::maxBuildHeight / 16);		// dividing here by number of renderer chunks in one column;
+	// 4J - this used to be an index into a bitmap sized by the world. Now it's a key into a set, so the world can be infinite:
+	// 8 bits of dimension, then 28 bits each of chunk x & z
+	return ( static_cast<int64_t>( dimension & 0xff ) << 56 ) |
+		( static_cast<int64_t>( pos.x & 0x0fffffff ) << 28 ) |
+		static_cast<int64_t>( pos.z & 0x0fffffff );
 }
 
 // 4J Added, returns a number which is subtracted from the default view distance
