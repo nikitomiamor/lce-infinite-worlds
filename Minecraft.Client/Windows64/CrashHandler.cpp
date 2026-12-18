@@ -128,7 +128,7 @@ static LONG WINAPI UnhandledExceptionHandler(EXCEPTION_POINTERS* ep) {
 #else
     const char* LogID = "Client";
 #endif
-    fprintf(s_crashlogFile, "NeoLegacy %s Crash:\n", LogID);
+    fprintf(s_crashlogFile, "LCE Infinite Worlds %s Crash:\n", LogID);
     fprintf(s_crashlogFile, "  Branch: %ls\n", VER_BRANCHVERSION_STR_W);
     fprintf(s_crashlogFile, "  Commit: %ls\n", VER_PRODUCTVERSION_STR_W);
     fprintf(s_crashlogFile, "  Compiler: %s\n", getBuildCompilerName().c_str());

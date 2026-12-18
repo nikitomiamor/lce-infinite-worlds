@@ -840,7 +840,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 	AdjustWindowRect(&wr, WS_OVERLAPPEDWINDOW, FALSE);    // adjust the size
 
 	g_hWnd = CreateWindowW(	L"MinecraftClass",
-		L"Minecraft: neoLegacy",
+		L"Minecraft: LCE Infinite Worlds",
 		WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT,
 		0,

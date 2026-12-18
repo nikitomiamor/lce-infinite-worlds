@@ -628,7 +628,7 @@ so they can easily join you.
 	<data name="IDS_HOW_TO_PLAY_WHATSNEW">
 		<value>
 			{*T3*}Changes and Additions{*ETW*}{*B*}
-			{*T3*}neoLegacy v1.3.0b{*ETW*}{*B*}{*B*}
+			{*T3*}LCE Infinite Worlds (v1.3.0b base){*ETW*}{*B*}{*B*}
 
 			Blocks{*B*}
 			- Added Colored Shulker Boxes.{*B*}{*B*}
@@ -695,7 +695,7 @@ so they can easily join you.
 	<data name="IDS_TITLEUPDATE">
 		<value>
 			Welcome back! You may not have noticed, but your Minecraft has just been updated.
-			{*T3*}neoLegacy v1.3.0b{*ETW*}
+			{*T3*}LCE Infinite Worlds (v1.3.0b base){*ETW*}
 
 			Blocks
 			- Added Colored Shulker Boxes.
